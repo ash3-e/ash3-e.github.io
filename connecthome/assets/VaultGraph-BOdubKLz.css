@@ -550,7 +550,27 @@ button.gm-hit:focus-visible {
 .gm-controls-chevron { margin-inline-start: auto; transition: transform .14s; }
 .gm-controls[open] > summary .gm-controls-chevron { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) {
-  .gm-controls-chevron { transition: none; }
+  .gm-controls-chevron, .gm-section summary svg { transition: none; }
+}
+@supports selector(details::details-content) {
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.gm-controls, .gm-section)::details-content {
+      interpolate-size: allow-keywords;
+      block-size: 0;
+      overflow: clip;
+      opacity: 0;
+      transition: block-size .72s cubic-bezier(.22, .65, .35, 1),
+        opacity .55s ease-out, content-visibility .72s allow-discrete;
+    }
+    :is(.gm-controls, .gm-section)[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+      transition-duration: .26s, .24s, .26s;
+    }
+    .vault-graph-root .gm-rail[inert]:not([data-scrubbing]) {
+      --pane-duration: 720ms;
+    }
+  }
 }
 .gm-primary-tags {
   flex: 1 0 auto;
