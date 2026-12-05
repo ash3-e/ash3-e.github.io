@@ -1,0 +1,34 @@
+@media (max-width: 550px) and (orientation: portrait) {
+  .lp-hero-copy {
+    grid-template-areas: "title" "intro" "previews";
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .lp-intro p {
+    max-width: none;
+    line-height: 1.48;
+    letter-spacing: normal;
+    word-spacing: normal;
+    text-wrap: wrap;
+    translate: none;
+  }
+
+  .lp-hero-orbit-stage {
+    --orbit-aspect: 1;
+    width: 100%;
+    flex: 1;
+    min-height: min(86vw, 42svh);
+    aspect-ratio: auto;
+    margin: clamp(5px, 1.2svh, 14px) 0;
+  }
+
+  .lp-hero-orbit-stage .ok-orbit {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  .ok-hero-orbit .ok-orbit .ok-mark {
+    max-width: min(26vw, calc(var(--preview-height) * 1.36));
+  }
+}
