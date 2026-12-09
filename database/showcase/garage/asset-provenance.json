@@ -1,6 +1,6 @@
 {
   "description": "Local archived showcase rasters; no production data connections.",
-  "conversion": "Metadata-stripped WebP q88, root max900px wide and nested max800px; no cropping or generated content. Native sources remain in local archives.",
+  "conversion": "Archived map photos retain their original framing. The labeled variants reuse the paper sticker from upper-organizer-scan.webp, registered separately to each camera angle.",
   "rootSnapshot": "2026-10-20 revision107 reviewed return candidate; current live revision unverified.",
   "nestedSnapshot": "2026-10-13 archived reviewed rasters and original captures.",
   "images": {
@@ -58,6 +58,47 @@
       "bytes": 174544,
       "sourcePngSha256": "f1569761ce96508ce7a049efb70e6ddf48c40e6f68788d46cbfeefe501737240",
       "sha256": "d1feee381ac3a32baa8bd8ce97550e4bf62515ba15bfd58b213461de7791b40f"
+    },
+    "upper-organizer-scan": {
+      "file": "upper-organizer-scan.webp",
+      "source": "ImageGen edit of a crop of top-drawer-original.webp, registered back into the original photograph. The printed label is centered on the middle drawer in the third row from the top.",
+      "sourceWebpSha256": "29459a3becb27d3bf4933ee34ec96202af2fb57c7a50c686791d0f3ac45104ea",
+      "address": "[I-5-1|4-3]",
+      "code": "K4Q7A0",
+      "width": 2400,
+      "height": 3198,
+      "bytes": 624734,
+      "sha256": "080d610fa699f5a470b5674d336552df7e0a468584a85f1cd6e9d6bab0e47962"
+    },
+    "upper-organizer-labeled": {
+      "file": "upper-organizer-labeled.webp",
+      "source": "top-drawer-reviewed.webp with the generated paper sticker from upper-organizer-scan.webp centered on the same mapped drawer in the reviewed frame.",
+      "address": "[I-5-1|4-3]",
+      "code": "K4Q7A0",
+      "width": 2400,
+      "height": 3201,
+      "bytes": 720620,
+      "sha256": "6219dd80af089a52eac5c6bc5a1e429d042f171c13ea12fce2e2c0e9ce000225"
+    },
+    "wireframe-i-original-labeled": {
+      "file": "wireframe-i-original-labeled.webp",
+      "source": "wireframe-i-original.webp with the same sticker on the center drawer of the upper organizer's third row from the top.",
+      "address": "[I-5-1|4-3]",
+      "code": "K4Q7A0",
+      "width": 800,
+      "height": 1067,
+      "bytes": 206320,
+      "sha256": "00a4bb6b0cead4f9e1f1cbafce91f38a77508e922ab3cd3a48664f87734ae9bf"
+    },
+    "wireframe-i-reviewed-labeled": {
+      "file": "wireframe-i-reviewed-labeled.webp",
+      "source": "wireframe-i-reviewed.webp with the same sticker registered to the upper organizer in the reviewed shelf frame.",
+      "address": "[I-5-1|4-3]",
+      "code": "K4Q7A0",
+      "width": 800,
+      "height": 1067,
+      "bytes": 270944,
+      "sha256": "290a1462f19b184b5cd01b18d66bcb00db9cc68f87671e0b0dc89702d0cf2163"
     },
     "bottom-drawer-reviewed": {
       "file": "bottom-drawer-reviewed.webp",
