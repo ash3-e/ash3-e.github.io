@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gothic cathedral playset</title>
+<meta name="claude:search" content="Interactive 3D preview of a 3D-printable gothic cathedral pet playset, assembled from its STL print files. The black cathedral case swings open on a rear hinge and closes with a twist-lock rose window; translucent gold, ruby and cobalt stained glass, pews, altar, organ loft, bell swing and turntable are in place. Orbit, pan and zoom, play or scrub the opening animation, and hover any part to see its file name. Works like a toy playset or dollhouse model viewer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e1d8,#24212a);--ground:light-dark(#d6cdbf,#2e2a35);--ink:light-dark(#1f1b18,#eee8df);--soft:light-dark(#5c544b,#b9b0a5);--panel:light-dark(rgba(250,247,242,.86),rgba(33,30,38,.86));--line:light-dark(#cbbfae,#4b4553);--acc:light-dark(#8e1b2b,#e2627a);--acc-ink:light-dark(#fff,#1b1418)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+header{position:fixed;left:20px;top:16px;max-width:min(560px,calc(100% - 40px));pointer-events:none}
+h1{font:600 clamp(26px,4.2vw,44px)/1.05 Cinzel,Georgia,serif;margin:0;letter-spacing:.01em}
+header p{margin:6px 0 0;color:var(--soft);font-size:15px}
+#views{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;pointer-events:auto}
+button{font:500 15px/1 Inter,system-ui,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer;backdrop-filter:blur(8px)}
+button:hover{border-color:var(--soft)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:600;min-width:120px}
+#ctl{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(760px,calc(100% - 24px));display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px;border-radius:28px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(10px)}
+#ctl .grow{flex:1 1 180px;display:flex;flex-direction:column;gap:2px;padding:0 6px}
+#state{font-size:14px;color:var(--soft)}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px;margin:0}
+#tip{position:fixed;pointer-events:none;padding:6px 10px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font-size:14px;white-space:nowrap;opacity:0;transition:opacity .12s}
+#tip b{font-weight:600}
+#load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,80%);text-align:center;font-size:15px;color:var(--soft)}
+#load .bar{height:6px;border-radius:3px;background:var(--line);margin-top:10px;overflow:hidden}
+#load i{display:block;height:100%;width:0;background:var(--acc)}
+#note{position:fixed;left:20px;bottom:96px;font-size:13px;color:var(--soft);max-width:340px;pointer-events:none}
+@media(max-width:700px){#note{display:none}header{left:12px;top:12px}header p{font-size:14px}#views button{min-height:40px;padding:0 12px;font-size:14px}}
+@media(max-height:620px){header p,#note{display:none}}
+@media(prefers-reduced-motion:reduce){#tip{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="3D view of the cathedral playset. Drag to orbit, right-drag or two fingers to pan, scroll or pinch to zoom."></canvas>
+<header>
+  <h1>Gothic cathedral playset</h1>
+  <p>Every playset part, assembled. Drag to orbit, right-drag or two fingers to pan, scroll or pinch to zoom. Hover a part to see its file.</p>
+  <nav id="views" aria-label="Camera views">
+    <button data-view="hero">Overview</button>
+    <button data-view="front">Front</button>
+    <button data-view="inside">Inside</button>
+    <button data-view="loft">Organ loft</button>
+    <button data-view="back">Hinge</button>
+    <button data-view="top">Top</button>
+  </nav>
+</header>
+<div id="load">Loading print files <b id="pct">0%</b><div class="bar"><i id="barfill"></i></div></div>
+<div id="note">Black PLA shell and frames, translucent PETG glass, furniture in walnut and antique gold. Snap-in parts sit in the sockets, slots and ledges measured from the STLs; loose furniture is one suggested layout.</div>
+<div id="tip" role="status"></div>
+<footer id="ctl">
+  <button id="toggle" class="pri">Open</button>
+  <div class="grow">
+    <input id="t" type="range" min="0" max="1000" value="0" step="1" aria-label="Opening animation position">
+    <span id="state">Closed and locked</span>
+  </div>
+  <button id="loop" aria-pressed="false">Loop</button>
+  <button id="doors" aria-pressed="false">Doors</button>
+</footer>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {STLLoader} from 'three/addons/loaders/STLLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
+{
+const $ = id => document.getElementById(id);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---- files (bytes, for real progress) ----
+const FILES = {altar_x1:33684,baptism_font_x1:34784,bell_swing_axle_x1:14284,bell_swing_frame_x1:110884,bell_swing_seat_x1:62684,bishop_throne_x1:39884,candle_stand_x2:159084,cathedral_left_half_x1:360784,cathedral_right_half_x1:359984,door_left_x1:47084,door_right_x1:46984,gallery_column_x1:36684,gallery_deck_x1:60884,gallery_stairs_x1:18684,high_window_cobalt_x2:29684,high_window_gold_x4:29684,high_window_ruby_x4:29684,hinge_pin_x1:29884,lectern_podium_x1:17484,pew_x2:88684,pipe_organ_x1:84584,pulpit_x1:15284,rear_glass_cobalt_x2:38684,rear_glass_gold_x2:40084,rear_glass_ruby_x2:54284,rear_inner_tracery_x2:62284,rear_window_frame_x2:95684,rose_glass_cobalt_x1:158484,rose_glass_gold_x1:183084,rose_glass_ruby_x1:212084,rose_inner_tracery_x1:262484,rose_lock_x1:343184,tower_top_x2:66384,turntable_base_x1:18484,turntable_top_x1:277684,window_frame_front_x2:83184,window_frame_side_x6:83184,window_glass_cobalt_x8:31684,window_glass_gold_x8:36684,window_glass_ruby_x8:43284,window_inner_tracery_x8:53484};
+const TOTAL = Object.values(FILES).reduce((a,b)=>a+b,0);
+
+// ---- renderer, scene, camera ----
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.55;
+
+const camera = new THREE.PerspectiveCamera(34, 1, 5, 6000);
+camera.up.set(0,0,1);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 120;
+controls.maxDistance = 2400;
+controls.maxPolarAngle = Math.PI*0.495;
+
+scene.add(new THREE.HemisphereLight(0xfff4e6, 0x6b5f52, 1.15));
+const key = new THREE.DirectionalLight(0xfff1dd, 2.4);
+key.position.set(620, -330, 760);
+key.target.position.set(-40, 0, 60);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, {left:-460, right:460, top:460, bottom:-460, near:200, far:2200});
+key.shadow.bias = -0.0004;
+key.shadow.normalBias = 0.6;
+scene.add(key, key.target);
+const rim = new THREE.DirectionalLight(0xd9e2ff, 0.7);
+rim.position.set(-700, 500, 420);
+scene.add(rim);
+// warm "LED" inside each half; no shadow so it just warms the interior
+const ledL = new THREE.PointLight(0xffc27a, 0, 260, 1.6);
+const ledR = ledL.clone();
+
+const ground = new THREE.Mesh(new THREE.CircleGeometry(1400, 96), new THREE.MeshStandardMaterial({roughness:.95}));
+ground.receiveShadow = true;
+ground.position.z = -0.05;
+scene.add(ground);
+
+function applyTheme(){
+  const cs = getComputedStyle(document.documentElement);
+  const bg = cs.getPropertyValue('--bg').trim(), gr = cs.getPropertyValue('--ground').trim();
+  const probe = document.createElement('i'); document.body.appendChild(probe);
+  probe.style.color = bg; const cb = getComputedStyle(probe).color;
+  probe.style.color = gr; const cg = getComputedStyle(probe).color; probe.remove();
+  scene.background = new THREE.Color(cb);
+  ground.material.color.set(cg);
+  scene.fog = new THREE.Fog(cb, 1500, 3200);
+}
+applyTheme();
+new MutationObserver(applyTheme).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
+// ---- materials ----
+const phys = o => new THREE.MeshPhysicalMaterial(o);
+const MAT = {
+  black: phys({color:0x26262c, roughness:.46, clearcoat:.35, clearcoatRoughness:.35}),
+  tracery: phys({color:0x1d1d22, roughness:.5, side:THREE.DoubleSide}),
+  walnut: phys({color:0x4d3527, roughness:.6, clearcoat:.15, clearcoatRoughness:.5}),
+  charcoal: phys({color:0x3b3a40, roughness:.55, clearcoat:.2}),
+  gold: phys({color:0xa8843e, roughness:.36, metalness:.6}),
+};
+// transparent PETG: alpha-blended so stacked colours mix like real layered filament
+const glass = c => phys({color:c, roughness:.2, metalness:0, envMapIntensity:.15, transparent:true, opacity:.6, emissive:c, emissiveIntensity:.3, depthWrite:false, side:THREE.DoubleSide});
+const GL = {gold:glass(0xf2b22a), ruby:glass(0xcc1430), cobalt:glass(0x2350e0)};
+const matFor = n => n.includes('tracery') ? MAT.tracery : n.includes('gold') ? GL.gold : n.includes('ruby') ? GL.ruby : n.includes('cobalt') ? GL.cobalt : MAT.black;
+
+// ---- helpers ----
+const V = a => new THREE.Vector3(...a);
+const cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+// matrix from the world directions of the part's own X and Y axes (Z follows, right-handed) and a translation
+const basis = (X,Y,T) => new THREE.Matrix4().makeBasis(V(X),V(Y),V(cross(X,Y))).setPosition(V(T));
+const I = T => basis([1,0,0],[0,1,0],T);
+const rotZ = (deg,T) => { const r=deg*Math.PI/180, c=Math.round(Math.cos(r)*1e6)/1e6, s=Math.round(Math.sin(r)*1e6)/1e6; return basis([c,s,0],[-s,c,0],T); };
+const G = {};
+const pickables = [];
+let placed = 0;
+function add(parent, name, mat, m, shadow=true){
+  const mesh = new THREE.Mesh(G[name], mat);
+  mesh.matrixAutoUpdate = false; mesh.matrix.copy(m);
+  mesh.castShadow = shadow; mesh.receiveShadow = true;
+  mesh.userData.file = name;
+  parent.add(mesh); pickables.push(mesh); placed++;
+  return mesh;
+}
+
+// ---- load ----
+async function loadAll(){
+  const loader = new STLLoader();
+  let got = 0;
+  const bump = () => { const p = Math.min(100, Math.round(got/TOTAL*100)); $('pct').textContent = p+'%'; $('barfill').style.width = p+'%'; };
+  await Promise.all(Object.keys(FILES).map(async n => {
+    const res = await fetch('stl/'+n+'.stl');
+    if(!res.ok) throw new Error(n+'.stl: '+res.status);
+    const rd = res.body.getReader(); const parts = []; let len = 0;
+    for(;;){ const {done, value} = await rd.read(); if(done) break; parts.push(value); len += value.length; got += value.length; bump(); }
+    const buf = new Uint8Array(len); let o = 0; for(const p of parts){ buf.set(p, o); o += p.length; }
+    let g = loader.parse(buf.buffer);
+    const thin = n.includes('glass') || n.includes('tracery');
+    if(!thin) g = toCreasedNormals(g, 0.6);
+    g.computeBoundingSphere();
+    G[n] = g;
+  }));
+}
+
+// ---- assembly ----
+// Coordinates are each half's own STL frame: +X toward the front facade, Z up, floor top at z = 3.
+// Left half: outer wall at y = -47, seam at y = +51. Right half mirrors it (y -> -y).
+const HINGE_X = -97.26;
+const pivotL = new THREE.Group(), pivotR = new THREE.Group();
+pivotL.position.set(HINGE_X, 0, 0); pivotR.position.set(HINGE_X, 0, 0);
+const halfL = new THREE.Group(), halfR = new THREE.Group();
+halfL.position.set(-HINGE_X, -51, 0); halfR.position.set(-HINGE_X, 51, 0);
+pivotL.add(halfL); pivotR.add(halfR); scene.add(pivotL, pivotR);
+const fixed = new THREE.Group(); scene.add(fixed);
+let doorL, doorR, lockG, seatP, ttSpin;
+
+function windowSet(parent, frame, sheets, n, F, z, lip){
+  // frame's own +Z points into the wall; its pointed apex (own -X) points up
+  const X = [0,0,-1], Z = [-n[0],-n[1],0], Y = cross(Z,X);
+  const P = [F[0]+n[0]*lip, F[1]+n[1]*lip, z];
+  add(parent, frame, frame.startsWith('high') ? matFor(frame) : MAT.black, basis(X,Y,P), !frame.startsWith('high'));
+  sheets.forEach((s,k) => { const d = lip + 0.6*k; add(parent, s, matFor(s), basis(X,Y,[P[0]-n[0]*d, P[1]-n[1]*d, z]), s.includes('tracery')); });
+}
+const SIDE_SHEETS = ['window_glass_gold_x8','window_glass_ruby_x8','window_glass_cobalt_x8','window_inner_tracery_x8'];
+const REAR_SHEETS = ['rear_glass_gold_x2','rear_glass_ruby_x2','rear_glass_cobalt_x2','rear_inner_tracery_x2'];
+const HIGH = [[-68.75,'gold'],[-46.75,'ruby'],[-9.75,'cobalt'],[12.25,'ruby'],[44.25,'gold']];
+
+function buildHalf(h, s){ // s = +1 left, -1 right (mirror in y)
+  const name = s>0 ? 'cathedral_left_half_x1' : 'cathedral_right_half_x1';
+  add(h, name, MAT.black, I([0,0,0]));
+  add(h, 'tower_top_x2', MAT.black, I([76, -28.5*s, 143]));                       // skirt sits on the stub ledge
+  for(const x of [-55.75, 1.25, 58.25]) windowSet(h, 'window_frame_side_x6', SIDE_SHEETS, [0,-s,0], [x, -47*s], 45.9, 1.6);
+  windowSet(h, 'window_frame_front_x2', SIDE_SHEETS, [1,0,0], [94.24, -17*s], 45.8, 1.6);
+  windowSet(h, 'rear_window_frame_x2', REAR_SHEETS, [-1,0,0], [-91.76, 1*s], 47.9, 1.6);
+  for(const [x,c] of HIGH) windowSet(h, 'high_window_'+c+(c==='cobalt'?'_x2':'_x4'), [], [0,-s,0], [x, -7*s], 147.75, 1.0);
+  // door: pivot pins drop into the threshold hole at (87.63, 20)
+  const dp = new THREE.Group(); dp.position.set(87.63, 20*s, 0); h.add(dp);
+  add(dp, s>0 ? 'door_left_x1' : 'door_right_x1', MAT.walnut, basis([0,0,-1],[0,1,0],[-1.8, 14.21*s, 38.84]));
+  return dp;
+}
+
+function build(){
+  doorL = buildHalf(halfL, 1);
+  doorR = buildHalf(halfR, -1);
+  halfL.add(ledL); ledL.position.set(0, 30, 95);
+  halfR.add(ledR); ledR.position.set(0, -30, 95);
+
+  // LEFT half: pews in their floor slots facing the altar, altar before the rear window, lectern, candle
+  for(const x of [-4.25, 37.25]) add(halfL, 'pew_x2', MAT.walnut, basis([0,0,-1],[-1,0,0],[x+0.24, -37, 22.8]));
+  add(halfL, 'altar_x1', MAT.gold, rotZ(90, [-72.5, 4, 3]));
+  add(halfL, 'lectern_podium_x1', MAT.walnut, basis([0,0,-1],[1,0,0],[-40, 41, 21.4]));
+  add(halfL, 'candle_stand_x2', MAT.gold, I([-50, -31, 3]));
+
+  // RIGHT half: organ loft on the facade/outer-wall ledges, column under its open corner, stairs to the railing gap
+  add(halfR, 'gallery_deck_x1', MAT.walnut, rotZ(90, [65.45, 2.25, 84]));
+  add(halfR, 'gallery_column_x1', MAT.walnut, I([47.7, -31.5, 3]));
+  add(halfR, 'gallery_stairs_x1', MAT.walnut, basis([1,0,0],[0,0,1],[-2.3, 44, 45]));
+  add(halfR, 'pipe_organ_x1', MAT.gold, rotZ(-90, [78.2, 17.5, 3]));
+  add(halfR, 'bishop_throne_x1', MAT.walnut, rotZ(90, [-69.76, -1, 3]));
+  add(halfR, 'candle_stand_x2', MAT.gold, I([-72, 32, 3]));
+  add(halfR, 'pulpit_x1', MAT.walnut, I([-12, -27, 3]));
+
+  // hinge pin: head rests on the top knuckle (z 170), shaft through all six knuckles
+  add(fixed, 'hinge_pin_x1', MAT.black, basis([0,0,-1],[0,1,0],[HINGE_X-3, 0, 86.75]));
+
+  // rose window lock: group origin = rose centre on the facade face, group +X = outward
+  lockG = new THREE.Group(); fixed.add(lockG);
+  const LX = [0,0,1], LY = [0,1,0];   // lock's own +Z (its back) faces the facade
+  add(lockG, 'rose_lock_x1', MAT.black, basis(LX, LY, [12.3,0,0]));
+  ['rose_glass_gold_x1','rose_glass_ruby_x1','rose_glass_cobalt_x1','rose_inner_tracery_x1'].forEach((n,k) =>
+    add(lockG, n, matFor(n), basis(LX, LY, [12.3-2.0-0.6*k, 0, 0]), n.includes('tracery')));
+
+  // outside fixtures, clear of the sweep of the opening halves
+  const sw = new THREE.Group(); sw.position.set(85, -245, 0); sw.rotation.z = Math.PI/2; fixed.add(sw);
+  add(sw, 'bell_swing_frame_x1', MAT.black, I([0,0,0]));
+  add(sw, 'bell_swing_axle_x1', MAT.black, rotZ(90, [0,0,91]));
+  seatP = new THREE.Group(); seatP.position.set(0,0,94); sw.add(seatP);
+  add(seatP, 'bell_swing_seat_x1', MAT.gold, basis([0,0,-1],[1,0,0],[0,17,-38.9]));
+
+  const tt = new THREE.Group(); tt.position.set(85, 240, 0); fixed.add(tt);
+  add(tt, 'turntable_base_x1', MAT.black, I([0,0,0]));
+  ttSpin = new THREE.Group(); tt.add(ttSpin);
+  add(ttSpin, 'turntable_top_x1', MAT.gold, basis([1,0,0],[0,-1,0],[0,0,11]));   // flipped: decorated face up, pocket over the peg
+
+  add(fixed, 'baptism_font_x1', MAT.gold, I([178, 0, 0]));
+}
+
+// ---- animation ----
+const ease = x => x<.5 ? 4*x*x*x : 1-Math.pow(-2*x+2,3)/2;
+const seg = (t,a,b) => Math.min(1, Math.max(0, (t-a)/(b-a)));
+const AX = new THREE.Vector3(1,0,0);
+const MOUNT = new THREE.Vector3(95, 0, 128.5), HOVER = new THREE.Vector3(215, 0, 150), PARK = new THREE.Vector3(-30, 0, 0);
+const CTRL = new THREE.Vector3(70, 0, 230);
+const qUnlocked = new THREE.Quaternion().setFromAxisAngle(AX, Math.PI/2);
+const qPark = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0), -Math.PI/2);
+const tmpQ = new THREE.Quaternion();
+function pose(t, d){
+  const u1 = ease(seg(t,0,.12)), u2 = ease(seg(t,.12,.27)), u3 = ease(seg(t,.27,.82)), u4 = ease(seg(t,.82,1));
+  const th = u3*Math.PI/2;
+  pivotL.rotation.z = -th; pivotR.rotation.z = th;
+  if(u4 > 0){
+    const a = 1-u4; // quadratic arc from hover down to the parking spot
+    lockG.position.set(0,0,0).addScaledVector(HOVER, a*a).addScaledVector(CTRL, 2*a*u4).addScaledVector(PARK, u4*u4);
+    lockG.quaternion.copy(qUnlocked).slerp(qPark, u4);
+  } else {
+    lockG.position.copy(MOUNT).lerp(HOVER, u2);
+    lockG.quaternion.setFromAxisAngle(AX, u1*Math.PI/2);   // quarter turn anticlockwise seen from the front
+  }
+  const de = ease(d)*THREE.MathUtils.degToRad(100);
+  doorL.rotation.z = de; doorR.rotation.z = -de;
+  const glow = 0.25 + 0.2*u3;
+  ledL.intensity = ledR.intensity = 300 + 700*u3;
+  for(const m of Object.values(GL)) m.emissiveIntensity = glow;
+}
+
+const S = {t:0, dir:0, loop:false, hold:0, d:0, dDir:0};
+const slider = $('t'), toggle = $('toggle'), stateEl = $('state'), loopBtn = $('loop'), doorsBtn = $('doors');
+function label(){
+  const moving = S.dir !== 0;
+  stateEl.textContent = moving ? (S.dir>0 ? 'Opening: unlock, lift the rose, swing the halves' : 'Closing: swing shut, seat the rose, turn to lock')
+    : S.t >= 1 ? 'Open for play' : S.t <= 0 ? 'Closed and locked' : 'Part open';
+  toggle.textContent = (S.dir>0 || (S.dir===0 && S.t>=0.5)) ? 'Close' : 'Open';
+  loopBtn.setAttribute('aria-pressed', S.loop);
+  doorsBtn.setAttribute('aria-pressed', S.dDir>0 || (S.dDir===0 && S.d>=0.5));
+}
+toggle.onclick = () => { S.loop = false; S.dir = (S.dir>0 || (S.dir===0 && S.t>=0.5)) ? -1 : 1; label(); };
+loopBtn.onclick = () => { S.loop = !S.loop; if(S.loop && S.dir===0) S.dir = S.t>=0.5 ? -1 : 1; if(!S.loop) S.dir = 0; label(); };
+doorsBtn.onclick = () => { S.dDir = (S.dDir>0 || (S.dDir===0 && S.d>=0.5)) ? -1 : 1; label(); };
+slider.oninput = () => { S.loop = false; S.dir = 0; S.t = slider.value/1000; label(); };
+
+// ---- camera views ----
+const VIEWS = {
+  hero:   {p:[640, 330, 400],  t:[-40, 0, 105]},
+  front:  {p:[780, 0, 175],    t:[-40, 0, 120]},
+  inside: {p:[150, -150, 150], t:[-150, -110, 70]},
+  loft:   {p:[120, 150, 175],  t:[-150, 140, 75]},
+  back:   {p:[-520, -260, 330], t:[-60, 0, 110]},
+  top:    {p:[-20, -1, 980],   t:[-20, 0, 0]},
+};
+let fly = null;
+function goView(k, instant){
+  const v = VIEWS[k];
+  if(instant || reduce){ camera.position.set(...v.p); controls.target.set(...v.t); controls.update(); return; }
+  fly = {p0:camera.position.clone(), t0:controls.target.clone(), p1:V(v.p), t1:V(v.t), u:0};
+}
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => goView(b.dataset.view));
+window.cathedralView = (p, t) => { fly = null; camera.position.set(...p); controls.target.set(...t); controls.update(); };
+controls.addEventListener('start', () => { fly = null; });
+
+// ---- hover / tap to name a part ----
+const tip = $('tip'), ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let lastPick = 0, pend = null;
+function pick(e){
+  const r = canvas.getBoundingClientRect();
+  ndc.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(pickables, false)[0];
+  if(!hit){ tip.style.opacity = 0; return; }
+  const f = hit.object.userData.file, m = f.match(/_x(\d+)$/);
+  tip.textContent = '';
+  const b = document.createElement('b'); b.textContent = f + '.stl';
+  tip.append(b, document.createTextNode(m ? '  ·  print ' + m[1] : ''));
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8) + 'px';
+  tip.style.top = Math.max(8, e.clientY - 38) + 'px';
+  tip.style.opacity = 1;
+}
+canvas.addEventListener('pointermove', e => { if(e.buttons) { tip.style.opacity = 0; return; } pend = e; });
+canvas.addEventListener('pointerleave', () => { pend = null; tip.style.opacity = 0; });
+canvas.addEventListener('pointerup', e => { if(e.pointerType !== 'mouse') pick(e); });
+
+// ---- loop ----
+function resize(){
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w/h;
+  camera.fov = w < h ? 48 : 34; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+const clock = new THREE.Clock();
+const DUR = 6.5;
+let ready = false;
+function frame(){
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), 0.05), time = clock.elapsedTime;
+  if(ready){
+    if(S.dir){
+      S.t = Math.min(1, Math.max(0, S.t + S.dir*dt/DUR));
+      if(S.t===0 || S.t===1){
+        if(S.loop){ S.hold += dt; if(S.hold > 1.6){ S.hold = 0; S.dir = S.t===1 ? -1 : 1; } }
+        else S.dir = 0;
+        label();
+      }
+      slider.value = Math.round(S.t*1000);
+    }
+    if(S.dDir){ S.d = Math.min(1, Math.max(0, S.d + S.dDir*dt/1.4)); if(S.d===0 || S.d===1){ S.dDir = 0; label(); } }
+    pose(S.t, S.d);
+    if(!reduce){ seatP.rotation.y = 0.2*Math.sin(time*1.7); ttSpin.rotation.z += dt*0.5; }
+    if(pend && time - lastPick > 0.08){ lastPick = time; pick(pend); pend = null; }
+  }
+  if(fly){
+    fly.u = Math.min(1, fly.u + dt/0.9); const k = ease(fly.u);
+    camera.position.lerpVectors(fly.p0, fly.p1, k); controls.target.lerpVectors(fly.t0, fly.t1, k);
+    if(fly.u >= 1) fly = null;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+goView('hero', true);
+frame();
+
+function start(saved){
+  if(saved && typeof saved.t === 'number'){ S.t = saved.t; S.d = saved.d||0; S.loop = !!saved.loop; S.dir = saved.dir||0; }
+  else if(reduce){ S.t = 1; }
+  else { S.t = 0; setTimeout(() => { if(S.dir===0 && S.t===0) { S.dir = 1; label(); } }, 900); }
+  slider.value = Math.round(S.t*1000);
+  label();
+}
+loadAll().then(() => {
+  build();
+  $('load').remove();
+  ready = true;
+  window.claude?.hot?.snapshot?.(() => ({t:S.t, d:S.d, loop:S.loop, dir:S.dir}));
+  window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);
+}).catch(err => {
+  $('load').textContent = 'Could not load the print files: ' + err.message;
+});
+}
+</script>
+</body>
+</html>
