@@ -6,6 +6,7 @@
 <title>Little Cathedral, a gothic pet playset</title>
 <meta name="claude:search" content="Interactive 3D preview of a 3D-printable gothic cathedral pet playset in a blue-hour forest. The black stone case swings open on a rear hinge and locks with a rose window. Every piece can be snapped in or laid out beside it, with an animated step-by-step assembly guide, draggable toy cat, bat and bird, and downloads for all STLs plus ready-to-print Bambu P1S and X1C projects.">
 <meta name="theme-color" content="#17121d">
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAA/CAYAAACbxio0AAADj0lEQVR42u1aMXLrIBB98neTkivsFdARuAIu0+YIuPy/k44gtSl1BY4grkCbktYdv8kyWHFsyxb50sxnJqMJsuBpecvuWwQUaOM4RhRquxKDOufQdV3cBGAiiiEEbMbCRARrLQBAax1XDVgplQB67yGlXK+Fp9YchqGIAz4N2BgTu66LRAQhBLTWybrWWjjnMI5jXMoJq2cp4L0HAEgpIaWEUgqHwyH1OefSPQA4Ho/VPwM8Ba61htYa1trkePxC3vtF5vq1xCDe+z9CiN+n0wkAIITAx8cHXl5e8Pr6ivf392opDu+XGujTghEAQghgTi+9U+xKRDm2shAi7RarBRxCAEe6EML6AefAS7T9koMZY8723xKgd0tb1TlXDGwRwCXpUJTDmwMshEhRbvWASwSMRXOJXMuxwymlUn9d19UqLdy2Lbz3EEJ8yYt/BPBciUNEIKJEB+fcGfhHhMDdgJumiXN5mHPXOZcCyJwmpUTTNHE2YOYgEcU5gKeJ0BzAPFfO/7sAsw7r+/4hXcYgiejuxP3eOfeXNBov5+eEaNs2DcBORERpCadAuf+SEOXf8B6ttU4Oy+O2bQulFIwxsW3b6uK2ZoyJnMNaaxFCgBAiXTkh575bVHLOYRgGaK2//T2PFUKA9/7LnEqpdJ+BV/nbs5M4586WcuoEDICtxP8LIWCMSclP3/eQUp7dz1dnyvlcoBJRzIVt4nBd15W1FsfjMQEmolQbG8cx8gN5cn4JLNODszamBgO79Cz3KaUSdbhswNRkbHVdV9XUS/O3Z2t579P1xh4KrTWGYUjP3Lt/SynTtW3bs5fLV7v6TrYzb6dAr3k9h2b2gelk17ayHDjz2Vpb3aU4rLVV13WRLTW3pjAnH56MHXml3t7eqtkS6RGw+bPPlApmR7rv3vBWwGAqPNOuzb2bsVw/opRvzbnbgrT/r+mecbRVWJgT+U0AnqswViXzNwO4pJWLWXgTHGaQJZ1uX6I8ldciiCgudSBTLNKVsm6xbc17X4wWxQLHprY1ljubKLdyKWATHL5Wg1j1OR1betVON45j5PowF7RX+4EHEcXD4ZA0XV4M/PyLq4h0WutUQ+77Pm1nfGTLH3vkEv7ZqPd0yGyaJpWyuGLDdQ3+ZoLvP6LEix3K5FUfrs/lhZnVOV1d15X3PjkbU2FJsCVOkaoQwrYiXX5Gt2RaWbSN4xivnQStEnCpsf8CVMeblCBpurUAAAAASUVORK5CYII=">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Nunito:wght@500;700;800&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
@@ -26,16 +27,14 @@ svg.i{width:20px;height:20px;fill:currentColor;flex:none}
 .plate{background:var(--scan),var(--plum);border-radius:26px;box-shadow:var(--frame)}
 #top{position:fixed;left:18px;right:18px;top:14px;display:flex;align-items:center;gap:10px;pointer-events:none}
 #brand{pointer-events:auto;display:flex;align-items:center;gap:12px;padding:8px 22px 8px 14px;border-radius:999px;min-height:58px}
-#brand svg{width:30px;height:38px}
+img.cx{filter:drop-shadow(3px 3px 0 rgba(122,18,34,.7))}#brand{padding-top:5px;padding-bottom:7px}
 h1{font:400 clamp(25px,2.6vw,34px)/1 UnifrakturMaguntia,Georgia,serif;background:linear-gradient(180deg,#fff 0%,#e9dfe6 38%,#8f7f8b 52%,#d9ccd5 66%,#fff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(1.5px 1.5px 0 #7d1c38)}
 #nav{margin-left:auto;display:flex;gap:10px;pointer-events:auto}
 #views{position:fixed;left:18px;top:92px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 #views button{min-height:36px;padding:0 13px;font-size:14px;background:rgba(34,25,39,.82)}
 .count{font-variant-numeric:tabular-nums}
-#dock{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);width:min(860px,calc(100% - 36px));display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:999px}
-#dock .grow{flex:1 1 160px;display:flex;flex-direction:column;padding:0 4px}
-#toggle{min-width:104px}
-#state{font-size:13.5px;color:var(--soft)}
+#dock{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 36px);display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:999px}
+#toggle{min-width:92px}
 input[type=range]{width:100%;height:26px;margin:0;accent-color:var(--blood);cursor:pointer}
 .toy{width:54px;height:54px;min-height:54px;padding:0;border-radius:50%;overflow:hidden;background:#3b2b40;flex:none}
 .toy img{width:100%;height:100%;display:block}
@@ -67,6 +66,7 @@ summary .count{color:var(--soft);font-weight:500;font-size:14px;margin-left:auto
 .sw::after{content:"";position:absolute;left:3px;top:3px;width:21px;height:21px;border-radius:50%;background:var(--soft);transition:transform .18s}
 .sw[aria-checked=true]{background:var(--blood);border-color:#e26482}.sw[aria-checked=true]::after{transform:translateX(22px);background:#fff}
 .sw::before{content:"";position:absolute;inset:-8px -2px}
+#gcol b{flex:1}#gcol button{min-height:36px;padding:0 12px;font-size:14px}#gcol input{appearance:none;-webkit-appearance:none;display:block;width:44px;height:44px;padding:0;border:2px solid var(--line);border-radius:50%;background:none;cursor:pointer;overflow:hidden}#gcol input::-webkit-color-swatch-wrapper{padding:3px}#gcol input::-webkit-color-swatch{border:0;border-radius:50%}#gcol input::-moz-color-swatch{border:3px solid var(--plum);border-radius:50%}
 /* files */
 dialog{border:0;padding:0;color:var(--ink);width:min(560px,calc(100% - 28px));max-height:calc(100% - 28px)}
 #cred{font-size:14.5px;color:var(--soft)}#cred summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;color:var(--ink)}#cred ul{margin:0;padding-left:18px;display:grid;gap:8px}#cred a{color:var(--ink)}
@@ -98,19 +98,18 @@ dialog::backdrop{background:rgba(12,8,16,.72)}
 #tabs{display:none}
 @media(max-width:1180px){#info{bottom:112px}}
 @media(max-width:820px){
-  #top{left:10px;right:10px;top:10px}#brand{padding:4px 18px 4px 10px;min-height:48px}#brand svg{width:24px;height:30px}#nav{display:none}
-  #views{left:0;right:0;top:70px;flex-direction:row;overflow-x:auto;padding:4px 12px;scrollbar-width:none}#views button{min-height:40px;flex:none}
+  #top,#views{display:none}
   #tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);padding:4px 6px calc(16px + env(safe-area-inset-bottom));background:var(--scan),var(--plum);border-top:1.5px solid var(--line);box-shadow:0 -4px 0 var(--deep)}
   #tabs button{flex-direction:column;gap:3px;background:none;border:0;font-size:13px;min-height:52px;padding:0;border-radius:14px}#tabs button[aria-pressed=true]{background:#3b2b40;color:var(--candle)}
   #ver{bottom:calc(1px + env(safe-area-inset-bottom));z-index:2}
-  #dock{bottom:calc(88px + env(safe-area-inset-bottom));width:calc(100% - 24px);border-radius:26px;flex-wrap:wrap;gap:8px;padding:10px}#dock .grow{flex:1 1 52%;order:-1}#toggle{order:-2;min-width:88px}
-  #dock button:not(.toy):not(.pri){padding:0 13px}.toy{width:46px;height:46px;min-height:46px}#dock .toys{margin-left:auto}
-  #toast{bottom:calc(214px + env(safe-area-inset-bottom));white-space:normal;text-align:center;width:max-content;max-width:88%}
+  #dock{bottom:calc(88px + env(safe-area-inset-bottom));width:calc(100% - 16px);max-width:460px;gap:5px;padding:7px 8px;justify-content:space-between}
+  #dock button:not(.toy){flex:1 1 auto;min-width:0;padding:0 6px;font-size:13.5px;letter-spacing:-.1px}.toy{width:40px;height:44px;min-height:44px;border:0;background:none;border-radius:0}.toy img{height:40px;width:40px;border-radius:50%;border:1.5px solid var(--line)}#dock .toys{gap:4px}
+  #toast{bottom:calc(160px + env(safe-area-inset-bottom));white-space:normal;text-align:center;width:max-content;max-width:88%}
   #pieces{left:8px;right:8px;width:auto;top:auto;height:min(54%,480px);bottom:calc(84px + env(safe-area-inset-bottom))}.haspieces #dock{display:none}
   .guide #tabs{display:none}#gtop{left:20px;right:20px;top:20px}#gtop .plate:first-child{display:none}#chap{margin:0;overflow-x:auto;scrollbar-width:none}#chap button{flex:none;padding:0 12px}#gclose{margin-left:auto}
-  #card{left:20px;right:20px;width:auto;top:auto;bottom:calc(172px + env(safe-area-inset-bottom));padding:12px 14px;gap:8px;grid-template-columns:auto 1fr;align-items:start}#card .num{font-size:46px}#card .tx{display:grid;gap:4px}#card h2{font-size:18px}#card p{font-size:15px}
+  #card{left:20px;right:20px;width:auto;top:auto;bottom:calc(126px + env(safe-area-inset-bottom));padding:12px 14px;gap:8px;grid-template-columns:auto 1fr;align-items:start}#card .num{font-size:46px}#card .tx{display:grid;gap:4px}#card h2{font-size:18px}#card p{font-size:15px}
   #need{grid-column:1/3;flex-wrap:nowrap;overflow-x:auto;padding:6px}#need figure{flex:none;width:52px}#need img{width:52px;height:42px}
-  #gdock{bottom:calc(44px + env(safe-area-inset-bottom));width:calc(100% - 40px);border-radius:26px;grid-template-columns:auto auto 1fr auto;gap:6px 10px;padding:8px 12px 10px}#gdock .trk{grid-column:1/-1;order:-1}#gnow{position:absolute;right:20px;bottom:26px}#gspeed{display:none}#gnext{justify-self:start}
+  #gdock{bottom:calc(44px + env(safe-area-inset-bottom));width:calc(100% - 40px);border-radius:26px;display:flex;gap:10px;padding:8px 12px}#gdock #gx,#gdock #ticks,#gspeed{display:none!important}#gdock .trk{order:3;margin-left:auto;padding-right:6px}
   #info{right:18px;bottom:calc(12px + env(safe-area-inset-bottom));}#ib{width:26px;height:26px;min-height:26px}#idisc{font-size:13px;padding:4px 10px}
 }
 @media(max-height:560px) and (min-width:821px){#views{flex-direction:row}#card .num{font-size:44px}#card{top:80px}}
@@ -131,7 +130,7 @@ dialog::backdrop{background:rgba(12,8,16,.72)}
 </defs></svg>
 <canvas id="c" tabindex="0" aria-label="3D view of the cathedral playset in a blue-hour forest. Drag to orbit, right-drag or two fingers to pan, scroll or pinch to zoom. Drag a toy onto a piece, then tap the toy to play."></canvas>
 <div id="top">
-  <div id="brand" class="plate"><svg aria-hidden="true" fill="#d8385e"><use href="#cross"/></svg><h1>Little Cathedral</h1></div>
+  <div id="brand" class="plate"><img class="cx" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAA/CAYAAACbxio0AAADj0lEQVR42u1aMXLrIBB98neTkivsFdARuAIu0+YIuPy/k44gtSl1BY4grkCbktYdv8kyWHFsyxb50sxnJqMJsuBpecvuWwQUaOM4RhRquxKDOufQdV3cBGAiiiEEbMbCRARrLQBAax1XDVgplQB67yGlXK+Fp9YchqGIAz4N2BgTu66LRAQhBLTWybrWWjjnMI5jXMoJq2cp4L0HAEgpIaWEUgqHwyH1OefSPQA4Ho/VPwM8Ba61htYa1trkePxC3vtF5vq1xCDe+z9CiN+n0wkAIITAx8cHXl5e8Pr6ivf392opDu+XGujTghEAQghgTi+9U+xKRDm2shAi7RarBRxCAEe6EML6AefAS7T9koMZY8723xKgd0tb1TlXDGwRwCXpUJTDmwMshEhRbvWASwSMRXOJXMuxwymlUn9d19UqLdy2Lbz3EEJ8yYt/BPBciUNEIKJEB+fcGfhHhMDdgJumiXN5mHPXOZcCyJwmpUTTNHE2YOYgEcU5gKeJ0BzAPFfO/7sAsw7r+/4hXcYgiejuxP3eOfeXNBov5+eEaNs2DcBORERpCadAuf+SEOXf8B6ttU4Oy+O2bQulFIwxsW3b6uK2ZoyJnMNaaxFCgBAiXTkh575bVHLOYRgGaK2//T2PFUKA9/7LnEqpdJ+BV/nbs5M4586WcuoEDICtxP8LIWCMSclP3/eQUp7dz1dnyvlcoBJRzIVt4nBd15W1FsfjMQEmolQbG8cx8gN5cn4JLNODszamBgO79Cz3KaUSdbhswNRkbHVdV9XUS/O3Z2t579P1xh4KrTWGYUjP3Lt/SynTtW3bs5fLV7v6TrYzb6dAr3k9h2b2gelk17ayHDjz2Vpb3aU4rLVV13WRLTW3pjAnH56MHXml3t7eqtkS6RGw+bPPlApmR7rv3vBWwGAqPNOuzb2bsVw/opRvzbnbgrT/r+mecbRVWJgT+U0AnqswViXzNwO4pJWLWXgTHGaQJZ1uX6I8ldciiCgudSBTLNKVsm6xbc17X4wWxQLHprY1ljubKLdyKWATHL5Wg1j1OR1betVON45j5PowF7RX+4EHEcXD4ZA0XV4M/PyLq4h0WutUQ+77Pm1nfGTLH3vkEv7ZqPd0yGyaJpWyuGLDdQ3+ZoLvP6LEix3K5FUfrs/lhZnVOV1d15X3PjkbU2FJsCVOkaoQwrYiXX5Gt2RaWbSN4xivnQStEnCpsf8CVMeblCBpurUAAAAASUVORK5CYII=" alt="" width="29" height="42"><h1>Little Cathedral</h1></div>
   <nav id="nav" aria-label="Main">
     <button data-open="pieces" aria-pressed="false"><svg class="i"><use href="#paw"/></svg>Pieces <span class="count" data-count></span></button>
     <button data-open="guide"><svg class="i"><use href="#book"/></svg>Assembly guide</button>
@@ -139,25 +138,25 @@ dialog::backdrop{background:rgba(12,8,16,.72)}
   </nav>
 </div>
 <nav id="views" aria-label="Camera views">
-  <button data-view="hero">Overview</button><button data-view="front">Front</button><button data-view="inside">Inside</button><button data-view="vault">Vault</button><button data-view="gargoyle">Gargoyle</button><button data-view="garden">Garden</button><button data-view="bells">Bells</button>
+  <button data-view="hero">Overview</button><button data-view="front">Front</button><button data-view="back">Back wall</button><button data-view="inside">Inside</button><button data-view="vault">Vault</button><button data-view="gargoyle">Gargoyle</button><button data-view="garden">Garden</button><button data-view="bells">Bells</button>
 </nav>
-<div id="load" class="plate"><span>Lighting the candles</span> <b id="pct">0%</b><div class="bar"><i id="barfill"></i></div></div>
+<div id="load" class="plate"><img class="cx" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACwAAAA/CAYAAACbxio0AAADj0lEQVR42u1aMXLrIBB98neTkivsFdARuAIu0+YIuPy/k44gtSl1BY4grkCbktYdv8kyWHFsyxb50sxnJqMJsuBpecvuWwQUaOM4RhRquxKDOufQdV3cBGAiiiEEbMbCRARrLQBAax1XDVgplQB67yGlXK+Fp9YchqGIAz4N2BgTu66LRAQhBLTWybrWWjjnMI5jXMoJq2cp4L0HAEgpIaWEUgqHwyH1OefSPQA4Ho/VPwM8Ba61htYa1trkePxC3vtF5vq1xCDe+z9CiN+n0wkAIITAx8cHXl5e8Pr6ivf392opDu+XGujTghEAQghgTi+9U+xKRDm2shAi7RarBRxCAEe6EML6AefAS7T9koMZY8723xKgd0tb1TlXDGwRwCXpUJTDmwMshEhRbvWASwSMRXOJXMuxwymlUn9d19UqLdy2Lbz3EEJ8yYt/BPBciUNEIKJEB+fcGfhHhMDdgJumiXN5mHPXOZcCyJwmpUTTNHE2YOYgEcU5gKeJ0BzAPFfO/7sAsw7r+/4hXcYgiejuxP3eOfeXNBov5+eEaNs2DcBORERpCadAuf+SEOXf8B6ttU4Oy+O2bQulFIwxsW3b6uK2ZoyJnMNaaxFCgBAiXTkh575bVHLOYRgGaK2//T2PFUKA9/7LnEqpdJ+BV/nbs5M4586WcuoEDICtxP8LIWCMSclP3/eQUp7dz1dnyvlcoBJRzIVt4nBd15W1FsfjMQEmolQbG8cx8gN5cn4JLNODszamBgO79Cz3KaUSdbhswNRkbHVdV9XUS/O3Z2t579P1xh4KrTWGYUjP3Lt/SynTtW3bs5fLV7v6TrYzb6dAr3k9h2b2gelk17ayHDjz2Vpb3aU4rLVV13WRLTW3pjAnH56MHXml3t7eqtkS6RGw+bPPlApmR7rv3vBWwGAqPNOuzb2bsVw/opRvzbnbgrT/r+mecbRVWJgT+U0AnqswViXzNwO4pJWLWXgTHGaQJZ1uX6I8ldciiCgudSBTLNKVsm6xbc17X4wWxQLHprY1ljubKLdyKWATHL5Wg1j1OR1betVON45j5PowF7RX+4EHEcXD4ZA0XV4M/PyLq4h0WutUQ+77Pm1nfGTLH3vkEv7ZqPd0yGyaJpWyuGLDdQ3+ZoLvP6LEix3K5FUfrs/lhZnVOV1d15X3PjkbU2FJsCVOkaoQwrYiXX5Gt2RaWbSN4xivnQStEnCpsf8CVMeblCBpurUAAAAASUVORK5CYII=" alt="" width="29" height="42" style="display:block;margin:0 auto 12px"><span>Lighting the candles</span> <b id="pct">0%</b><div class="bar"><i id="barfill"></i></div></div>
 <aside id="pieces" class="plate" aria-label="Pieces" hidden>
   <header><div class="row"><h2>Pieces</h2><span class="count" data-count></span><button data-close="pieces" aria-label="Close pieces" style="padding:0;width:44px"><svg class="i"><use href="#x"/></svg></button></div>
-  <div class="row"><button id="allOut" style="flex:1">Take apart</button><button id="allIn" class="pri" style="flex:1">Snap together</button></div></header>
+  <div class="row"><button id="allOut" style="flex:1">Take apart</button><button id="allIn" class="pri" style="flex:1">Snap together</button></div>
+  <div class="row" id="gcol" role="group" aria-label="Glass colors"><b>Glass colors</b><button id="greset" hidden>Reset</button><label><input type="color" id="g_ruby" aria-label="Ruby glass"></label><label><input type="color" id="g_cobalt" aria-label="Cobalt glass"></label><label><input type="color" id="g_gold" aria-label="Gold glass"></label></div></header>
   <div id="plist"></div>
 </aside>
 <div id="tip"></div><div id="toast" role="status" aria-live="polite"></div>
 <div id="dock" class="plate">
   <button id="toggle" class="pri">Open</button>
-  <div class="grow"><input id="t" type="range" min="0" max="1000" value="0" step="1" aria-label="Open or close the cathedral"><span id="state">Closed and locked</span></div>
-  <button id="doors" aria-pressed="false">Doors</button><button id="coffin" aria-pressed="false">Coffin</button>
+  <button id="roof" aria-pressed="false">Roof</button><button id="doors" aria-pressed="false">Doors</button><button id="coffin" aria-pressed="false">Coffin</button>
   <div class="toys" id="toys"></div>
 </div>
 <nav id="tabs" aria-label="Main">
   <button data-tab="play" aria-pressed="true"><svg class="i"><use href="#paw"/></svg>Play</button><button data-open="pieces" aria-pressed="false"><svg class="i"><use href="#cross"/></svg>Pieces</button><button data-open="guide"><svg class="i"><use href="#book"/></svg>Guide</button><button data-open="files"><svg class="i"><use href="#down"/></svg>Files</button>
 </nav>
-<footer id="ver">v3</footer>
+<footer id="ver">v4</footer>
 <section id="guide" aria-label="Assembly guide">
   <div id="gtop"><div class="plate" style="padding:9px 20px;border-radius:999px"><h2 style="font-size:18px">Assembly guide</h2></div><div id="chap" class="plate" role="group" aria-label="Chapters"></div><button id="gclose"><svg class="i"><use href="#x"/></svg>Close</button></div>
   <div id="card" class="plate"><div class="num" id="gnum" aria-hidden="true"></div><div class="tx" aria-live="polite"><h2 id="gtitle"></h2><p id="gtext"></p></div><div id="need"></div></div>
@@ -167,21 +166,21 @@ dialog::backdrop{background:rgba(12,8,16,.72)}
 </section>
 <dialog id="files" class="plate" aria-labelledby="ftitle"><div class="in">
   <div class="row"><h2 id="ftitle">Get the files</h2><button data-close="files" aria-label="Close" style="padding:0;width:44px"><svg class="i"><use href="#x"/></svg></button></div>
-  <p>Black PLA for the building, clear ruby, cobalt and gold PETG for the glass. No supports. About 58 hours and 1.3 kg for everything.</p>
-  <div class="file"><b>Bambu Lab P1S</b><span>12 plates, plus one of spare tops</span><a class="btn pri" download href="downloads/gothic-cathedral-P1S.3mf">3MF</a></div>
-  <div class="file"><b>Bambu Lab X1 Carbon</b><span>12 plates, plus one of spare tops</span><a class="btn pri" download href="downloads/gothic-cathedral-X1C.3mf">3MF</a></div>
-  <div class="file"><b>Every STL</b><span>For any other printer</span><a class="btn" download href="downloads/gothic-cathedral-stls.zip">ZIP</a></div>
+  <p>Made for four PLA filaments in an AMS: black, clear ruby, clear cobalt and clear gold. Only the window plate changes color. No supports. About 67 hours and 1.5 kg for everything.</p>
+  <p>You also need 36 round magnets, 6 mm wide and 2 mm thick, and glue. They hold the two roofs, the bell towers and the central tower.</p>
+  <div class="file"><b>Bambu Lab P1S</b><span>11 plates, plus one of spare tops</span><a class="btn pri" download href="downloads/gothic-cathedral-P1S.3mf">3MF</a></div>
+  <div class="file"><b>Bambu Lab X1 Carbon</b><span>11 plates, plus one of spare tops</span><a class="btn pri" download href="downloads/gothic-cathedral-X1C.3mf">3MF</a></div>
+  <div class="file"><b>Every STL</b><span>For any other printer, windows also as four-color 3MF</span><a class="btn" download href="downloads/gothic-cathedral-stls.zip">ZIP</a></div>
   <p style="color:var(--soft);font-size:14.5px">Print plate 1 first: two small fit tests. The design is checked by computer and test-sliced, but nobody has printed it yet. Small parts are a choking hazard for children under 3.</p>
-  <details id="cred"><summary>Toy and sky credits</summary><ul>
+  <details id="cred"><summary>Toy, texture and sky credits</summary><ul>
     <li><a href="https://www.thingiverse.com/thing:7061934" rel="noopener">LPS Shorthair Cat</a> and <a href="https://www.thingiverse.com/thing:6944996" rel="noopener">LPS Bat</a> by terrapin_studios, <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY</a>. Colored for this page.</li>
     <li><a href="https://www.thingiverse.com/thing:7218078" rel="noopener">LPS Woodpecker</a> by thecrockpot, <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license noopener">CC BY-SA</a>. Changed: crest removed, crown rounded, colored. <a href="toys/bird.stl" download>The changed file</a> keeps the same license.</li>
-    <li>Treeline from <a href="https://polyhaven.com/a/pond_bridge_night" rel="noopener">Pond Bridge Night</a> by Greg Zaal, high clouds from <a href="https://polyhaven.com/a/evening_road_01_puresky" rel="noopener">Evening Road 01</a>, lawn from <a href="https://polyhaven.com/a/leafy_grass" rel="noopener">Leafy Grass</a>. All Poly Haven, CC0, recolored.</li></ul></details>
+    <li>Treeline from <a href="https://polyhaven.com/a/pond_bridge_night" rel="noopener">Pond Bridge Night</a> by Greg Zaal, high clouds from <a href="https://polyhaven.com/a/evening_road_01_puresky" rel="noopener">Evening Road 01</a>, lawn from <a href="https://polyhaven.com/a/leafy_grass" rel="noopener">Leafy Grass</a>. All Poly Haven, CC0, recolored.</li>
+    <li>Brick, slate, wood and floor relief shaped from Poly Haven scans, CC0: <a href="https://polyhaven.com/a/stone_brick_wall_001" rel="noopener">Stone Brick Wall 001</a> by Dimitrios Savva and Rico Cilliers, <a href="https://polyhaven.com/a/white_sandstone_blocks_02" rel="noopener">White Sandstone Blocks 02</a>, <a href="https://polyhaven.com/a/roof_slates_02" rel="noopener">Roof Slates 02</a> and <a href="https://polyhaven.com/a/old_planks_02" rel="noopener">Old Planks 02</a> by Rob Tuytel, <a href="https://polyhaven.com/a/rock_tile_floor" rel="noopener">Rock Tile Floor</a> by Charlotte Baglioni.</li></ul></details>
 </div></dialog>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {STLLoader} from 'three/addons/loaders/STLLoader.js';
-import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
 import {computeBoundsTree, acceleratedRaycast} from 'three-mesh-bvh';
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
@@ -337,7 +336,7 @@ ground.material.onBeforeCompile = sh => { Object.assign(sh.uniforms, groundU); s
     lawn *= .86 + .28*sin(q.x*.021 + 1.7*sin(q.y*.013))*sin(q.y*.019 + 1.3*sin(q.x*.011)); diffuseColor.rgb = mix(lawn, diffuseColor.rgb*.82, smoothstep(700.0, 2000.0, far)); }`).replace('#include <opaque_fragment>', `#include <opaque_fragment>
   { vec3 wp = cameraPosition - vViewPosition*mat3(viewMatrix); gl_FragColor.a = 1.0 - smoothstep(2200.0, 5000.0, length(wp.xy)); }`); };
 ground.receiveShadow = true; ground.position.z = -.05; ground.renderOrder = -.5; ground.userData.ground = true; scene.add(ground);
-const TRAYU = [0,1,2,3].map(() => new THREE.Vector4());
+const TRAYU = [0,1,2,3,4,5].map(() => new THREE.Vector4());
 const grassU = {uTime:{value:0}, uAmp:{value:reduce ? 0 : 1}, uTheta:{value:0}, uApart:{value:0}, uPivot:{value:new THREE.Vector2(-97.26, 0)}, uRose:{value:new THREE.Vector4(0,0,999,0)}, uTray:{value:TRAYU}, uToy:{value:[0,1,2].map(() => new V3(0,0,999))}, uWake:{value:Array.from({length:14}, () => new THREE.Vector4(0,0,0,0))}};
 let grass, grassMax;
 // Bent, tapering blades that grow in clumps and lean in layered wind (sway, gusts, flutter), after the usual real-time grass recipes.
@@ -361,14 +360,14 @@ function buildGrass(){
   const mat = new THREE.MeshLambertMaterial({color:0xffffff, side:THREE.DoubleSide});
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, grassU);
-    sh.vertexShader = `attribute vec4 iA, iB; uniform float uTime, uAmp, uTheta, uApart; uniform vec2 uPivot; uniform vec4 uRose, uTray[4]; uniform vec3 uToy[3]; uniform vec4 uWake[14]; varying float vT; varying vec2 vR;\n` + sh.vertexShader
+    sh.vertexShader = `attribute vec4 iA, iB; uniform float uTime, uAmp, uTheta, uApart; uniform vec2 uPivot; uniform vec4 uRose, uTray[6]; uniform vec3 uToy[3]; uniform vec4 uWake[14]; varying float vT; varying vec2 vR;\n` + sh.vertexShader
       .replace('#include <beginnormal_vertex>', `
         float t = position.z, sd = position.x; vec2 base = iA.xy; vec2 fw = vec2(cos(iA.z), sin(iA.z)), rt = vec2(-fw.y, fw.x);
         float H = iA.w; vT = t; vR = iB.zw;
         float c = cos(uTheta), s = sin(uTheta); vec2 pL = base - uPivot + vec2(0.0, uApart), pR = base - uPivot - vec2(0.0, uApart);
         vec2 l = vec2(pL.x*c - pL.y*s, pL.x*s + pL.y*c), r = vec2(pR.x*c + pR.y*s, -pR.x*s + pR.y*c);
         bool under = (l.x > -7.0 && l.x < 210.0 && l.y > -111.0 && l.y < 8.0) || (r.x > -7.0 && r.x < 210.0 && r.y > -8.0 && r.y < 111.0) || (uRose.z < 40.0 && distance(base, uRose.xy) < uRose.w);
-        for(int i=0;i<4;i++) under = under || (abs(base.x - uTray[i].x) < uTray[i].z && abs(base.y - uTray[i].y) < uTray[i].w);
+        for(int i=0;i<6;i++) under = under || (abs(base.x - uTray[i].x) < uTray[i].z && abs(base.y - uTray[i].y) < uTray[i].w);
         if(under) H = 0.0;
         vec2 shove = vec2(0.0);                                    // blades part round a toy, and a moving toy leaves a wake that springs back
         for(int i=0;i<3;i++){ vec2 q = base - uToy[i].xy; float l = length(q), near = clamp(1.0 - (uToy[i].z - 4.0)/34.0, 0.0, 1.0); if(l < 34.0 && near > 0.0){ float k = near*(1.0 - smoothstep(9.0, 34.0, l)); shove += q/max(l, .5)*k*1.5; H *= 1.0 - .72*near*near*(1.0 - smoothstep(8.0, 17.0, l)); } }
@@ -411,7 +410,6 @@ const MAT = {
 };
 const glass = c => phys({color:c, roughness:.2, envMapIntensity:.15, transparent:true, opacity:.6, emissive:c, emissiveIntensity:.4, depthWrite:false, side:THREE.DoubleSide});
 const GL = {gold:glass(0xf2b22a), ruby:glass(0xcc1430), cobalt:glass(0x2350e0)};
-const matFor = n => n.includes('tracery') ? MAT.tracery : n.includes('gold') ? GL.gold : n.includes('ruby') ? GL.ruby : n.includes('cobalt') ? GL.cobalt : MAT.black;
 
 // ---- helpers ----
 const V = a => new V3(...a);
@@ -424,14 +422,17 @@ let pieceN = 0;
 const DIR = {up:[0,0,1], out:[1,0,0]};
 // every printed piece is a part: where it lives, which way it comes out, what it is plugged into, and its step in the guide
 const NAME = {cathedral_left_half_x1:'Left half', cathedral_right_half_x1:'Right half', tower_top_x2:'Bell tower', central_tower_half_x2:'Central tower half', gargoyle_x1:'Gargoyle', mourning_angel_x2:'Mourning angel', cross_gable_x2:'Gable cross', pinnacle_x4:'Pinnacle', cross_buttress_x4:'Buttress cross', buttress_tip_x4:'Plain tip', hinge_pin_x1:'Hinge pin', door_left_x1:'Left door', door_right_x1:'Right door',
-  window_frame_side_x6:'Side window frame', window_frame_front_x2:'Front window frame', rear_window_frame_x2:'East window frame', window_glass_gold_x8:'Gold glass', window_glass_ruby_x8:'Ruby glass', window_glass_cobalt_x8:'Cobalt glass', window_inner_tracery_x8:'Black tracery', rear_glass_gold_x2:'Gold glass', rear_glass_ruby_x2:'Ruby glass', rear_glass_cobalt_x2:'Cobalt glass', rear_inner_tracery_x2:'Black tracery', high_window_gold_x4:'Gold high window', high_window_ruby_x4:'Ruby high window', high_window_cobalt_x2:'Cobalt high window', rose_lock_x1:'Rose window lock', rose_glass_gold_x1:'Gold glass', rose_glass_ruby_x1:'Ruby glass', rose_glass_cobalt_x1:'Cobalt glass', rose_inner_tracery_x1:'Black tracery',
+  roof_left_x1:'Left roof', roof_right_x1:'Right roof', glass_side_cat_x2:'Cat window', glass_side_bat_x2:'Bat window', glass_side_bird_x2:'Bird window', glass_front_cat_x1:'Front cat window', glass_front_bat_x1:'Front bat window', glass_east_cat_x1:'Tall cat window', glass_east_bat_x1:'Tall bat window',
+  glass_high_paw_x2:'Paw high window', glass_high_moon_x2:'Moon high window', glass_high_heart_x2:'Heart high window', glass_high_cross_x2:'Cross high window', glass_high_coffin_x2:'Coffin high window', rose_lock_x1:'Rose window lock',
+  wall_roundel_cat_x1:'Cat roundel', wall_roundel_bat_x1:'Bat roundel', wall_lantern_x2:'Lantern', wall_niche_x2:'Praying cat niche', wall_bat_x2:'Gable bat',
   pew_x2:'Pew', altar_x1:'Altar', lectern_podium_x1:'Lectern', candle_stand_x2:'Candle stand', bishop_throne_x1:'Bishop’s throne', pulpit_x1:'Pulpit', baptism_font_x1:'Font', pipe_organ_x1:'Pipe organ', gallery_column_x1:'Gallery column', gallery_deck_x1:'Gallery deck', gallery_stairs_x1:'Gallery stairs',
-  bell_swing_frame_x1:'Bell frame', bell_swing_axle_x1:'Bell axle', bell_swing_seat_x1:'Bell with bench', bell_perch_frame_x1:'Wide bell frame', bell_perch_axle_x1:'Long bell axle', bell_perch_seat_x1:'Bell with bird perch', turntable_base_x1:'Turntable base', turntable_top_x1:'Turntable', coffin_base_x1:'Coffin', coffin_lid_x1:'Coffin lid', funeral_vase_x1:'Vase', funeral_flowers_x1:'Funeral flowers'};
+  bell_frame_x2:'Bell frame', bell_axle_x2:'Bell axle', bell_swing_seat_x1:'Bell to sit in', bell_perch_seat_x1:'Bell with bird perch', turntable_base_x1:'Turntable base', turntable_top_x1:'Turntable', coffin_base_x1:'Coffin', coffin_lid_x1:'Coffin lid', funeral_vase_x1:'Vase', funeral_flowers_x1:'Funeral flowers'};
 const GROUPS = ['Outside', 'Stained glass', 'Inside', 'Garden'];
 function add(parent, name, mat, m, shadow, p){
   const mesh = new THREE.Mesh(G[name], mat);
   mesh.matrixAutoUpdate = false; mesh.matrix.copy(m); mesh.castShadow = shadow; mesh.receiveShadow = true; mesh.userData.file = name;
-  parent.add(mesh); pickables.push(mesh); if(!/glass|tracery/.test(name)) surfaces.push(mesh);
+  parent.add(mesh); pickables.push(mesh); surfaces.push(mesh);
+  for(const c of ['ruby','cobalt','gold']) if(G[name+'__'+c]){ const g = new THREE.Mesh(G[name+'__'+c], GL[c]); g.matrixAutoUpdate = false; g.userData = mesh.userData; g.renderOrder = 2; mesh.add(g); pickables.push(g); }      // the panes are printed in one go with their black leads
   const P = {mesh, file:name, label:NAME[name], where:p.where||'', group:p.g, dir:V(p.dir||DIR.up), dist:p.dist||110, host:p.host?.userData.part||null, base:!!p.base, s:p.s, o:p.o||0, home:m.clone(), k:1, to:1, v:1, g:1, still:true, D:new M4(), slot:new V3()};
   mesh.userData.part = P; PARTS.push(P); return mesh;
 }
@@ -441,20 +442,31 @@ function piece(kind, label, meshes, extra={}){
 }
 
 // ---- load ----
-const FILES = {"altar_x1":120784,"baptism_font_x1":76984,"bell_perch_axle_x1":14284,"bell_perch_frame_x1":104184,"bell_perch_seat_x1":254384,"bell_swing_axle_x1":14284,"bell_swing_frame_x1":104184,"bell_swing_seat_x1":62684,"bishop_throne_x1":650984,"buttress_tip_x4":5084,"candle_stand_x2":159084,"cathedral_left_half_x1":3186184,"cathedral_right_half_x1":3026184,"central_tower_half_x2":553284,"coffin_base_x1":106284,"coffin_lid_x1":54684,"cross_buttress_x4":24484,"cross_gable_x2":63284,"door_left_x1":224384,"door_right_x1":238084,"funeral_flowers_x1":337084,"funeral_vase_x1":181484,"gallery_column_x1":36684,"gallery_deck_x1":278584,"gallery_stairs_x1":1218084,"gargoyle_x1":1903184,"high_window_cobalt_x2":29684,"high_window_gold_x4":29684,"high_window_ruby_x4":29684,"hinge_pin_x1":29884,"lectern_podium_x1":86484,"mourning_angel_x2":1289784,"pew_x2":882284,"pinnacle_x4":17884,"pipe_organ_x1":495984,"pulpit_x1":336784,"rear_glass_cobalt_x2":34984,"rear_glass_gold_x2":34784,"rear_glass_ruby_x2":48084,"rear_inner_tracery_x2":53984,"rear_window_frame_x2":95684,"rose_glass_cobalt_x1":158484,"rose_glass_gold_x1":183084,"rose_glass_ruby_x1":212084,"rose_inner_tracery_x1":262484,"rose_lock_x1":343184,"tower_top_x2":379084,"turntable_base_x1":18484,"turntable_top_x1":277684,"window_frame_front_x2":83184,"window_frame_side_x6":83184,"window_glass_cobalt_x8":30984,"window_glass_gold_x8":31784,"window_glass_ruby_x8":41884,"window_inner_tracery_x8":47984,"toy:cat":1300084,"toy:bat":1499984,"toy:bird":1399984,"toy:cat_low":68184,"toy:bat_low":64784,"toy:bird_low":68984};
+const FILES = {"web/pack.bin":10253749,"web/pack-lite.bin":6222266,"v":"649bd76b"};
+const PHONE = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820;
 const TOYFILES = ['cat','bat','bird'], TG = {};
+// every mesh arrives in one packed file (tools/webpack.py): positions to 0.01 mm, ready-made normals, delta coded, gzipped. Names ending in ~ are coarse twins used for collisions only.
+function unpack(buf){
+  const hl = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), B = new Uint8Array(buf, 4 + hl), out = {};
+  for(const h of H){ const n = h.v, m = h.i, I = n > 65535 ? new Uint32Array(m) : new Uint16Array(m), g = new THREE.BufferGeometry(); let p = h.at, hi = 0;
+    for(let k=0;k<m;k++){ const x = hi - (B[p+k] | B[p+m+k] << 8 | B[p+2*m+k] << 16); I[k] = x; if(x >= hi) hi = x + 1; } p += 3*m; g.setIndex(new THREE.BufferAttribute(I, 1));
+    const P = new Float32Array(n*3); for(let a=0;a<3;a++){ let v = 0; for(let k=0;k<n;k++){ const u = B[p+k] | B[p+n+k] << 8 | B[p+2*n+k] << 16; v += (u >> 1) ^ -(u & 1); P[k*3+a] = h.lo[a] + v*.01; } p += 3*n; } g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    const col = () => { const o = new Int16Array(n); let v = 0; for(let k=0;k<n;k++){ const u = B[p+k] | B[p+n+k] << 8; v += (u >> 1) ^ -(u & 1); o[k] = v; } p += 2*n; return o; };
+    if(h.n){ const X = col(), Y = col(), N = new Int16Array(n*4); for(let k=0;k<n;k++){ let x = X[k]/127, y = Y[k]/127; const z = 1 - Math.abs(x) - Math.abs(y); if(z < 0){ const t = x; x = (1 - Math.abs(y))*(t >= 0 ? 1 : -1); y = (1 - Math.abs(t))*(y >= 0 ? 1 : -1); } const l = 32767/Math.hypot(x, y, z); N[k*4] = x*l; N[k*4+1] = y*l; N[k*4+2] = z*l; } g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); }
+    if(h.x){ const A = new Uint8Array(n*4), L = new Uint8Array(n*4); for(let a=0;a<h.x;a++){ const o = col(), T = a < 4 ? A : L; for(let k=0;k<n;k++) T[k*4 + a%4] = o[k]; } g.setAttribute('aA', new THREE.BufferAttribute(A, 4, true)); g.setAttribute('aB', new THREE.BufferAttribute(L, 4, true)); }
+    g.computeBoundingSphere(); g.computeBoundingBox(); out[h.name] = g; }
+  return out;
+}
 async function loadAll(){
-  const loader = new STLLoader(), all = {...FILES}, TOTAL = Object.values(all).reduce((a,b)=>a+b,0); let got = 0;
-  const bump = () => { const p = Math.min(100, Math.round(got/TOTAL*100)); $('pct').textContent = p+'%'; $('barfill').style.width = p+'%'; };
-  const q = Object.keys(all), one = async () => { for(let n; n = q.shift();){
-    const toy = n.startsWith('toy:'), low = n.endsWith('_low'), res = await fetch(toy ? 'toys/'+n.slice(4)+'.stl' : 'stl/'+n+'.stl'); if(!res.ok) throw new Error(n+'.stl: '+res.status);
-    const rd = res.body.getReader(), parts = []; let len = 0;
-    for(;;){ const {done, value} = await rd.read(); if(done) break; parts.push(value); len += value.length; got += value.length; bump(); }
-    const buf = new Uint8Array(len); let o = 0; for(const p of parts){ buf.set(p, o); o += p.length; }
-    let g = loader.parse(buf.buffer); if(!/glass|tracery/.test(n) && !low) g = toCreasedNormals(g, toy ? 1.2 : /gargoyle|angel/.test(n) ? 1.45 : .6);
-    g.computeBoundingSphere(); g.computeBoundingBox(); if(toy) TG[n.slice(4)] = g; else { g.computeBoundsTree(); G[n] = g; }
-  } };
-  await Promise.all([loadSky(), one(), one(), one(), one(), one(), one()]);
+  const file = PHONE ? 'web/pack-lite.bin' : 'web/pack.bin', TOTAL = FILES[file] || 1e7; let got = 0;
+  const pack = (async () => {
+    const res = await fetch(file + (FILES.v ? '?v=' + FILES.v : '')); if(!res.ok) throw new Error(file + ': ' + res.status);
+    const rd = res.body.getReader(), parts = []; for(;;){ const {done, value} = await rd.read(); if(done) break; parts.push(value); got += value.length; const p = Math.min(100, Math.round(got/TOTAL*100)); $('pct').textContent = p+'%'; $('barfill').style.width = p+'%'; }
+    const blob = new Blob(parts); if('DecompressionStream' in window) return new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    const {gunzipSync} = await import('https://cdn.jsdelivr.net/npm/fflate@0.8.2/esm/browser.js'); return gunzipSync(new Uint8Array(await blob.arrayBuffer())).buffer; })();
+  const [, buf] = await Promise.all([loadSky(), pack]), M = unpack(buf);
+  for(const [n, g] of Object.entries(M)){ if(n.startsWith('toy:')){ TG[n.slice(4)] = g; continue; } if(n.endsWith('~') || n.includes('__')) { if(n.includes('__')) G[n] = g; continue; }
+    const low = M[n + '~']; if(low){ low.computeBoundsTree(); g.boundsTree = low.boundsTree; } else g.computeBoundsTree(); G[n] = g; }
 }
 
 // ---- assembly. Each half's own frame: +X to the front, Z up; the left half's outer wall is y = -47 and its seam y = +51. The right half mirrors y. ----
@@ -464,12 +476,11 @@ const pivotL = grp(scene), pivotR = grp(scene); pivotL.position.x = pivotR.posit
 const halfL = grp(pivotL), halfR = grp(pivotR); halfL.position.set(-HINGE_X, -51, 0); halfR.position.set(-HINGE_X, 51, 0);
 const fixed = grp(scene), candles = [], shafts = [], bells = [];
 let doorL, doorR, lockG, lidG, altarMesh;
-const SHEETS = {side:['window_glass_gold_x8','window_glass_ruby_x8','window_glass_cobalt_x8','window_inner_tracery_x8'], rear:['rear_glass_gold_x2','rear_glass_ruby_x2','rear_glass_cobalt_x2','rear_inner_tracery_x2']};
-const HIGH = [[-68.75,'gold'],[-46.75,'ruby'],[-9.75,'cobalt'],[12.25,'ruby'],[44.25,'gold']];
-const shaftMat = new THREE.ShaderMaterial({uniforms:{uK:{value:1}}, transparent:true, depthWrite:false, side:THREE.DoubleSide, blending:THREE.AdditiveBlending, fog:false,
+const HIGH = [[-68.75,'paw'],[-46.75,'heart'],[-9.75,'moon'],[12.25,'coffin'],[44.25,'cross']], roofs = [];
+const shaftMat = new THREE.ShaderMaterial({uniforms:{uK:{value:1}, uR:{value:new THREE.Color(1,.13,.20)}, uB:{value:new THREE.Color(.36,.36,1)}, uG:{value:new THREE.Color(1,.60,.20)}}, transparent:true, depthWrite:false, side:THREE.DoubleSide, blending:THREE.AdditiveBlending, fog:false,
   vertexShader:`attribute float a; varying float vA; varying vec3 vN, vV, vP; void main(){ vA = a; vP = position; vec4 m = modelViewMatrix*vec4(position,1.); vN = normalMatrix*normal; vV = -m.xyz; gl_Position = projectionMatrix*m; }`,
-  fragmentShader:`uniform float uK; varying float vA; varying vec3 vN, vV, vP; void main(){ float e = abs(dot(normalize(vN), normalize(vV)));
-    float x = vP.x*.9 + vP.y*.35; vec3 c = mix(vec3(1.,.60,.20), vec3(1.,.13,.20), smoothstep(-.55,-.05,x)); c = mix(c, vec3(.36,.36,1.), smoothstep(.1,.75,x));
+  fragmentShader:`uniform float uK; uniform vec3 uR, uB, uG; varying float vA; varying vec3 vN, vV, vP; void main(){ float e = abs(dot(normalize(vN), normalize(vV)));
+    float x = vP.x*.9 + vP.y*.35; vec3 c = mix(uG, uR, smoothstep(-.55,-.05,x)); c = mix(c, uB, smoothstep(.1,.75,x));
     gl_FragColor = vec4(c*uK*pow(1.-vA, 2.2)*smoothstep(.0,.8,e)*.115, 1.); }`});
 let shaftGeo;
 function shaft(frame, w, h){          // coloured light leaving a window: a soft lancet-shaped beam in the frame's own axes
@@ -480,36 +491,38 @@ function shaft(frame, w, h){          // coloured light leaving a window: a soft
   // frame local axes: x = down, y = along the wall, -z... = outward; beam falls a little as it leaves
   const m = new THREE.Mesh(shaftGeo, shaftMat); m.matrixAutoUpdate = false; m.matrix.makeBasis(new V3(0,w/2,0), new V3(-h,0,0), new V3(34,0,-128)).setPosition(0,0,-1); m.renderOrder = 5; frame.add(m); shafts.push({m, P:frame.userData.part});
 }
-function windowSet(parent, frame, sheets, n, F, z, lip, label, where, s, o){
-  const X = [0,0,-1], Z = [-n[0],-n[1],0], Y = cross(Z,X), P = [F[0]+n[0]*lip, F[1]+n[1]*lip, z], high = frame.startsWith('high'), back = [-n[0],-n[1],0];
-  const ms = [add(parent, frame, high ? matFor(frame) : MAT.black, basis(X,Y,P), !high, {g:1, where, dir:n, dist:high ? 60 : 95, s:s[0], o})];
-  sheets.forEach((f,k) => { const d = lip + .6*k; ms.push(add(parent, f, matFor(f), basis(X,Y,[P[0]-n[0]*d, P[1]-n[1]*d, z]), f.includes('tracery'), {g:1, where, dir:back, dist:80, host:ms[0], s:s[1], o:k*10+o})); });
-  if(label) piece('window', label, ms);
-  if(!high) shaft(ms[0], sheets === SHEETS.rear ? 38 : 27, sheets === SHEETS.rear ? 78 : 54);
+function windowSet(parent, frame, n, F, z, lip, label, where, s, o, host){
+  const X = [0,0,-1], Z = [-n[0],-n[1],0], Y = cross(Z,X), P = [F[0]+n[0]*lip, F[1]+n[1]*lip, z], high = frame.includes('high');
+  const m = add(parent, frame, MAT.black, basis(X,Y,P), !high, {g:1, where, dir:n, dist:high ? 60 : 95, s, o, host});
+  if(label) piece('window', label, [m]);
+  if(!high){ const east = frame.includes('east'); shaft(m, east ? 38 : 27, east ? 78 : 54); }
 }
 const UPX = [[0,-1],[1,0]];
 function buildHalf(h, s){ // s = +1 left, -1 right (mirror in y)
   const L = s > 0, side = L ? 'left' : 'right', Side = L ? 'Left' : 'Right';
   const shell = add(h, L ? 'cathedral_left_half_x1' : 'cathedral_right_half_x1', MAT.black, I([0,0,0]), true, {base:true, dir:[0,-s,0], dist:170, s:0, o:L?0:1}); shells.push(shell);
   piece('half', 'the '+side+' half', [shell]);
-  piece('tower', 'the bell tower', [add(h, 'tower_top_x2', MAT.black, I([76, -28.5*s, 143]), true, {g:0, where:Side, s:6, o:L?2:3})]);
-  [-55.75, 1.25, 58.25].forEach((x,i) => windowSet(h, 'window_frame_side_x6', SHEETS.side, [0,-s,0], [x, -47*s], 45.9, 1.6, 'a stained glass window', Side+' wall, '+['back','middle','front'][i], [1,2], i+(L?0:4)));
-  windowSet(h, 'window_frame_front_x2', SHEETS.side, [1,0,0], [94.24, -17*s], 45.8, 1.6, 'a stained glass window', 'Front, '+side, [1,2], L?3:7);
-  windowSet(h, 'rear_window_frame_x2', SHEETS.rear, [-1,0,0], [-91.76, 1*s], 47.9, 1.6, 'the great east window', 'Back, '+side, [3,3], L?0:1);
-  HIGH.forEach(([x,c],i) => windowSet(h, 'high_window_'+c+(c==='cobalt'?'_x2':'_x4'), [], [0,-s,0], [x, -7*s], 147.75, 1.0, null, Side+' clerestory '+(i+1), [4,4], i+(L?0:5)));
+  const rf = grp(h), roof = add(rf, L ? 'roof_left_x1' : 'roof_right_x1', MAT.black, I([0,0,0]), true, {g:0, where:'Lifts off on magnets', dist:130, s:8, o:L?0:1}); roofs.push(rf); shells.push(roof); piece('roof', 'the '+side+' roof', [roof]);      // everything up there travels with it
+  piece('tower', 'the bell tower', [add(rf, 'tower_top_x2', MAT.black, I([76, -28.5*s, 143]), true, {g:0, where:Side, host:roof, s:10, o:L?2:3})]);
+  [[-55.75,'bird'], [1.25,'cat'], [58.25,'bat']].forEach(([x,c],i) => windowSet(h, 'glass_side_'+c+'_x2', [0,-s,0], [x, -47*s], 45.9, 1.6, 'a stained glass window', Side+' wall, '+['back','middle','front'][i], 1, i+(L?0:4)));
+  windowSet(h, L ? 'glass_front_cat_x1' : 'glass_front_bat_x1', [1,0,0], [94.24, -17*s], 45.8, 1.6, 'a stained glass window', 'Front, '+side, 1, L?3:7);
+  windowSet(h, L ? 'glass_east_cat_x1' : 'glass_east_bat_x1', [-1,0,0], [-91.76, 1*s], 47.9, 1.6, 'the great east window', 'Back, '+side, 2, L?0:1);
+  HIGH.forEach(([x,c],i) => windowSet(rf, 'glass_high_'+c+'_x2', [0,-s,0], [x, -7*s], 147.75, 1.0, null, Side+' clerestory '+(i+1), 9, i+(L?0:5), roof));
+  // reliefs on the back wall: a small peg on the wall, a snap pocket in the relief (tools/wallparts.py)
+  [[L ? 'wall_roundel_cat_x1' : 'wall_roundel_bat_x1', 19, 120, 'the roundel'], ['wall_lantern_x2', 34.6, 67.4, 'the lantern'], ['wall_niche_x2', -35.4, 54, 'the praying cat'], ['wall_bat_x2', 21, 161.6, 'the gable bat']].forEach(([f,y,z,l],i) => piece('relief', l, [add(h, f, MAT.black, basis([0,-1,0],[0,0,1],[-91.8, y*s, z]), true, {g:0, where:'Back wall, '+side, dir:[-1,0,0], dist:70, s:3, o:i*2+(L?0:1)})]));
   const dp = grp(h); dp.position.set(87.63, 20*s, 0);
-  piece('door', 'the door', [add(dp, L ? 'door_left_x1' : 'door_right_x1', MAT.walnut, basis([0,0,-1],[0,1,0],[-1.8, 14.21*s, 38.84]), true, {g:0, dir:DIR.out, dist:90, s:6, o:L?0:1})]);
+  piece('door', 'the door', [add(dp, L ? 'door_left_x1' : 'door_right_x1', MAT.walnut, basis([0,0,-1],[0,1,0],[-1.8, 14.21*s, 38.84]), true, {g:0, dir:DIR.out, dist:90, s:5, o:L?0:1})]);
   // roof and facade decoration on the click studs (seam is world y = 0, so y_half = world y + 51 s)
-  const tw = add(h, 'central_tower_half_x2', MAT.black, L ? rotZ(180, [0, 51, 240]) : I([0, -51, 239.4]), true, {g:0, where:Side, dist:120, s:7, o:L?1:2});
+  const tw = add(rf, 'central_tower_half_x2', MAT.black, L ? rotZ(180, [0, 51, 240]) : I([0, -51, 239.4]), true, {g:0, where:Side, host:roof, dist:120, s:11, o:L?1:2});
   piece('spire', 'the central tower', [tw]);
-  const an = add(h, 'mourning_angel_x2', MAT.black, I([102.6, 4*s, 106]), true, {g:0, where:'Facade, '+side, dist:70, s:8, o:L?0:1}); piece('angel', 'the mourning angel', [an]);
+  const an = add(h, 'mourning_angel_x2', MAT.black, I([102.6, 4*s, 106]), true, {g:0, where:'Facade, '+side, dist:70, s:12, o:L?0:1}); piece('angel', 'the mourning angel', [an]);
   const flat = (yaw, x, y, z, b) => { const r = deg(yaw), c = Math.round(Math.cos(r)), q = Math.round(Math.sin(r)); return new M4().makeBasis(V([c,q,0]), new V3(0,0,-1), V([-q,c,0])).setPosition(V([x,y,z])).multiply(new M4().makeTranslation(0,0,-b/2)); }; // printed lying down, stands up here
-  piece('cross', 'the gable cross', [add(h, 'cross_gable_x2', MAT.black, L ? flat(90, 89.1, 51, 240, 11) : flat(-90, -86.9, -51, 240, 11), true, {g:0, where:L?'Front gable':'Back gable', dist:70, s:8, o:L?2:3})]);
-  [29.74, -27.26].forEach((x,i) => { const m = add(h, 'pinnacle_x4', MAT.black, I([x, -50.6*s, 114]), true, {g:0, where:Side+' buttress, '+(i?'back':'front'), dist:60, s:8, o:4+i+(L?0:2)}); piece('cross', 'a buttress top', [m]); m.userData.part.top = {pinnacle_x4:m.matrix.clone(), buttress_tip_x4:m.matrix.clone(), cross_buttress_x4:flat(L ? 180 : 0, x, -50.6*s, 114, 6.8)}; });
+  piece('cross', 'the gable cross', [add(rf, 'cross_gable_x2', MAT.black, L ? flat(90, 89.1, 51, 240, 11) : flat(-90, -86.9, -51, 240, 11), true, {g:0, where:L?'Front gable':'Back gable', host:roof, dist:70, s:12, o:L?2:3})]);
+  [29.74, -27.26].forEach((x,i) => { const m = add(rf, 'pinnacle_x4', MAT.black, I([x, -50.6*s, 114]), true, {g:0, where:Side+' buttress, '+(i?'back':'front'), host:roof, dist:60, s:12, o:4+i+(L?0:2)}); piece('cross', 'a buttress top', [m]); m.userData.part.top = {pinnacle_x4:m.matrix.clone(), buttress_tip_x4:m.matrix.clone(), cross_buttress_x4:flat(L ? 180 : 0, x, -50.6*s, 114, 6.8)}; });
   return dp;
 }
 function candle(h, at, where, o){
-  const m = add(h, 'candle_stand_x2', MAT.gold, I(at), true, {g:2, where, s:10, o}); piece('candle', 'the candle stand', [m]);
+  const m = add(h, 'candle_stand_x2', MAT.gold, I(at), true, {g:2, where, s:7, o}); piece('candle', 'the candle stand', [m]);
   const l = new THREE.PointLight(0xffb060, 0, 150, 1.7); l.position.set(at[0], at[1], at[2] + 74); h.add(l);
   const glow = new THREE.Sprite(glowMat); glow.scale.setScalar(26); glow.position.copy(l.position).z += 1; h.add(glow); candles.push({l, glow, P:m.userData.part, k:Math.random()*10});
 }
@@ -517,41 +530,39 @@ const radial = (stops, size=64) => { const c = document.createElement('canvas');
 const glowMat = new THREE.SpriteMaterial({map:radial([[0,'rgba(255,214,140,1)'],[.18,'rgba(255,170,80,.75)'],[.5,'rgba(255,120,40,.16)'],[1,'rgba(255,110,40,0)']]), blending:THREE.AdditiveBlending, depthWrite:false, fog:false, transparent:true});
 function bellSet(x, y, rot, frame, axle, seat, sm, label, kind, o){
   const g = grp(fixed); g.position.set(x, y, 0); g.rotation.z = rot;
-  const sf = add(g, frame, MAT.black, I([0,0,0]), true, {g:3, s:12, o}), sa = add(g, axle, MAT.black, rotZ(90, [0,0,91]), true, {g:3, host:sf, dist:80, s:12, o:o+1});
-  const seatP = grp(g); seatP.position.z = 94; const ss = add(seatP, seat, MAT.gold, sm, true, {g:3, host:sa, dist:90, s:12, o:o+2});
+  const sf = add(g, frame, MAT.black, I([0,0,0]), true, {g:3, s:14, o}), sa = add(g, axle, MAT.black, rotZ(90, [0,0,91]), true, {g:3, host:sf, dist:80, s:14, o:o+1});
+  const seatP = grp(g); seatP.position.z = 94; const ss = add(seatP, seat, MAT.gold, sm, true, {g:3, host:sa, dist:90, s:14, o:o+2});
   const B = {t:-1, rider:null, seatP, seatM:ss}; bells.push(B); piece(kind, label, [ss, sf, sa], {bell:B}); SUPPORTS.push(g); return g;
 }
 const SUPPORTS = [halfL, halfR];
 function build(){
-  doorL = buildHalf(halfL, 1); doorR = buildHalf(halfR, -1);
+  doorL = buildHalf(halfL, 1); doorR = buildHalf(halfR, -1); SUPPORTS.push(...roofs);
   halfL.add(ledL); ledL.position.set(0, 30, 95); halfR.add(ledR); ledR.position.set(0, -30, 95);
-  const garg = add(halfL, 'gargoyle_x1', MAT.black, I([0, 51, 240]), true, {g:0, where:'Inside the central tower', dist:90, s:7, o:0}); piece('gargoyle', 'the gargoyle', [garg]);
-  [-4.25, 37.25].forEach((x,i) => piece('pew', 'a pew', [add(halfL, 'pew_x2', MAT.walnut, basis([0,0,-1],[-1,0,0],[x+.24, -37, 22.8]), true, {g:2, where:i?'Front':'Back', s:10, o:i})]));
-  altarMesh = add(halfL, 'altar_x1', MAT.gold, rotZ(90, [-72.5, 4, 3]), true, {g:2, s:10, o:2}); piece('altar', 'the altar', [altarMesh]);
-  piece('lectern', 'the lectern', [add(halfL, 'lectern_podium_x1', MAT.walnut, basis([0,0,-1],[1,0,0],[-40, 41, 21.4]), true, {g:2, s:10, o:3})]);
-  candle(halfL, [-50, -31, 3], 'Left', 4);
-  piece('column', 'the gallery column', [add(halfR, 'gallery_column_x1', MAT.walnut, I([47.7, -31.5, 3]), true, {g:2, s:9, o:0})]);
-  piece('deck', 'the organ loft', [add(halfR, 'gallery_deck_x1', MAT.walnut, rotZ(90, [65.25, 2.05, 84]), true, {g:2, dir:[0,-1,0], s:9, o:1})]);
-  piece('stairs', 'the gallery stairs', [add(halfR, 'gallery_stairs_x1', MAT.walnut, basis([1,0,0],[0,0,1],[-2.7, 41.25, 45]), true, {g:2, dir:[0,-1,0], s:9, o:2})]);
-  piece('organ', 'the pipe organ', [add(halfR, 'pipe_organ_x1', MAT.gold, rotZ(-90, [60, -12.5, 87]), true, {g:2, dir:[0,-1,0], s:9, o:3})]);
-  piece('throne', 'the bishop’s throne', [add(halfR, 'bishop_throne_x1', MAT.walnut, rotZ(90, [-69.76, -1, 3]), true, {g:2, s:10, o:5})]);
-  piece('pulpit', 'the pulpit', [add(halfR, 'pulpit_x1', MAT.walnut, I([-12, -27, 3]), true, {g:2, s:10, o:6})]);
-  piece('font', 'the font', [add(halfR, 'baptism_font_x1', MAT.gold, I([65, 9, 3]), true, {g:2, s:10, o:7})]);
+  const garg = add(roofs[0], 'gargoyle_x1', MAT.black, I([0, 51, 240]), true, {g:0, where:'Inside the central tower', host:roofs[0].children[0], dist:90, s:11, o:0}); piece('gargoyle', 'the gargoyle', [garg]);
+  [-4.25, 37.25].forEach((x,i) => piece('pew', 'a pew', [add(halfL, 'pew_x2', MAT.walnut, basis([0,0,-1],[-1,0,0],[x+.24, -37, 22.8]), true, {g:2, where:i?'Front':'Back', s:7, o:i})]));
+  altarMesh = add(halfL, 'altar_x1', MAT.gold, rotZ(90, [-71.2, 4, 3]), true, {g:2, s:7, o:2}); piece('altar', 'the altar', [altarMesh]);
+  piece('lectern', 'the lectern', [add(halfL, 'lectern_podium_x1', MAT.walnut, basis([0,0,-1],[1,0,0],[-40, 41, 21.4]), true, {g:2, s:7, o:3})]);
+  candle(halfL, [-47, -32, 3], 'Left', 4);
+  piece('column', 'the gallery column', [add(halfR, 'gallery_column_x1', MAT.walnut, I([47.7, -31.5, 3]), true, {g:2, s:6, o:0})]);
+  piece('deck', 'the organ loft', [add(halfR, 'gallery_deck_x1', MAT.walnut, rotZ(90, [65.25, 2.05, 84]), true, {g:2, dir:[0,-1,0], s:6, o:1})]);
+  piece('stairs', 'the gallery stairs', [add(halfR, 'gallery_stairs_x1', MAT.walnut, basis([1,0,0],[0,0,1],[-2.7, 41.25, 45]), true, {g:2, dir:[0,-1,0], s:6, o:2})]);
+  piece('organ', 'the pipe organ', [add(halfR, 'pipe_organ_x1', MAT.gold, rotZ(-90, [60, -12.5, 87]), true, {g:2, dir:[0,-1,0], s:6, o:3})]);
+  piece('throne', 'the bishop’s throne', [add(halfR, 'bishop_throne_x1', MAT.walnut, rotZ(90, [-68.2, -1, 3]), true, {g:2, s:7, o:5})]);
+  piece('pulpit', 'the pulpit', [add(halfR, 'pulpit_x1', MAT.walnut, I([-12, -27, 3]), true, {g:2, s:7, o:6})]);
+  piece('font', 'the font', [add(halfR, 'baptism_font_x1', MAT.gold, I([63.2, -4, 3]), true, {g:2, s:7, o:7})]);
   candle(halfR, [-72, 32, 3], 'Right', 8);
-  piece('hinge', 'the hinge', [add(fixed, 'hinge_pin_x1', MAT.black, basis([0,0,-1],[0,1,0],[HINGE_X-2.124, 0, 86.75]), true, {g:0, dist:185, s:5, o:0})]);
+  piece('hinge', 'the hinge', [add(fixed, 'hinge_pin_x1', MAT.black, basis([0,0,-1],[0,1,0],[HINGE_X-2.124, 0, 86.75]), true, {g:0, dist:185, s:4, o:0})]);
   lockG = grp(fixed);
-  const rl = add(lockG, 'rose_lock_x1', MAT.black, basis([0,0,1],[0,1,0],[12.3,0,0]), true, {g:1, where:'Facade', dir:DIR.out, dist:120, s:11, o:0}), rose = [rl];
-  ['rose_glass_gold_x1','rose_glass_ruby_x1','rose_glass_cobalt_x1','rose_inner_tracery_x1'].forEach((n,k) => rose.push(add(lockG, n, matFor(n), basis([0,-1,0],[0,0,1],[12.3-2-.6*k,0,0]), n.includes('tracery'), {g:1, where:'Rose window', dir:[-1,0,0], dist:90, host:rl, s:11, o:k+1})));
-  piece('rose', 'the rose window', rose);
-  bellSet(85, -245, Math.PI/2, 'bell_swing_frame_x1', 'bell_swing_axle_x1', 'bell_swing_seat_x1', basis([0,0,-1],[1,0,0],[0,17,-38.9]), 'the bell swing', 'bell', 0);
-  bellSet(-20, -276, 0, 'bell_perch_frame_x1', 'bell_perch_axle_x1', 'bell_perch_seat_x1', I([0,0,13.25-94]), 'the bird’s bell', 'perch', 3);
+  piece('rose', 'the rose window', [add(lockG, 'rose_lock_x1', MAT.black, basis([0,1,0],[0,0,-1],[12.3,0,0]), true, {g:1, where:'Facade', dir:DIR.out, dist:120, s:13, o:0})]);
+  bellSet(85, -245, Math.PI/2, 'bell_frame_x2', 'bell_axle_x2', 'bell_swing_seat_x1', basis([0,0,-1],[1,0,0],[0,23,-38.9]), 'the bell swing', 'bell', 0);
+  bellSet(-20, -276, 0, 'bell_frame_x2', 'bell_axle_x2', 'bell_perch_seat_x1', I([0,0,13.25-94]), 'the bird’s bell', 'perch', 3);
   const turnG = grp(fixed); turnG.position.set(85, 240, 0); SUPPORTS.push(turnG);
-  const tb = add(turnG, 'turntable_base_x1', MAT.black, I([0,0,0]), true, {g:3, s:13, o:0}); piece('turntable', 'the turntable', [add(turnG, 'turntable_top_x1', MAT.gold, basis([1,0,0],[0,-1,0],[0,0,11]), true, {g:3, host:tb, dist:80, s:13, o:1}), tb]);
+  const tb = add(turnG, 'turntable_base_x1', MAT.black, I([0,0,0]), true, {g:3, s:15, o:0}); piece('turntable', 'the turntable', [add(turnG, 'turntable_top_x1', MAT.gold, basis([1,0,0],[0,-1,0],[0,0,11]), true, {g:3, host:tb, dist:80, s:15, o:1}), tb]);
   const cof = grp(fixed); cof.position.set(-75, 270, 0); SUPPORTS.push(cof);
-  const cb = add(cof, 'coffin_base_x1', MAT.oxblood, I([0,0,0]), true, {g:3, s:13, o:2}); lidG = grp(cof); lidG.position.set(-2.7, 0, 44.4);
-  const cl = add(lidG, 'coffin_lid_x1', MAT.oxblood, I([2.7, 0, 42.42-44.4]), true, {g:3, host:cb, dist:80, s:13, o:3}); piece('coffin', 'the coffin', [cb, cl]);
+  const cb = add(cof, 'coffin_base_x1', MAT.oxblood, I([0,0,0]), true, {g:3, s:15, o:2}); lidG = grp(cof); lidG.position.set(-2.7, 0, 44.4);
+  const cl = add(lidG, 'coffin_lid_x1', MAT.oxblood, I([2.7, 0, 42.42-44.4]), true, {g:3, host:cb, dist:80, s:15, o:3}); piece('coffin', 'the coffin', [cb, cl]);
   const vg = grp(fixed); vg.position.set(50, 296, 0); SUPPORTS.push(vg);
-  const va = add(vg, 'funeral_vase_x1', MAT.black, I([0,0,0]), true, {g:3, s:13, o:4}); piece('vase', 'the funeral flowers', [va, add(vg, 'funeral_flowers_x1', MAT.flower, I([0,0,28.36]), true, {g:3, host:va, dist:70, s:13, o:5})]);
+  const va = add(vg, 'funeral_vase_x1', MAT.black, I([0,0,0]), true, {g:3, s:15, o:4}); piece('vase', 'the funeral flowers', [va, add(vg, 'funeral_flowers_x1', MAT.flower, I([0,0,28.36]), true, {g:3, host:va, dist:70, s:15, o:5})]);
   layTrays();
 }
 
@@ -563,7 +574,7 @@ function layTrays(){
   GROUPS.forEach((name, gi) => {
     const ps = PARTS.filter(p => p.group === gi), W = 760, gap = 12; let x = 0, y = 0, d = 0, wmax = 0;
     ps.sort((a,b) => (a.s*100 + a.o) - (b.s*100 + b.o) || 0);
-    if(gi === 1) ps.sort((a,b) => (/glass|tracery/.test(a.file) - /glass|tracery/.test(b.file)) || a.file.localeCompare(b.file));
+    if(gi === 1) ps.sort((a,b) => a.file.localeCompare(b.file));
     for(const p of ps){ const b = p.mesh.geometry.boundingBox, w = b.max.x-b.min.x, h = b.max.y-b.min.y; if(x + w > W){ x = 0; y += d + gap; d = 0; } p.slot.set(x - (b.min.x), y - b.min.y, -b.min.z); x += w + gap; d = Math.max(d, h); wmax = Math.max(wmax, x - gap); }
     const D = y + d, T = {w:wmax + 34, d:D + 62, cy:0, k:0, g:new THREE.Group(), ps, name};
     for(const p of ps){ p.slot.x -= wmax/2; p.slot.y -= D/2 + 12; p.tray = T; }
@@ -596,14 +607,14 @@ function updateParts(dt){
     if(still){ if(!P.still){ P.mesh.matrix.copy(P.home); P.mesh.matrixWorldNeedsUpdate = true; P.mesh.visible = true; P.still = true; } continue; }
     P.still = false; if(!fresh){ scene.updateMatrixWorld(); fresh = true; }
     const par = P.mesh.parent; H4.multiplyMatrices(par.matrixWorld, P.home); B4.copy(H4).invert();
-    dw.copy(P.dir).transformDirection(par.matrixWorld); if(P.host && !P.host.still){ H4.premultiply(P.host.D); dw.transformDirection(P.host.D); }
+    dw.copy(P.dir).transformDirection(par.matrixWorld); const flip = P.rear && !guide.on && theta > .4, far = flip ? 230 : P.dist; if(flip) dw.copy(UP); if(P.host && !P.host.still){ H4.premultiply(P.host.D); dw.transformDirection(P.host.D); }
     H4.decompose(pa, qa, sa3); let s = 1;
     if(guide.on){
       P.mesh.visible = P.g > 0 && (!P.host || P.host.mesh.visible); const e = smooth(P.g/.84);
       pa.addScaledVector(dw, P.dist*(1-e)); s = clamp(P.g/.1, .01, 1);
     } else {
       P.mesh.visible = true; const u = smooth((P.k - .62)/.38), v = smooth(P.k/.64);
-      pa.addScaledVector(dw, P.dist*(1-u));
+      pa.addScaledVector(dw, far*(1-u));
       pb.set(15 + P.slot.x, P.tray.cy + P.slot.y, 3.2 + P.slot.z); const L = pa.distanceTo(pb);
       pb.lerp(pa, v); pb.z += Math.sin(Math.PI*v)*Math.min(150, L*.3)*(v < 1 ? 1 : 0); pa.copy(pb); qb.copy(idq).slerp(qa, v); qa.copy(qb);
     }
@@ -639,6 +650,7 @@ function pose(t, d, apart=0){
   theta = u3*Math.PI/2; pivotL.rotation.z = -theta; pivotR.rotation.z = theta; pivotL.position.y = -apart; pivotR.position.y = apart;
   if(u4 > 0){ const a = 1-u4; lockG.position.set(0,0,0).addScaledVector(HOVER, a*a).addScaledVector(CTRL, 2*a*u4).addScaledVector(PARK, u4*u4); lockG.quaternion.copy(qUnlocked).slerp(qPark, u4); }
   else { lockG.position.copy(MOUNT).lerp(HOVER, u2); lockG.quaternion.setFromAxisAngle(AX, u1*Math.PI/2); }
+  liftRoofs(guide.on ? 0 : S.r);
   const de = ease(d)*deg(100); doorL.rotation.z = de; doorR.rotation.z = -de;
   lidG.rotation.y = -ease(S.c)*deg(104);      // the printed hinge runs across the head end, so the lid lifts clear of the body
   ledL.intensity = ledR.intensity = 420 + 620*u3;
@@ -646,51 +658,63 @@ function pose(t, d, apart=0){
   shaftMat.uniforms.uK.value = 1.1 - .3*u3;
   grassU.uTheta.value = theta; grassU.uApart.value = apart; grassU.uRose.value.set(lockG.position.x, lockG.position.y, lockG.position.z, guide.on || roseP.k < 1 ? 0 : 40);
 }
-const S = {t:0, dir:0, d:0, dDir:0, c:0, cDir:0}, guide = {on:false};
+// each roof half lifts off its magnets with everything mounted on it, travels over the walls and stands on the lawn behind the set
+const ROOFX = -392, rp0 = new V3(), rp1 = new V3(), rq0 = new Q4(), rqi = new Q4(), rone = new V3(1,1,1), rM = new M4(), rI = new M4();
+function liftRoofs(k){
+  roofs.forEach((rf, i) => { const T = TRAYU[4+i], s = i ? 1 : -1; T.set(ROOFX + 3, s*78, k > .8 ? 97 : 0, k > .8 ? 55 : 0);
+    if(k <= 0){ rf.position.set(0,0,0); rf.quaternion.identity(); return; }
+    const half = rf.parent, up = ease(seg(k,0,.36)), go = ease(seg(k,.2,.84)), dn = ease(seg(k,.76,1)); half.updateWorldMatrix(true, false); half.matrixWorld.decompose(rp0, rq0, rp1);
+    rp1.set(ROOFX, s*77, 0); rp0.lerp(rp1, go); rp0.y += s*34*Math.sin(Math.PI*go); rp0.z = lerp(152*up, -90.4, dn); rq0.slerp(rqi, go);
+    rM.compose(rp0, rq0, rone).premultiply(rI.copy(half.matrixWorld).invert()).decompose(rf.position, rf.quaternion, rp1); });
+}
+const S = {t:0, dir:0, d:0, dDir:0, c:0, cDir:0, r:0, rDir:0}, guide = {on:false};
 let roseP = {k:1};
-const slider = $('t'), toggle = $('toggle'), stateEl = $('state'), doorsBtn = $('doors'), coffinBtn = $('coffin');
+const toggle = $('toggle'), roofBtn = $('roof'), doorsBtn = $('doors'), coffinBtn = $('coffin');
 const opening = () => S.dir>0 || (S.dir===0 && S.t>=.5);
+const roofOff = () => S.rDir>0 || (S.rDir===0 && S.r>=.5);
 function label(){
-  stateEl.textContent = S.dir ? (S.dir>0 ? 'Opening' : 'Closing') : S.t >= 1 ? 'Open for play' : S.t <= 0 ? 'Closed and locked' : 'Part open';
   toggle.textContent = opening() ? 'Close' : 'Open';
+  roofBtn.setAttribute('aria-pressed', roofOff());
   doorsBtn.setAttribute('aria-pressed', S.dDir>0 || (S.dDir===0 && S.d>=.5));
   coffinBtn.setAttribute('aria-pressed', S.cDir>0 || (S.cDir===0 && S.c>=.5));
 }
 function setOpen(on){ if(on === opening() && (S.dir || S.t === (on?1:0))) return; S.dir = on ? 1 : -1; clearSweep(); label(); }
 toggle.onclick = () => setOpen(!opening());
+function setRoof(on){ if(on === roofOff()) return; for(const t of TOYS){ if(t.drag) continue; const w = t.world(), p = t.root.parent; if(roofs.includes(p) || (on ? p === scene && Math.abs(w.x - ROOFX) < 115 && Math.abs(w.y) < 150 : (p === halfL || p === halfR) && w.z > 88)) hopOff(t); } S.rDir = on ? 1 : -1; label(); }
+roofBtn.onclick = () => { const on = !roofOff(); setRoof(on); goView(on ? 'roof' : 'hero'); toast(on ? 'Both roofs lift off their magnets' : 'The roofs snap back on'); };
 doorsBtn.onclick = () => { S.dDir = (S.dDir>0 || (S.dDir===0 && S.d>=.5)) ? -1 : 1; label(); };
 coffinBtn.onclick = () => { S.cDir = (S.cDir>0 || (S.cDir===0 && S.c>=.5)) ? -1 : 1; for(const t of TOYS){ const P = PIECES.get(coffinId); if(S.cDir < 0 && new THREE.Box3().setFromObject(P.main).containsPoint(t.world().add(new V3(0,0,3)))) hopOff(t); } label(); };
-slider.addEventListener('pointerdown', () => clearSweep());
-slider.oninput = () => { S.dir = 0; S.t = slider.value/1000; label(); };
 let coffinId = null;
 
 // =====================================================================================
 // TOYS: real pet-toy sculpts (credits in README). They only ever move as a whole, the way a hand moves a toy: hops, bounces, tilts and turns.
 // =====================================================================================
+// The paint follows the sculpt: tools/toypaint.py finds the moulded edges of the eyes, nose, hair and ears and stores, for every point
+// of the surface, how many millimetres it is inside or outside each of them. The shader only has to colour up to that line.
 const TOYPAINT = {
-  cat:{base:[.40,.32,.60], eyes:[[13.2,-9.2,25.3, .97,-.23,-.03],[13.1,9.5,25.3, .92,.39,-.03]], rx:4.5, rz:4.4, iris:[[.05,.02,.20],[.42,.18,.95]],
-    spots:[[15.5,0,18.6, 5.2,.8,[.86,.80,.88]],[15.9,.2,21.6, 1.35,.25,[.80,.16,.32]],[11,0,9.5, 5.2,1.6,[.86,.80,.88]],[10,-7,1, 5.4,.5,[.86,.80,.88]],[14,7,1, 7.2,.5,[.86,.80,.88]],[-21,-7,17.5, 4.6,.7,[.86,.80,.88]],[2.6,-15,38.5, 4.0,1.0,[.75,.30,.45]],[2.6,15.2,38.5, 4.0,1.0,[.75,.30,.45]]]},
-  bat:{base:[.055,.036,.085], eyes:[[8.7,-10.5,26.7, .96,-.25,.09],[7.8,10.9,26.4, .9,.42,.14]], rx:5.6, rz:5.0, iris:[[.16,.005,.03],[.95,.12,.24]],
-    spots:[[12.6,.6,22.8, 2.6,.4,[.62,.18,.30]],[8,0,12, 6.4,1.5,[.24,.16,.32]],[-2,-15.4,44, 4.4,1.1,[.42,.10,.22]],[-2,15.2,44, 4.4,1.1,[.42,.10,.22]],[7,0,42, 9.5,.5,[.30,.035,.10]]]},
-  bird:{base:[.34,.030,.065], eyes:[[15.4,-11.7,30, .84,-.54,-.03],[15.7,11.7,30, .86,.50,0]], rx:5.0, rz:4.9, iris:[[.03,.02,.02],[.55,.30,.07]],
-    spots:[[17,0,29, 0.1,.1,[1,1,1]],[26.5,0,24, 8.6,.4,[.86,.42,.10]],[10,0,8, 7.5,1.8,[.80,.66,.62]],[14,-11.7,30, 8.0,.9,[.80,.66,.62]],[14,11.7,30, 8.0,.9,[.80,.66,.62]],[26.8,0,24, 8.2,.3,[.86,.42,.10]],[2,0,-3, 6.4,.4,[.86,.42,.10]]]},
-};
+  cat: {base:[.40,.32,.60], nose:[.80,.13,.29], fill:[.78,.30,.46], hair:[.4,.32,.6], light:[.86,.80,.88], ring:0, iris:[[.05,.02,.20],[.42,.18,.95]]},
+  bat: {base:[.060,.040,.095], nose:[.66,.17,.30], fill:[.46,.10,.23], hair:[.34,.030,.10], light:[.36,.27,.46], ring:0, iris:[[.16,.005,.03],[.95,.12,.24]]},
+  bird:{base:[.36,.030,.065], nose:[.88,.42,.09], fill:[.36,.03,.065], hair:[.15,.010,.035], light:[.80,.66,.62], ring:2.1, iris:[[.03,.02,.02],[.55,.30,.07]]},
+}, EYES = {"cat": [{"c": [12.41, -9.79, 25.36], "n": [0.862, -0.506, -0.031], "r": [4.75, 3.74]}, {"c": [11.98, 9.74, 24.89], "n": [0.89, 0.437, -0.131], "r": [4.68, 3.7]}], "bat": [{"c": [7.39, -11.4, 26.45], "n": [0.868, -0.492, 0.065], "r": [6.13, 5.07]}, {"c": [6.81, 11.17, 25.92], "n": [0.789, 0.61, 0.077], "r": [6.01, 5.11]}], "bird": [{"c": [14.28, -11.73, 30.21], "n": [0.785, -0.62, -0.001], "r": [6.09, 5.36]}, {"c": [14.35, 11.94, 30.46], "n": [0.793, 0.609, 0.027], "r": [6.04, 5.51]}]};
 const v3s = a => `vec3(${a.map(x => x.toFixed(3)).join(',')})`;
 function toyMat(name){
-  const T = TOYPAINT[name], m = phys({color:0xffffff, roughness:.42, clearcoat:.55, clearcoatRoughness:.25});
+  const T = TOYPAINT[name], m = phys({color:0xffffff, roughness:.42, clearcoat:.55, clearcoatRoughness:.25}), [a, b] = EYES[name];
   const extra = sh => {
-    sh.vertexShader = 'varying vec3 vO;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvO = position;');
-    sh.fragmentShader = `varying vec3 vO; float gEye = 0.0;
-      void eyeAt(inout vec3 c, vec3 ctr, vec3 n){ vec3 d = vO - ctr; vec3 T = normalize(cross(vec3(0.,0.,1.), n)), B = cross(n, T); if(abs(dot(d,n)) > 4.5) return;
-        vec2 q = vec2(dot(d,T)/${T.rx.toFixed(2)}, dot(d,B)/${T.rz.toFixed(2)}); float l = length(q), w = max(fwidth(l), .01);
-        float o = 1. - smoothstep(1.-w, 1.+w, l); if(o <= 0.) return;
-        vec3 e = vec3(.012,.008,.02); e = mix(e, mix(${v3s(T.iris[1])}, ${v3s(T.iris[0])}, smoothstep(-.75,.45,q.y)), 1. - smoothstep(.86-w, .86+w, l));
-        float p = length((q - vec2(.0,-.02))*vec2(1.5,1.15)); e = mix(e, vec3(.006,.004,.01), 1. - smoothstep(.62-w, .62+w, p));
-        e = mix(e, vec3(1.), 1. - smoothstep(.24-w, .24+w, length(q - vec2(-.30,.40)))); e = mix(e, vec3(.9), 1. - smoothstep(.11-w, .11+w, length(q - vec2(.30,-.44))));
-        c = mix(c, e, o); gEye = max(gEye, o); }\n` + sh.fragmentShader
-      .replace('#include <color_fragment>', `diffuseColor.rgb = ${v3s(T.base)};
-        ${T.spots.map(s => `diffuseColor.rgb = mix(diffuseColor.rgb, ${v3s(s[5])}, 1. - smoothstep(${(s[3]-s[4]).toFixed(2)}, ${(s[3]+s[4]).toFixed(2)}, distance(vO, ${v3s(s.slice(0,3))})));`).join('\n')}
-        ${T.eyes.map(e => `eyeAt(diffuseColor.rgb, ${v3s(e.slice(0,3))}, normalize(${v3s(e.slice(3))}));`).join('\n')}`)
+    sh.vertexShader = 'attribute vec4 aA, aB; varying vec4 vA, vB; varying vec3 vO;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvO = position; vA = aA*8.0315 - 4.0157; vB = aB*8.0315 - 4.0157;');
+    sh.fragmentShader = `varying vec4 vA, vB; varying vec3 vO; float gEye = 0.0;
+      float inside(float d){ float w = max(fwidth(d)*.7, .03); return smoothstep(-w, w, d); }
+      vec3 paint(vec3 c){
+        c = mix(c, ${v3s(T.light)}, smoothstep(-.25, .25, max(vB.x, ${T.ring ? `vA.x + ${T.ring.toFixed(2)}` : '-4.'})));
+        c = mix(c, ${v3s(T.fill)}, inside(vA.z - .3)); c = mix(c, ${v3s(T.hair)}*mix(.62, 1., smoothstep(0., .5, vA.w)), inside(vA.w)); c = mix(c, ${v3s(T.nose)}*mix(.7, 1., smoothstep(0., .4, vA.y)), inside(vA.y));
+        float o = inside(vA.x); if(o <= 0.) return c;
+        bool L = vO.y < 0.; vec3 n = L ? ${v3s(a.n)} : ${v3s(b.n)}, d = vO - (L ? ${v3s(a.c)} : ${v3s(b.c)}); vec2 r = L ? vec2(${a.r}) : vec2(${b.r}); vec3 U = normalize(cross(vec3(0.,0.,1.), n)), B = cross(n, U);
+        vec2 q = vec2(dot(d,U), dot(d,B))/r; float w = max(fwidth(q.x) + fwidth(q.y), .01)*.7;
+        vec3 e = mix(${v3s(T.iris[1])}, ${v3s(T.iris[0])}, smoothstep(-.75, .45, q.y));
+        e = mix(e, vec3(.006,.004,.01), 1. - smoothstep(.62-w, .62+w, length((q - vec2(0.,-.02))*vec2(1.45,1.12))));
+        e = mix(vec3(.010,.007,.016), e, smoothstep(.38, .66, vA.x));      // a dark lash line just inside the moulded edge
+        e = mix(e, vec3(1.), 1. - smoothstep(.24-w, .24+w, length(q - vec2(-.28,.38)))); e = mix(e, vec3(.9), 1. - smoothstep(.11-w, .11+w, length(q - vec2(.30,-.42))));
+        gEye = o; return mix(c, e, o); }\n` + sh.fragmentShader
+      .replace('#include <color_fragment>', `diffuseColor.rgb = paint(${v3s(T.base)});`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .1, gEye);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb*mix(.05, .32, gEye);');
   }; extra.key = name; return rim(m, .5, extra);
@@ -751,6 +775,15 @@ function keepClear(toy, dt){            // while playing: the script leads, cont
     for(let i=0;i<9;i++){ toy.pos.lerpVectors(base, P, f); toy.pitch = a*f; toy.roll = b*f; toy.apply(-toy.seed); if(!cuts(toy)) break; f = i === 7 ? 0 : f*.7; } toy.ease = f; }
   if(!toy.busy){ toy.pos.x += toy.off.x; toy.pos.y += toy.off.y; toy.off.set(0, 0, 0); toy.apply(time); }
 }
+// the last word: if the exact shapes would still cut in this frame, the toy is shown shifted by the smallest step that clears them
+const NUDGE = []; for(const m of [1.4, 2.8, 4.5, 7, 10]){ NUDGE.push([0, 0, m]); for(let k=0;k<8;k++) NUDGE.push([Math.cos(k*Math.PI/4)*m, Math.sin(k*Math.PI/4)*m, k % 2 ? m*.3 : 0]); } NUDGE.push([0, 0, 15], [0, 0, 21]);
+const nuA = new V3();
+function unclip(toy, dt){
+  const N = toy.nud, R = toy.root.position; if(!CONTACT || (!toy.busy && !toy.drag && N.lengthSq() < .01)){ N.set(0,0,0); return; }
+  nuA.copy(R); const near = k => { R.copy(nuA).addScaledVector(N, k); return !cuts(toy); };
+  if(near(Math.exp(-dt*9))){ N.multiplyScalar(Math.exp(-dt*9)); return; } if(N.lengthSq() > .01 && near(1)) return;
+  for(const n of NUDGE){ R.set(nuA.x + n[0], nuA.y + n[1], nuA.z + n[2]); if(!cuts(toy)){ N.set(...n); return; } } R.copy(nuA);
+}
 class Toy {
   constructor(name, label, geo, r){
     const b = geo.boundingBox, h = b.max.z, model = new THREE.Mesh(geo, toyMat(name)), size = b.getSize(new V3()).addScalar(5).toArray(), center = b.getCenter(new V3()).toArray(); model.castShadow = model.receiveShadow = true; this.model = model;
@@ -758,7 +791,7 @@ class Toy {
     this.root = new THREE.Group(); this.root.add(model);
     this.hit = new THREE.Mesh(new THREE.BoxGeometry(...size), HITMAT); this.hit.position.set(...center); this.hit.userData.toy = this;
     this.root.add(this.hit); scene.add(this.root);
-    this.pos = new V3(); this.yaw = 0; this.pitch = 0; this.roll = 0; this.q = []; this.step = null; this.drag = null; this.busy = false; this.seed = Math.random()*10; this.off = new V3(); this.skin = skinOf(geo, h); this.low = TG[name + '_low']; this.low.computeBoundsTree();
+    this.pos = new V3(); this.yaw = 0; this.pitch = 0; this.roll = 0; this.q = []; this.step = null; this.drag = null; this.busy = false; this.seed = Math.random()*10; this.nud = new V3(); this.off = new V3(); this.skin = skinOf(geo, h); this.low = TG[name + '_low']; this.low.computeBoundsTree();
   }
   world(){ this.root.updateWorldMatrix(true, false); return new V3().setFromMatrixPosition(this.root.matrixWorld); }
   setParent(p){
@@ -1005,8 +1038,8 @@ const SCRIPTS = {
   },
   bell(toy, P){
     const B = P.bell; if(B.t >= 0) return null;
-    const seat = perch(P.main, 'low', {min:2}); if(!seat) return null;
-    const along = axisDir(P.main, [0,0,1]); if(!fits(toy, seat, along)) return ring(toy, P, B, `${toy.label} rings the bell`);
+    const along = axisDir(P.main, [0,0,1]), bench = hits(new V3(2, 0, 22).applyMatrix4(P.main.matrixWorld), DOWN, [P.main])[0]; if(!bench) return null;
+    const seat = bench.point.clone().addScaledVector(along, 1 - toy.model.geometry.boundingBox.getCenter(new V3()).x);      // inside the bell, looking out if(!fits(toy, seat, along)) return ring(toy, P, B, `${toy.label} rings the bell`);
     return {say:`${toy.label} rides the bell`, steps:trip(toy, P, (f, A) => { const door = seat.clone().addScaledVector(along, 58).setZ(0); return [st.hop(TP(f, door)), st.hop(TP(f, seat), {yaw:FD(f, along), room:4}), st.bounce(1, 2.5, .35), ...ride(B), st.bounce(1, 2.5, .4), st.hop(TP(f, door)), st.hop(TP(f, A))]; })};
   },
   perch(toy, P){
@@ -1075,6 +1108,8 @@ const SCRIPTS = {
     const c = P.box().getCenter(new V3());
     return {say:`${toy.label} knocks on the door`, steps:trip(toy, P, f => [st.turn(TO(f, c)), st.lean(.22, .26), st.lean(.22, .26), st.lean(.22, .26), st.wait(.4), st.bounce(1, 4, .4)])};
   },
+  relief(toy, P){ return lookUp(toy, P, `${toy.label} looks up at ${P.label}`); },
+  roof(toy, P){ const on = toy.world().z > P.box().min.z + 20; return on ? SCRIPTS.half(toy) : lookUp(toy, P, `${toy.label} looks up at the roof`); },
   window(toy, P){
     const c = P.box().getCenter(new V3());
     return {say:`${toy.label} peeks through the stained glass`, steps:trip(toy, P, f => [st.turn(TO(f, c)), st.bounce(2, 14, .95), st.lean(.2, .5), st.wiggle(1, .1, .4)])};
@@ -1113,11 +1148,11 @@ const happy = toy => ({say:`${toy.label} does a happy hop`, steps:[st.bounce(2, 
 function choosePiece(toy){
   const w = toy.world(), c = w.clone().add(new V3(0, 0, toy.h*.45));
   const under = floorAt(w.x, w.y, w.z + 3), on = under && under.object.userData.piece;
-  if(on && on.kind !== 'half' && on.kind !== 'deck' && SCRIPTS[on.kind]) return on; // standing on it: play with it
+  if(on && on.kind !== 'half' && on.kind !== 'roof' && on.kind !== 'deck' && SCRIPTS[on.kind]) return on; // standing on it: play with it
   const face = new V3(1, 0, 0).applyQuaternion(toy.root.getWorldQuaternion(new THREE.Quaternion())).setZ(0).normalize();
   let best = null, bs = Infinity;
   for(const P of PIECES.values()){
-    if(P.kind === 'half' || P.main.userData.part.k < 1 || P.main.userData.part.to < 1) continue;
+    if(P.kind === 'half' || (P.kind === 'roof' && S.r < .9) || P.main.userData.part.k < 1 || P.main.userData.part.to < 1) continue;
     const b = P.box(), q = b.clampPoint(c, new V3()), d = q.distanceTo(c);
     if(d > (/bell|perch|turntable|coffin/.test(P.kind) ? 46 : 38)) continue;
     if(!clearLine(c, q, P)) continue;
@@ -1132,7 +1167,7 @@ function play(toy){
   const P = choosePiece(toy), other = TOYS.filter(t => t !== toy).sort((a,b) => a.world().distanceTo(toy.world()) - b.world().distanceTo(toy.world()))[0];
   let plan = P && SCRIPTS[P.kind] ? SCRIPTS[P.kind](toy, P) : null;
   if(!plan && other && toy.world().distanceTo(other.world()) < toy.r + other.r + 40) plan = greet(toy, other);
-  if(!plan){ const under = floorAt(toy.world().x, toy.world().y, toy.world().z + 3); const sp = under && under.object.userData.piece; plan = sp && sp.kind === 'half' ? SCRIPTS.half(toy) : happy(toy); }
+  if(!plan){ const under = floorAt(toy.world().x, toy.world().y, toy.world().z + 3); const sp = under && under.object.userData.piece; plan = sp && /half|roof/.test(sp.kind) ? SCRIPTS.half(toy) : happy(toy); }
   run(toy, plan);
 }
 
@@ -1253,6 +1288,8 @@ const VIEWS = {
   front:  {p:[960, 0, 120],    t:[-40, 0, 146]},
   inside: {p:[170, -120, 150], t:[-150, -95, 70], open:true},
   vault:  {p:[60, -40, 52],   t:[-150, -122, 150], open:true},
+  roof:   {p:[235, 610, 640],  t:[-262, 6, 40]},
+  back:   {p:[-690, -250, 190], t:[-60, 0, 112], shut:true},
   garden: {p:[330, 470, 170],  t:[-10, 252, 34]},
   bells:  {p:[330, -500, 130], t:[25, -262, 50]},
   gargoyle:{f(){ const m = homeWorld(gargP), q = v => V(v).applyMatrix4(m).toArray(); return {p:q([150,-78,34]), t:q([0,0,24])}; }},
@@ -1266,7 +1303,7 @@ function flyTo(p, t, dur=1){
   if(reduce || dur === 0){ camera.position.copy(p1); controls.target.copy(t1); controls.update(); return; }
   fly = {p0:camera.position.clone(), t0:controls.target.clone(), p1, t1, u:0, dur};
 }
-function goView(k, instant){ let v = VIEWS[k]; if(v.open && !opening()) setOpen(true); if(v.f) v = v.f(); flyTo(v.p, v.t, instant ? 0 : 1); }
+function goView(k, instant){ let v = VIEWS[k]; if(v.open && !opening()) setOpen(true); if(v.shut && opening()) setOpen(false); if(v.f) v = v.f(); flyTo(v.p, v.t, instant ? 0 : 1); }
 document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => goView(b.dataset.view));
 controls.addEventListener('start', () => { fly = null; guide.free = true; });
 // keep the model clear of the open panel
@@ -1296,36 +1333,46 @@ canvas.addEventListener('pointerup', e => { if(!tap || $('pieces').hidden || gui
   rayFrom(e); const hit = RC.intersectObjects(pickables, false)[0], P = hit?.object.userData.part; if(P && !P.base) togglePart(P); });
 
 // ---- pictures of every piece, taken once with the same materials ----
-const PIC = {};
-function takePictures(){
+const PIC = {}, multi = f => ['ruby','cobalt','gold'].some(c => G[f+'__'+c]);
+function takePictures(only){
   const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, 1, 4000); cam.up.set(0,0,1); s.environment = scene.environment; s.background = new THREE.Color(0x8a7288);
   s.add(new THREE.HemisphereLight(0xffe9f0, 0x5a4a70, 2.6)); const k = new THREE.DirectionalLight(0xffffff, 3.2); s.add(k);
-  const px = 132, c = document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d'), size = renderer.getSize(new THREE.Vector2()), old = renderer.getPixelRatio();
+  const px = 132, c2 = document.createElement('canvas'); c2.width = c2.height = px; const x = c2.getContext('2d'), size = renderer.getSize(new THREE.Vector2()), old = renderer.getPixelRatio();
   renderer.setPixelRatio(1); renderer.setSize(px, px, false); renderer.shadowMap.enabled = false;
-  const shot = (key, geo, mat, dir) => { const b = geo.boundingSphere, m = new THREE.Mesh(geo, mat); s.add(m); cam.position.copy(b.center).addScaledVector(dir.normalize(), b.radius/Math.sin(deg(13))*1.0); cam.lookAt(b.center); k.position.copy(cam.position).add(new V3(-b.radius*3, b.radius, b.radius*5)); k.target = m; renderer.render(s, cam); x.drawImage(canvas, 0, 0); PIC[key] = c.toDataURL('image/jpeg', .84); s.remove(m); };
-  for(const P of PARTS) if(!PIC[P.file]){ const b = P.mesh.geometry.boundingBox.getSize(new V3()), flat = b.z < .3*Math.max(b.x, b.y); shot(P.file, P.mesh.geometry, P.mesh.material, flat ? new V3(.95, -.25, 1.9) : /gargoyle|angel|cathedral/.test(P.file) ? new V3(1, -.55, .35) : new V3(.7, -1, .75)); }
-  for(const [f] of TOPS) if(!PIC[f]) shot(f, G[f], MAT.black, f === 'cross_buttress_x4' ? new V3(.3, -.35, 1.9) : new V3(.7, -1, .75));
-  for(const t of TOYS) shot(t.name, t.model.geometry, t.model.material, new V3(1, -.28, .12));
+  const shot = (key, geo, mat, dir) => { const b = geo.boundingSphere, m = new THREE.Mesh(geo, mat); s.add(m); for(const c in GL) if(G[key+'__'+c]) m.add(new THREE.Mesh(G[key+'__'+c], GL[c])); cam.position.copy(b.center).addScaledVector(dir.normalize(), b.radius/Math.sin(deg(13))*(multi(key) ? .8 : 1)); s.background.set(multi(key) ? 0x5d4a62 : 0x8a7288); k.intensity = multi(key) ? .25 : 3.2; cam.lookAt(b.center); k.position.copy(cam.position).add(new V3(-b.radius*3, b.radius, b.radius*5)); k.target = m; renderer.render(s, cam); x.drawImage(canvas, 0, 0); PIC[key] = c2.toDataURL('image/jpeg', .84); s.remove(m); };
+  for(const P of PARTS) if(only ? only.test(P.file) : !PIC[P.file]){ const b = P.mesh.geometry.boundingBox.getSize(new V3()), flat = b.z < .3*Math.max(b.x, b.y); shot(P.file, P.mesh.geometry, P.mesh.material, /^rose/.test(P.file) ? new V3(0, -.35, -1.9) : /^wall_/.test(P.file) ? new V3(.3, -.8, 1.9) : multi(P.file) ? new V3(.6, -.06, 1.9) : flat ? new V3(.95, -.25, 1.9) : /gargoyle|angel|cathedral|roof/.test(P.file) ? new V3(1, -.55, .35) : new V3(.7, -1, .75)); }
+  if(!only) for(const [f] of TOPS) if(!PIC[f]) shot(f, G[f], MAT.black, f === 'cross_buttress_x4' ? new V3(.3, -.35, 1.9) : new V3(.7, -1, .75));
+  if(!only) for(const t of TOYS) shot(t.name, t.model.geometry, t.model.material, new V3(1, -.28, .12));
   renderer.shadowMap.enabled = true; renderer.setPixelRatio(old); renderer.setSize(size.x, size.y, false);
 }
 
 // ---- pieces panel ----
+// glass colors: a preview of other filaments, kept on this device
+const GLASS0 = {ruby:'#cc1430', cobalt:'#2350e0', gold:'#f2b22a'}, glassNow = {...GLASS0}, glassPics = []; let glassT = 0;
+function setGlass(c, hex){ glassNow[c] = hex; GL[c].color.set(hex); GL[c].emissive.set(hex); const u = shaftMat.uniforms[{ruby:'uR', cobalt:'uB', gold:'uG'}[c]].value.set(hex), m = Math.max(u.r, u.g, u.b, .05); u.multiplyScalar(1/m); const i = $('g_' + c); if(i && i.value !== hex) i.value = hex; $('greset').hidden = Object.keys(GLASS0).every(k => glassNow[k] === GLASS0[k]); }
+function glassRow(){
+  let kept = {}; try { kept = JSON.parse(localStorage.getItem('glass') || '{}'); } catch {}
+  for(const c in GLASS0){ const i = $('g_' + c); if(/^#[0-9a-f]{6}$/i.test(kept[c] || '')) setGlass(c, kept[c]); else i.value = GLASS0[c]; i.oninput = () => { setGlass(c, i.value); saveGlass(); }; }
+  $('greset').onclick = () => { for(const c in GLASS0) setGlass(c, GLASS0[c]); saveGlass(); $('g_ruby').focus(); };
+}
+function saveGlass(){ try { localStorage.setItem('glass', JSON.stringify(glassNow)); } catch {} clearTimeout(glassT); glassT = setTimeout(() => { takePictures(/^(glass|rose)/); for(const [f, i] of glassPics) i.src = PIC[f]; }, 250); }
 const panel = $('pieces'), swOf = new Map(), rowOf = new Map(), counts = [];
 const isIn = P => P.to === 1;
 const el = (tag, o={}, ...kids) => { const e = Object.assign(document.createElement(tag), o); for(const k of kids) e.append(k); return e; };
 function sw(name, fn){ const b = el('button', {className:'sw', onclick:fn}); b.setAttribute('role', 'switch'); b.setAttribute('aria-label', name); return b; }
 function buildPanel(){
-  const list = $('plist'), hostKey = P => P.host && /glass|tracery/.test(P.file) ? hostKey(P.host) - .5 + PARTS.indexOf(P)*1e-3 : PARTS.indexOf(P);
+  const list = $('plist');
   GROUPS.forEach((name, gi) => {
     const ps = PARTS.filter(P => P.group === gi), can = ps.filter(P => !P.base), n = el('span', {className:'count'}), d = el('details', {}, el('summary', {}, name, n)); if(gi === 0) d.open = innerWidth > 820;
-    if(gi === 1) ps.sort((a, b) => { const w = P => PARTS.indexOf(P.host && P.host.group === 1 ? P.host : P); return w(a) - w(b) || PARTS.indexOf(a) - PARTS.indexOf(b); });
+    if(gi === 1) ps.sort((a, b) => a.s - b.s || a.o - b.o);
     const all = sw('All of ' + name.toLowerCase(), () => { const out = can.some(isIn); moveParts(can, out ? 0 : 1); });
     const h = el('div', {className:'p'}, el('span'), el('b', {textContent:'All of these'}), all); h.style.gridTemplateColumns = '0 1fr auto'; d.append(h);
     if(gi === 0){ const seg = el('div', {className:'seg'}); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Buttress tops'); const set = f => { setTops(f); [...seg.children].forEach((b, i) => b.setAttribute('aria-pressed', TOPS[i][0] === f)); for(const [P, r] of rowOf) if(P.top) r(); renderer.shadowMap.needsUpdate = true; };
       for(const [f, n] of TOPS){ const b = el('button', {onclick:() => { set(f); toast('Buttress tops: ' + n.toLowerCase()); }}, el('img', {src:PIC[f], alt:'', width:44, height:44}), n); b.setAttribute('aria-pressed', f === TOPS[0][0]); seg.append(b); } d.append(el('div', {className:'tops'}, el('b', {textContent:'Buttress tops'}), seg)); }
     for(const P of ps){
       const img = el('img', {src:PIC[P.file], alt:'', width:44, height:44, loading:'lazy'}), b = el('button', {className:'n', textContent:P.label, onclick:() => demo(P)}); b.setAttribute('aria-label', 'Show where it goes: ' + P.label + (P.where ? ', ' + P.where : ''));
-      const a = el('a', {href:'stl/' + P.file + '.stl', textContent:'STL'}); a.setAttribute('download', ''); a.setAttribute('aria-label', P.label + ' STL');
+      const glass4 = multi(P.file), a = el('a', glass4 ? {href:'stl/glass/' + P.file + '.3mf', textContent:'3MF'} : {href:'stl/' + P.file + '.stl', textContent:'STL'}); a.setAttribute('download', ''); a.setAttribute('aria-label', P.label + (glass4 ? ' 3MF, four colors' : ' STL'));
+      if(glass4) glassPics.push([P.file, img]);
       const s = P.base ? el('span') : sw(P.label + (P.where ? ', ' + P.where : ''), () => togglePart(P)); if(!P.base) swOf.set(P, s);
       if(P.top) rowOf.set(P, () => { img.src = PIC[P.file]; b.textContent = P.label; a.href = 'stl/' + P.file + '.stl'; a.setAttribute('aria-label', P.label + ' STL'); });
       d.append(el('div', {className:'p'}, img, el('div', {}, b, el('small', {}, P.base ? 'Everything fits onto this  ' : P.where ? P.where + '  ' : '', a)), s));
@@ -1336,20 +1383,21 @@ function buildPanel(){
 }
 function syncPanel(){ const can = PARTS.filter(P => !P.base), k = can.filter(isIn).length; for(const [P, s] of swOf) s.setAttribute('aria-checked', isIn(P)); counts.forEach(f => f()); document.querySelectorAll('[data-count]').forEach(e => e.textContent = k + '/' + can.length); }
 function moveParts(ps, to){
-  const inside = ps.some(needsOpen), wait = inside && S.t < .8 ? (reduce ? 0 : (0.82 - S.t)*DUR + .1) : 0; if(inside && !opening()) setOpen(true);
+  const inside = ps.some(needsOpen), rear = !inside && ps.every(P => isBack(P)), wait = inside ? untilOpen() : rear ? untilShut() : 0; if(to && ps.some(P => P.group === 0)) setRoof(false);
   const q = ps.filter(P => P.to !== to).sort((a, b) => to ? a.s*100 + a.o - b.s*100 - b.o : b.s*100 + b.o - a.s*100 - a.o), gap = Math.min(.12, 5/Math.max(1, q.length));
-  q.forEach((P, i) => setPart(P, to, wait + i*gap)); syncPanel(); S.settle = true; if(to === 0) goView('pieces'); else flyTo(VIEWS.hero.p, VIEWS.hero.t, 2.2);
+  q.forEach((P, i) => setPart(P, to, (inside && isBack(P) && S.t < .3 ? 0 : wait) + i*gap)); syncPanel(); S.settle = true; if(to === 0) goView('pieces'); else flyTo(VIEWS.hero.p, VIEWS.hero.t, 2.2);
 }
-const needsOpen = P => P.group === 2 || (P.host && /glass|tracery/.test(P.file) && !/rose/.test(P.file));
-function togglePart(P){ const to = isIn(P) ? 0 : 1, w = needsOpen(P) && S.t < .8 ? (.82 - S.t)*DUR : 0; if(w && !opening()) setOpen(true); setPart(P, to, w); S.settle = true; syncPanel(); toast(to ? P.label + ' snaps in' : P.label + ' comes out'); }
+const needsOpen = P => P.group === 2, isBack = P => /^Back(,| wall)/.test(P.where);      // furniture needs the halves open; when they are, the back walls stand face to face, so those pieces need them shut
+const untilOpen = () => { if(!opening()) setOpen(true); return S.t >= .8 ? 0 : reduce ? 0 : (.82 - S.t)*DUR; }, untilShut = () => { if(opening()) setOpen(false); return S.t < .3 || reduce ? 0 : (S.t - .27)*DUR; };
+function togglePart(P){ const to = isIn(P) ? 0 : 1, w = needsOpen(P) ? untilOpen() : isBack(P) ? untilShut() : 0; setPart(P, to, w); S.settle = true; syncPanel(); toast(to ? P.label + ' snaps in' : P.label + ' comes out'); }
 $('allOut').onclick = () => moveParts(PARTS.filter(P => !P.base), 0);
-$('allIn').onclick = () => moveParts(PARTS.filter(P => !P.base), 1);
+$('allIn').onclick = () => { setRoof(false); moveParts(PARTS.filter(P => !P.base), 1); };
 // pull one piece out along its own track and click it home again, with the camera on it
 function demo(P){
   if(P.base){ goView('hero'); return; }
-  const open = needsOpen(P); let wait = 0; if(open && S.t < .8){ wait = reduce ? 0 : (.82 - S.t)*DUR; if(!opening()) setOpen(true); }
+  const open = needsOpen(P), wait = open ? untilOpen() : isBack(P) ? untilShut() : 0;
   if(P.host) for(let h = P.host; h; h = h.host) if(!isIn(h)) setPart(h, 1, wait);
-  const t0 = S.t; pose(0, S.d); const m0 = homeWorld(P), c0 = P.mesh.geometry.boundingBox.getCenter(new V3()).applyMatrix4(m0), par0 = P.mesh.parent.matrixWorld.clone().invert(); pose(t0, S.d); scene.updateMatrixWorld();
+  const t0 = isBack(P) ? 0 : S.t; pose(0, S.d); const m0 = homeWorld(P), c0 = P.mesh.geometry.boundingBox.getCenter(new V3()).applyMatrix4(m0), par0 = P.mesh.parent.matrixWorld.clone().invert(); pose(t0, S.d); scene.updateMatrixWorld();
   if(open) pose(1, S.d); const m = homeWorld(P), par = P.mesh.parent.matrixWorld, c = P.mesh.geometry.boundingBox.getCenter(new V3()).applyMatrix4(m), d = P.dir.clone().transformDirection(par); if(open) pose(t0, S.d);
   const r = P.mesh.geometry.boundingSphere.radius, look = Math.abs(d.z) > .8 ? open ? new V3(1, .1, .5) : new V3(1, Math.abs(c0.y) < 14 ? .3 : Math.sign(c0.y)*(c0.x > 90 ? .35 : 1.1), .45).transformDirection(par0).transformDirection(par) : d.clone().add(new V3(open ? .5 : .1, .45, .4)); look.normalize();
   const t = c.clone().addScaledVector(d, P.dist*.3); flyTo(t.clone().addScaledVector(look, Math.max(210, r*4.6 + 110)).toArray(), t.toArray(), 1.1);
@@ -1375,33 +1423,33 @@ files.addEventListener('click', e => { if(e.target === files) files.close(); });
 // =====================================================================================
 const A60 = 62;
 const STEPS = [
-  {c:'Walls', n:'Two halves', x:'Print both halves in black. They stand on their own.', s:0, open:.82, apart:A60, cam:[[-130,0,85], 18,24,900, 22]},
-  {c:'Glass', n:'Window frames', x:'Press eight frames into the walls from outside until they sit flush.', s:1, cam:[[-150,0,60], 205,20,760, -60]},
-  {c:'Glass', n:'Glass for one window', x:'Work from the inside. Lay in gold, ruby and cobalt, then the black tracery to hold them.', f:P => P.s === 2 && one(P), cam:[[-196,-160,48], 12,16,250, 14]},
-  {c:'Glass', n:'Seven more windows', x:'Same order each time: gold, ruby, cobalt, black.', f:P => P.s === 2 && !one(P), cam:[[-150,0,62], -20,18,720, 40]},
-  {c:'Glass', n:'East windows', x:'The two tall windows go into the back walls.', s:3, apart:128, cam:[[-130,0,70], 28,34,760, -50]},
-  {c:'Glass', n:'High windows', x:'Glue five along each side, up high: gold, ruby, cobalt, ruby, gold.', s:4, apart:A60, cam:[[-150,0,140], 200,26,740, -40]},
-  {c:'Roof', n:'Join the halves', x:'Bring the back walls together and drop the hinge pin in from the top.', s:5, apart:0, cam:[[-100,0,120], 6,30,640, 14]},
-  {c:'Roof', n:'Doors and bell towers', x:'Snap the doors onto their pins. The towers sit on the front corners.', s:6, open:.27, cam:[[20,0,115], 32,18,700, -44]},
-  {c:'Roof', n:'Gargoyle and central tower', x:'Click the gargoyle onto the left half, then close a tower half around each side.', s:7, cam:[[0,0,240], 48,20,480, -40]},
-  {c:'Roof', n:'Angels, crosses and tops', x:'They all click on from above. Pull straight up to take them off again.', s:8, cam:[[25,0,165], 50,24,660, -90]},
-  {c:'Inside', n:'Organ loft', x:'Column first, then the deck on top, the stairs and the organ.', s:9, open:.82, cam:[[-140,120,80], -16,20,470, 26]},
-  {c:'Inside', n:'Furniture', x:'Pews drop into the floor slots. The rest stands wherever you like.', s:10, cam:[[-145,0,50], -14,28,660, 28]},
-  {c:'Lock', n:'Rose window lock', x:'Build the rose like a window, close the halves, push it in and turn it clockwise.', s:11, open:.27, end:0, cam:[[95,0,130], 40,12,520, -30]},
-  {c:'Garden', n:'Two bells', x:'Slide the axle through the frame and hang the bell. The wide one has a perch for the bird.', s:12, cam:[[28,-262,50], -48,14,480, 26]},
-  {c:'Garden', n:'Turntable, coffin and flowers', x:'The turntable spins freely. The coffin lid snaps onto its own hinge.', s:13, cam:[[-6,256,30], 40,20,470, -26]},
+  {c:'Walls', n:'Two halves', x:'Print both halves in black. They stand on their own.', s:0, open:.82, apart:A60, cam:[[-130,0,60], 18,26,900, 22]},
+  {c:'Glass', n:'Eight windows', x:'Each window is one print. Press it into the wall from outside until it sits flush.', s:1, cam:[[-150,0,60], 205,20,760, -60]},
+  {c:'Glass', n:'Two tall windows', x:'The cat and the bat go into the back walls, from behind.', s:2, apart:128, cam:[[-130,0,70], 28,34,760, -50]},
+  {c:'Case', n:'Back wall pieces', x:'Push each one onto its small peg: roundel, lantern, praying cat and bat, one of each per side.', s:3, open:0, apart:34, cam:[[-90,0,104], 176,14,600, 50]},
+  {c:'Case', n:'Join the halves', x:'Bring the back walls together and drop the hinge pin in from the top.', s:4, apart:0, cam:[[-96,0,110], 212,26,560, 24]},
+  {c:'Case', n:'Doors', x:'Snap both doors onto their pins.', s:5, open:.27, cam:[[80,0,70], 26,16,560, -44]},
+  {c:'Inside', n:'Organ loft', x:'Column first, then the deck on top, the stairs and the organ.', s:6, open:.82, cam:[[-140,120,80], -16,26,470, 26]},
+  {c:'Inside', n:'Furniture', x:'Pews drop into the floor slots. The rest stands wherever you like.', s:7, cam:[[-145,0,50], -14,34,660, 28]},
+  {c:'Roof', n:'Two roofs', x:'Glue the magnets first, matching the poles. Each roof then snaps on and lifts straight off.', s:8, cam:[[-140,0,130], 20,26,760, 26]},
+  {c:'Roof', n:'High windows', x:'Press five into each roof from outside. A dab of glue keeps them in when you carry it.', s:9, cam:[[-150,0,150], 200,24,740, -40]},
+  {c:'Roof', n:'Bell towers', x:'One on each front corner. Four magnets hold each tower, so it lifts off on its own.', s:10, open:.27, cam:[[30,0,140], 30,20,680, -44]},
+  {c:'Roof', n:'Gargoyle and central tower', x:'Click the gargoyle onto the left roof, then set a tower half on each side.', s:11, cam:[[0,0,240], 48,20,480, -40]},
+  {c:'Roof', n:'Angels, crosses and tops', x:'They all click on from above. Pull straight up to take them off again.', s:12, cam:[[25,0,165], 50,24,660, -90]},
+  {c:'Lock', n:'Rose window lock', x:'Close the halves. Push it in with the paw’s toes pointing left, then turn it clockwise until it stops upright.', s:13, open:.27, end:0, cam:[[95,0,130], 40,12,520, -30]},
+  {c:'Garden', n:'Two bells', x:'Slide the axle through the frame and hang the bell. One has a bench inside, one has a perch for the bird.', s:14, cam:[[28,-262,50], -48,14,480, 26]},
+  {c:'Garden', n:'Turntable, coffin and flowers', x:'The turntable spins freely. The coffin lid snaps onto its own hinge.', s:15, cam:[[-6,256,30], 40,20,470, -26]},
 ];
-const one = P => P.where === 'Left wall, middle';
 const TR = {open:[], apart:[]}; let TOTAL_T = 0;
 function planGuide(){
   let T = 0, open = .82, apart = A60; TR.open.push([0, open]); TR.apart.push([0, apart]);
   STEPS.forEach((s, i) => {
-    s.i = i; s.t0 = T; s.ps = PARTS.filter(P => s.f ? s.f(P) : P.s === s.s).sort((a, b) => a.o - b.o || PARTS.indexOf(a) - PARTS.indexOf(b));
+    s.i = i; s.t0 = T; s.ps = PARTS.filter(P => P.s === s.s).sort((a, b) => a.o - b.o || PARTS.indexOf(a) - PARTS.indexOf(b));
     let t = T + .7; const move = (s.open ?? open) !== open || (s.apart ?? apart) !== apart;
     const key = (tr, from, to, d) => tr.push([T + .3, from], [T + .3 + d, to]);
-    if(s.open != null && s.open !== open && s.s !== 11){ key(TR.open, open, s.open, 2); open = s.open; } if(s.apart != null && s.apart !== apart){ key(TR.apart, apart, s.apart, 1.4); apart = s.apart; }
-    if(move && s.s !== 11) t = T + (s.s === 5 ? 1.8 : 2.4);
-    if(s.s === 11){ key(TR.open, open, .27, 2); open = .27; t = T + 2.2; }
+    if(s.open != null && s.open !== open && s.s !== 13){ key(TR.open, open, s.open, 2); open = s.open; } if(s.apart != null && s.apart !== apart){ key(TR.apart, apart, s.apart, 1.4); apart = s.apart; }
+    if(move && s.s !== 13) t = T + (s.s === 4 ? 1.8 : 2.4);
+    if(s.s === 13){ key(TR.open, open, .27, 2); open = .27; t = T + 2.2; }
     const n = s.ps.length, len = 1.5, gap = n > 1 ? clamp(6.4/(n-1), .1, n < 6 ? 1.15 : .62) : 0;
     s.ps.forEach((P, k) => { P.t0 = t + k*gap; P.tl = len; }); t += (n-1)*gap + len;
     if(s.end != null){ TR.open.push([t + .1, open], [t + 2.4, s.end]); open = s.end; t += 2.5; }
@@ -1426,7 +1474,7 @@ function buildGuide(){
 function playPause(){ if(guide.play){ guide.play = false; return; } if(guide.T >= TOTAL_T - .05) guide.T = 0; guide.play = true; guide.stop = null; guide.free = false; }
 function jump(i){ const s = STEPS[i]; guide.T = s.t0 + .001; guide.play = !reduce; guide.stop = s.t0 + s.len - .02; guide.free = false; if(reduce) guide.T = guide.stop; }
 function openGuide(){ if(guide.on) return; show('pieces', false); guide.keep = {...S, p:camera.position.clone(), t0:controls.target.clone()}; for(const t of TOYS) t.stop(); guide.on = true; guide.step = null; document.body.classList.add('guide'); $('idisc').hidden = true; $('ib').setAttribute('aria-expanded', false); jump(0); offTarget(); fly = null; $('gplay').focus({preventScroll:true}); }
-function closeGuide(){ if(!guide.on) return; guide.on = false; document.body.classList.remove('guide'); const k = guide.keep; S.t = k.t; S.dir = 0; S.d = k.d; S.c = k.c; for(const a of arrows) a.visible = false; offTarget(); goView('hero'); label(); slider.value = Math.round(S.t*1000); document.querySelector('#nav [data-open=guide]').focus({preventScroll:true}); }
+function closeGuide(){ if(!guide.on) return; guide.on = false; document.body.classList.remove('guide'); const k = guide.keep; S.t = k.t; S.dir = 0; S.d = k.d; S.c = k.c; S.r = k.r > .5 ? 1 : 0; S.rDir = 0; for(const a of arrows) a.visible = false; offTarget(); goView('hero'); label(); document.querySelector('#nav [data-open=guide]').focus({preventScroll:true}); }
 const arrowMat = new THREE.MeshBasicMaterial({color:0xf4b65a, fog:false}), arrowGeo = (() => { const s = new THREE.Shape([[-2.6,0],[2.6,0],[2.6,-15],[6.5,-15],[0,-25],[-6.5,-15],[-2.6,-15]].map(a => new THREE.Vector2(...a))); return new THREE.ExtrudeGeometry(s, {depth:2.4, bevelEnabled:false}).translate(0,0,-1.2); })();
 const arrows = []; for(let i=0;i<8;i++){ const a = new THREE.Mesh(arrowGeo, arrowMat); a.matrixAutoUpdate = false; a.visible = false; a.frustumCulled = false; scene.add(a); arrows.push(a); }
 const gx3 = new V3(), gy3 = new V3(), gz3 = new V3(), gp3 = new V3();
@@ -1476,7 +1524,8 @@ function step(dt){
   if(ready){
     if(guide.on){ guideTick(dt); moving = true; }
     else {
-      if(S.dir){ S.t = clamp(S.t + S.dir*dt/DUR, 0, 1); if(S.t===0 || S.t===1){ S.dir = 0; label(); } slider.value = Math.round(S.t*1000); moving = true; }
+      if(S.dir){ S.t = clamp(S.t + S.dir*dt/DUR, 0, 1); if(S.t===0 || S.t===1){ S.dir = 0; label(); } moving = true; }
+      if(S.rDir){ S.r = clamp(S.r + S.rDir*dt/3.2, 0, 1); if(S.r===0 || S.r===1){ S.rDir = 0; label(); for(const r of roofs) for(const c of r.children) if(c.userData.part && S.r === 0 && /^roof/.test(c.userData.file)) snapFx(c.userData.part); } moving = true; }
       if(S.dDir){ S.d = clamp(S.d + S.dDir*dt/1.4, 0, 1); if(S.d===0 || S.d===1){ S.dDir = 0; label(); } moving = true; }
       if(S.cDir){ S.c = clamp(S.c + S.cDir*dt/1.3, 0, 1); if(S.c===0 || S.c===1){ S.cDir = 0; label(); } moving = true; }
     }
@@ -1487,10 +1536,10 @@ function step(dt){
     const home = P => guide.on ? P.g > .84 : P.k >= 1;
     for(const c of candles){ const on = home(c.P), f = reduce ? 1 : .9 + .07*Math.sin(time*9.1 + c.k) + .05*Math.sin(time*23.7 + c.k*2); c.glow.visible = on; c.l.intensity = on ? 520*f : 0; c.glow.scale.setScalar(25*f); }
     for(const s of shafts) s.m.visible = home(s.P) && s.sheets.every(home);
-    wakeTick(dt); for(const t of TOYS){ t.root.visible = !guide.on; dragTick(t, dt); tick(t, dt); t.apply(time); if(t.drag){ if((!t.drag.drop || t.pos.z > t.drag.drop.p.z + 8) && contact(t, ctP)){ t.pos.add(ctP); const n = ctP.normalize(), v = t.drag.v.dot(n); if(v < 0) t.drag.v.addScaledVector(n, -v); t.apply(time); } } else keepClear(t, dt); t.root.getWorldPosition(grassU.uToy.value[TOYS.indexOf(t)]); if(guide.on) grassU.uToy.value[TOYS.indexOf(t)].z = 999; if(t.drag || t.busy) moving = true; }
+    wakeTick(dt); for(const t of TOYS){ t.root.visible = !guide.on; dragTick(t, dt); tick(t, dt); t.apply(time); if(t.drag){ if((!t.drag.drop || t.pos.z > t.drag.drop.p.z + 8) && contact(t, ctP)){ t.pos.add(ctP); const n = ctP.normalize(), v = t.drag.v.dot(n); if(v < 0) t.drag.v.addScaledVector(n, -v); t.apply(time); } } else keepClear(t, dt); unclip(t, dt); t.root.getWorldPosition(grassU.uToy.value[TOYS.indexOf(t)]); if(guide.on) grassU.uToy.value[TOYS.indexOf(t)].z = 999; if(t.drag || t.busy) moving = true; }
     if(pend && time - lastPick > .08){ lastPick = time; pick(pend); pend = null; }
     if(toastT > 0){ toastT -= dt; if(toastT <= 0) $('toast').style.opacity = 0; }
-    if(moving || wasBusy || slider.matches(':active') || still++ > 90){ renderer.shadowMap.needsUpdate = true; still = 0; } wasBusy = moving;
+    if(moving || wasBusy || still++ > 90){ renderer.shadowMap.needsUpdate = true; still = 0; } wasBusy = moving;
   }
   if(fly && !guide.on){ fly.u = Math.min(1, fly.u + dt/fly.dur); const k = ease(fly.u); camera.position.lerpVectors(fly.p0, fly.p1, k); controls.target.lerpVectors(fly.t0, fly.t1, k); if(fly.u >= 1) fly = null; }
   if(!(guide.on && !guide.free)) controls.update(); else camera.lookAt(controls.target);
@@ -1498,18 +1547,18 @@ function step(dt){
 }
 flyTo(VIEWS.hero.p, VIEWS.hero.t, 0); frame();
 function start(saved){
-  if(saved && typeof saved.t === 'number'){ S.t = saved.t; S.d = saved.d||0; } else if(reduce) S.t = 1; else setTimeout(() => { if(S.dir===0 && S.t===0 && !guide.on) setOpen(true); }, 1400);
-  slider.value = Math.round(S.t*1000); label();
+  if(saved && typeof saved.t === 'number'){ S.t = saved.t; S.d = saved.d||0; S.r = saved.r > .5 ? 1 : 0; } else if(reduce) S.t = 1; else setTimeout(() => { if(S.dir===0 && S.t===0 && !guide.on) setOpen(true); }, 1400);
+  label();
 }
 document.fonts?.load('40px UnifrakturMaguntia').catch(() => {}).finally(() => 0);
 Promise.all([loadAll(), document.fonts ? Promise.race([document.fonts.load('40px UnifrakturMaguntia', 'Glass'), new Promise(r => setTimeout(r, 2500))]).catch(() => 0) : 0]).then(() => {
   build(); gargP = PARTS.find(P => P.file === 'gargoyle_x1'); roseP = PARTS.find(P => P.file === 'rose_lock_x1'); coffinId = [...PIECES.values()].find(P => P.kind === 'coffin').id;
   for(const s of shafts) s.sheets = PARTS.filter(P => P.host === s.P);
-  makeToys(); takePictures(); buildPanel(); buildGuide();
+  for(const P of PARTS) P.rear = isBack(P); makeToys(); glassRow(); takePictures(); buildPanel(); buildGuide();
   for(const t of TOYS){ const b = el('button', {className:'toy', onclick:() => play(t)}, el('img', {src:PIC[t.name], alt:''})); b.setAttribute('aria-label', 'Play with the ' + t.name); $('toys').append(b); }
   $('load').remove(); ready = true; renderer.shadowMap.needsUpdate = true;
   
-  window.claude?.hot?.snapshot?.(() => ({t:S.t, d:S.d}));
+  window.claude?.hot?.snapshot?.(() => ({t:S.t, d:S.d, r:S.r}));
   window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data);
 }).catch(err => { console.error(err); $('load').textContent = 'Could not load the print files: ' + err.message; });
 }
