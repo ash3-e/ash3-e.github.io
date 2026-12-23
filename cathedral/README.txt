@@ -1,4 +1,4 @@
-LITTLE CATHEDRAL - PRINT GUIDE (v6)
+LITTLE CATHEDRAL - PRINT GUIDE (v7)
 
 A hinged gothic cathedral with a garden, sized for small collectible pets.
 3D preview, animated assembly guide and downloads:
@@ -64,7 +64,8 @@ ASSEMBLY IN SHORT
   3. Back wall: push a lantern and a praying cat onto the pegs of each half.
   4. Bring the halves together at the back and drop the hinge pin in from above.
   5. Snap in the doors.
-  6. Organ loft: column, deck, stairs, organ. Pews drop into the floor slots.
+  6. Organ loft: column, deck, stairs, organ, then its chair over the pedals.
+     Pews drop into the floor slots.
   7. Set on both roofs, then drop the bell towers over their tiled floors.
   8. Click the gargoyle onto the left roof, then lower a central tower half
      over the bars on each side of it.

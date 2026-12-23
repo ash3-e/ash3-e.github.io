@@ -156,7 +156,7 @@ dialog::backdrop{background:rgba(12,8,16,.72)}
 <nav id="tabs" aria-label="Main">
   <button data-tab="play" aria-pressed="true"><svg class="i"><use href="#paw"/></svg>Play</button><button data-open="pieces" aria-pressed="false"><svg class="i"><use href="#cross"/></svg>Pieces</button><button data-open="guide"><svg class="i"><use href="#book"/></svg>Guide</button><button data-open="files"><svg class="i"><use href="#down"/></svg>Files</button>
 </nav>
-<footer id="ver">v6</footer>
+<footer id="ver">v7</footer>
 <section id="guide" aria-label="Assembly guide">
   <div id="gtop"><div class="plate" style="padding:9px 20px;border-radius:999px"><h2 style="font-size:18px">Assembly guide</h2></div><div id="chap" class="plate" role="group" aria-label="Chapters"></div><button id="gclose"><svg class="i"><use href="#x"/></svg>Close</button></div>
   <div id="card" class="plate"><div class="num" id="gnum" aria-hidden="true"></div><div class="tx" aria-live="polite"><h2 id="gtitle"></h2><p id="gtext"></p></div><div id="need"></div></div>
@@ -426,7 +426,7 @@ const NAME = {cathedral_left_half_x1:'Left half', cathedral_right_half_x1:'Right
   roof_left_x1:'Left roof', roof_right_x1:'Right roof', glass_side_cat_x2:'Cat window', glass_side_bat_x2:'Bat window', glass_side_bird_x2:'Bird window', glass_front_cat_x1:'Front cat window', glass_front_bat_x1:'Front bat window', glass_east_cat_x1:'Tall cat window', glass_east_bat_x1:'Tall bat window',
   glass_high_paw_x2:'Paw high window', glass_high_moon_x2:'Moon high window', glass_high_heart_x2:'Heart high window', glass_high_cross_x2:'Cross high window', glass_high_coffin_x2:'Coffin high window', rose_lock_x1:'Rose window lock',
   wall_lantern_x2:'Lantern', wall_niche_x2:'Praying cat niche',
-  pew_x2:'Pew', altar_x1:'Altar', lectern_podium_x1:'Lectern', candle_stand_x2:'Candle stand', bishop_throne_x1:'Bishop’s throne', pulpit_x1:'Pulpit', baptism_font_x1:'Font', pipe_organ_x1:'Pipe organ', gallery_column_x1:'Gallery column', gallery_deck_x1:'Gallery deck', gallery_stairs_x1:'Gallery stairs',
+  pew_x2:'Pew', altar_x1:'Altar', lectern_podium_x1:'Lectern', candle_stand_x2:'Candle stand', bishop_throne_x1:'Bishop’s throne', pulpit_x1:'Pulpit', baptism_font_x1:'Font', pipe_organ_x1:'Pipe organ', organ_chair_x1:'Organ chair', gallery_column_x1:'Gallery column', gallery_deck_x1:'Gallery deck', gallery_stairs_x1:'Gallery stairs',
   bell_frame_x2:'Bell frame', bell_axle_x2:'Bell axle', bell_swing_seat_x1:'Bell to sit in', bell_perch_seat_x1:'Bell with bird perch', turntable_base_x1:'Turntable base', turntable_top_x1:'Turntable', coffin_base_x1:'Coffin', coffin_lid_x1:'Coffin lid', funeral_vase_x1:'Vase', funeral_flowers_x1:'Funeral flowers'};
 const GROUPS = ['Outside', 'Stained glass', 'Inside', 'Garden'];
 function add(parent, name, mat, m, shadow, p){
@@ -443,7 +443,7 @@ function piece(kind, label, meshes, extra={}){
 }
 
 // ---- load ----
-const FILES = {"web/pack.bin":10780277,"web/pack-lite.bin":6726120,"v":"a16abc79"};
+const FILES = {"web/pack.bin":10803504,"web/pack-lite.bin":6749880,"v":"f8e311ec"};
 const PHONE = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820;
 const TOYFILES = ['cat','bat','bird'], TG = {};
 // every mesh arrives in one packed file (tools/webpack.py): positions to 0.01 mm, ready-made normals, delta coded, gzipped. Names ending in ~ are coarse twins used for collisions only.
@@ -547,7 +547,8 @@ function build(){
   piece('column', 'the gallery column', [add(halfR, 'gallery_column_x1', MAT.walnut, I([47.7, -31.5, 3]), true, {g:2, s:6, o:0})]);
   piece('deck', 'the organ loft', [add(halfR, 'gallery_deck_x1', MAT.walnut, rotZ(90, [65.25, 2.05, 84]), true, {g:2, dir:[0,-1,0], s:6, o:1})]);
   piece('stairs', 'the gallery stairs', [add(halfR, 'gallery_stairs_x1', MAT.walnut, basis([1,0,0],[0,0,1],[-2.7, 41.25, 45]), true, {g:2, dir:[0,-1,0], s:6, o:2})]);
-  piece('organ', 'the pipe organ', [add(halfR, 'pipe_organ_x1', MAT.gold, rotZ(-90, [60, -12.5, 87]), true, {g:2, dir:[0,-1,0], s:6, o:3})]);
+  piece('organ', 'the pipe organ', [add(halfR, 'pipe_organ_x1', MAT.gold, rotZ(-90, [76.8, -20, 87]), true, {g:2, dir:[0,-1,0], s:6, o:3})]);
+  piece('chair', 'the organ chair', [add(halfR, 'organ_chair_x1', MAT.walnut, rotZ(-90, [58.1, -20, 87]), true, {g:2, dir:[0,-1,0], s:6, o:4})]);
   piece('throne', 'the bishop’s throne', [add(halfR, 'bishop_throne_x1', MAT.walnut, rotZ(90, [-68.2, -1, 3]), true, {g:2, s:7, o:5})]);
   piece('pulpit', 'the pulpit', [add(halfR, 'pulpit_x1', MAT.walnut, I([-12, -27, 3]), true, {g:2, s:7, o:6})]);
   piece('font', 'the font', [add(halfR, 'baptism_font_x1', MAT.gold, I([63.2, -4, 3]), true, {g:2, s:7, o:7})]);
@@ -989,6 +990,26 @@ function beside(toy, P, say){ const c = P.box().getCenter(new V3()); return {say
 function ring(toy, P, B, say){ // a nudge with the nose, a step back, and it listens to the swing
   const c = P.box().getCenter(new V3()), A = approach(toy, P), away = A.clone().sub(c).setZ(0).normalize(), back = A.clone().addScaledVector(away, 34).setZ(A.z);
   return {say, steps:trip(toy, P, f => [st.turn(TO(f, c)), st.lean(.3, .4), st.call(() => { B.t = 0; }), st.hop(TP(f, back), {h:9, dur:.42, back:true}), st.nod(3, .14, 1.6), st.wiggle(2, .1, .7), st.wait(.9)])}; }
+// the organ and its chair are two pieces: the pet sits on the chair and plays if the organ is there
+const inPlace = kind => { const q = [...PIECES.values()].find(p => p.kind === kind); return q && q.main.userData.part.k >= 1 && q.main.userData.part.to >= 1 ? q : null; };
+function chairSeat(toy){
+  const C = inPlace('chair'); if(!C) return null; C.main.updateWorldMatrix(true, false);      // 14.45 = top of the seat, just above its wood grain; the bird sits further back: long beak
+  return {C, out:axisDir(C.main, [0,1,0]), S:C.main.localToWorld(new V3(0, {cat:-1, bird:-6}[toy.name] || 0, 14.45))};
+}
+// where a pet that was let go comes to rest: on the chair it sits down facing the organ, anywhere else it lands where it fits
+function landing(toy, spot){
+  if(spot.o.userData.piece?.kind === 'chair'){ const Q = chairSeat(toy), yaw = Q && Math.atan2(Q.out.y, Q.out.x), q = Q && clearPose(toy, Q.S, yaw, 6); if(q && lastFit < 1) return {p:q, o:Q.C.main, yaw}; }
+  const q = clearPose(toy, spot.p, toy.yaw, 150, true), f = floorAt(q.x, q.y, q.z + 5); return {p:q, o:f ? f.object : spot.o};
+}
+function organist(toy, P){
+  if(!onLevel(toy, P)) return lookUp(toy, P, `${toy.label} looks up at the organ loft`);
+  const O = inPlace('organ'), Q = chairSeat(toy); if(!Q) return beside(toy, P, `${toy.label} listens to the pipe organ`);
+  const {C, S, out} = Q; if(!fits(toy, S, out)) return beside(toy, P, `${toy.label} listens to the pipe organ`);
+  const tune = O ? [st.wait(.2), st.shuffle(8, 1.1, 1.8), st.bounce(1, 6, .4), st.shuffle(6, 1.1, 1.3), st.bounce(2, 4, .6), st.nod(2, .1, .8), st.wait(.2)] : [st.bounce(2, 2.5, .55), st.wait(.5), st.wiggle(2, .07, .8), st.wait(.3)];
+  const say = O ? `${toy.label} plays the pipe organ` : `${toy.label} tries the organ chair`, yaw = f => FD(f, out);
+  if(near(toy.world(), S, 9)) return {say, steps:[st.hop(TP(frameOf(toy), S), {yaw:yaw(frameOf(toy)), h:4, room:4}), ...tune]};      // already seated
+  return {say, steps:trip(toy, C, f => [st.hop(TP(f, S), {yaw:yaw(f), room:6}), ...tune, st.hop(TP(f, approach(toy, C)))])};
+}
 const SCRIPTS = {
   pew(toy, P){
     const S = perch(P.main, 'low', {min:8}); if(!S) return null;
@@ -1000,12 +1021,8 @@ const SCRIPTS = {
     if(!fits(toy, S, axisDir(P.main, [0,-1,0]))) return beside(toy, P, `${toy.label} admires the bishop’s throne`);
     return {say:`${toy.label} takes the bishop’s throne`, steps:trip(toy, P, f => [st.hop(TP(f, S), {yaw:FD(f, axisDir(P.main, [0,-1,0]))}), st.bounce(1, 3, .4), st.wait(.4), st.nod(2, .18, .9), st.wiggle(1, .12, .5), st.wait(.3), st.hop(TP(f, approach(toy, P)))])};
   },
-  organ(toy, P){
-    if(!onLevel(toy, P)) return lookUp(toy, P, `${toy.label} looks up at the organ loft`);
-    const S = perch(P.main, 'low', {min:8, max:16, n:13}); if(!S) return null;
-    if(!fits(toy, S, axisDir(P.main, [0,1,0]))) return beside(toy, P, `${toy.label} listens to the pipe organ`);
-    return {say:`${toy.label} plays the pipe organ`, steps:trip(toy, P, f => [st.hop(TP(f, S), {yaw:FD(f, axisDir(P.main, [0,1,0]))}), st.wait(.2), st.shuffle(8, 3.2, 1.8), st.bounce(1, 6, .4), st.shuffle(6, 3.2, 1.3), st.bounce(2, 4, .6), st.wait(.2), st.hop(TP(f, approach(toy, P)))])};
-  },
+  organ(toy, P){ return organist(toy, P); },
+  chair(toy, P){ return organist(toy, P); },
   pulpit(toy, P){
     const S = perch(P.main, 'common', {min:15}); if(!S) return null;
     if(!fits(toy, S, axisDir(P.main, [1,0,0]))) return beside(toy, P, `${toy.label} listens at the pulpit`);
@@ -1254,8 +1271,7 @@ function endPress(e){
   const {toy, moved} = press; press = null; controls.enabled = true; canvas.style.cursor = '';
   if(!moved){ play(toy); return; }
   const D = toy.drag; let spot = D.spot ? pushOut(toy, D.spot) : null; if(!spot){ const f = floorAt(toy.pos.x, toy.pos.y, toy.pos.z + 20); spot = f ? {p:f.point.clone(), o:f.object} : {p:toy.pos.clone().setZ(0), o:ground}; }
-  { const q = clearPose(toy, spot.p, toy.yaw, 150, true), f = floorAt(q.x, q.y, q.z + 5); spot = {p:q, o:f ? f.object : spot.o}; }      // it only ever lands where it fits
-  D.t = 0; D.drop = {p:spot.p, sup:supportOf(spot.o), rest:0, end:1.6};
+  spot = landing(toy, spot); D.t = 0; D.drop = {p:spot.p, sup:supportOf(spot.o), rest:0, end:1.6, yaw:spot.yaw};
 }
 canvas.addEventListener('pointerup', endPress, {capture:true});
 canvas.addEventListener('pointercancel', endPress, {capture:true});
@@ -1272,13 +1288,13 @@ function dragTick(toy, dt){
     const up = falling ? 190 : PH.up, dm = falling ? 15 : PH.damp, still = falling || reduce ? 0 : 1/(1 + D.v.length()*.02);
     D.wx += (ax*PH.swing*(falling ? .1 : 1) + (falling ? 0 : up*PH.lean*D.v.x) - up*D.lx - dm*D.wx + still*2.2*Math.sin(D.t*1.3 + toy.seed*2))*h; D.wy += (ay*PH.swing*(falling ? .1 : 1) + (falling ? 0 : up*PH.lean*D.v.y) - up*D.ly - dm*D.wy + still*2.0*Math.sin(D.t*1.7 + toy.seed))*h;
     D.lx += D.wx*h; D.ly += D.wy*h; const l = Math.hypot(D.lx, D.ly); if(l > PH.max){ D.lx *= PH.max/l; D.ly *= PH.max/l; D.wx *= .6; D.wy *= .6; }
-    const sp = Math.hypot(D.v.x, D.v.y), want = sp > 70 && !falling ? wrap(Math.atan2(D.v.y, D.v.x) - toy.yaw)*Math.min(26, sp*.05) : 0; D.wz += (want - 5.5*D.wz + still*.5*Math.sin(D.t*.9))*h; toy.yaw += D.wz*h;
+    const sp = Math.hypot(D.v.x, D.v.y), want = sp > 70 && !falling ? wrap(Math.atan2(D.v.y, D.v.x) - toy.yaw)*Math.min(26, sp*.05) : 0; D.wz += (falling && falling.yaw !== undefined ? 260*wrap(falling.yaw - toy.yaw) - 32*D.wz : want - 5.5*D.wz + still*.5*Math.sin(D.t*.9))*h; toy.yaw += D.wz*h;
     if(falling && p.z <= falling.p.z){ p.z = falling.p.z; if(D.v.z < -70){ D.v.z *= -.32; D.wx += (Math.random() - .5)*1.6; D.wy += (Math.random() - .5)*1.6; } else { D.v.z = 0; falling.rest += h; } }
   }
   const c = Math.cos(toy.yaw), s = Math.sin(toy.yaw); toy.pitch = D.lx*c + D.ly*s; toy.roll = D.lx*s - D.ly*c; toy.arm = arm*(falling ? clamp((p.z - falling.p.z)/12, 0, 1) : 1);
   wake(p, D);
   if(falling && falling.rest > 0 && (D.t > falling.end || Math.hypot(D.lx, D.ly) + Math.hypot(D.wx, D.wy)*.1 < .02)){ // home: standing dead upright
-    toy.drag = null; toy.arm = 0; toy.pitch = toy.roll = 0; p.copy(falling.p); toy.apply(0); toy.setParent(falling.sup); toy.pitch = toy.roll = 0; }
+    toy.drag = null; toy.arm = 0; toy.pitch = toy.roll = 0; p.copy(falling.p); if(falling.yaw !== undefined) toy.yaw = falling.yaw; toy.apply(0); toy.setParent(falling.sup); toy.pitch = toy.roll = 0; }
 }
 // the wake: footprints of moving air and brushed blades, each one a small damped spring in the grass
 const WAKE = Array.from({length:14}, () => ({t:9, x:0, y:0, dx:0, dy:0})); let wakeI = 0;
@@ -1432,7 +1448,7 @@ const STEPS = [
   {c:'Case', n:'Back wall pieces', x:'Push each one onto its small peg: a lantern and a praying cat on each side.', s:3, open:0, apart:34, cam:[[-90,0,104], 176,14,600, 50]},
   {c:'Case', n:'Join the halves', x:'Bring the back walls together and drop the hinge pin in from the top.', s:4, apart:0, cam:[[-96,0,110], 212,26,560, 24]},
   {c:'Case', n:'Doors', x:'Snap both doors onto their pins.', s:5, open:.27, cam:[[80,0,70], 26,16,560, -44]},
-  {c:'Inside', n:'Organ loft', x:'Column first, then the deck on top, the stairs and the organ.', s:6, open:.82, cam:[[-140,120,80], -16,26,470, 26]},
+  {c:'Inside', n:'Organ loft', x:'Column first, then the deck on top, the stairs, the organ and its chair.', s:6, open:.82, cam:[[-140,120,80], -16,26,470, 26]},
   {c:'Inside', n:'Furniture', x:'Pews drop into the floor slots. The rest stands wherever you like.', s:7, cam:[[-145,0,50], -14,34,660, 28]},
   {c:'Roof', n:'Two roofs', x:'Glue the magnets first, matching the poles. The plugs on the walls guide each roof down and the magnets hold it. It lifts straight off.', s:8, cam:[[-140,0,130], 20,26,760, 26]},
   {c:'Roof', n:'High windows', x:'Press five into each roof from outside. A dab of glue keeps them in when you carry it.', s:9, cam:[[-150,0,150], 200,24,740, -40]},
