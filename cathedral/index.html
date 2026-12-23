@@ -156,7 +156,7 @@ dialog::backdrop{background:rgba(12,8,16,.72)}
 <nav id="tabs" aria-label="Main">
   <button data-tab="play" aria-pressed="true"><svg class="i"><use href="#paw"/></svg>Play</button><button data-open="pieces" aria-pressed="false"><svg class="i"><use href="#cross"/></svg>Pieces</button><button data-open="guide"><svg class="i"><use href="#book"/></svg>Guide</button><button data-open="files"><svg class="i"><use href="#down"/></svg>Files</button>
 </nav>
-<footer id="ver">v5</footer>
+<footer id="ver">v6</footer>
 <section id="guide" aria-label="Assembly guide">
   <div id="gtop"><div class="plate" style="padding:9px 20px;border-radius:999px"><h2 style="font-size:18px">Assembly guide</h2></div><div id="chap" class="plate" role="group" aria-label="Chapters"></div><button id="gclose"><svg class="i"><use href="#x"/></svg>Close</button></div>
   <div id="card" class="plate"><div class="num" id="gnum" aria-hidden="true"></div><div class="tx" aria-live="polite"><h2 id="gtitle"></h2><p id="gtext"></p></div><div id="need"></div></div>
@@ -443,7 +443,7 @@ function piece(kind, label, meshes, extra={}){
 }
 
 // ---- load ----
-const FILES = {"web/pack.bin":10927886,"web/pack-lite.bin":6870631,"v":"6a34c499"};
+const FILES = {"web/pack.bin":10780277,"web/pack-lite.bin":6726120,"v":"a16abc79"};
 const PHONE = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820;
 const TOYFILES = ['cat','bat','bird'], TG = {};
 // every mesh arrives in one packed file (tools/webpack.py): positions to 0.01 mm, ready-made normals, delta coded, gzipped. Names ending in ~ are coarse twins used for collisions only.
@@ -1439,7 +1439,7 @@ const STEPS = [
   {c:'Roof', n:'Bell towers', x:'One on each front corner. It drops over the raised tile floor and four magnets hold it, so it lifts off on its own.', s:10, open:.27, cam:[[30,0,140], 30,20,680, -44]},
   {c:'Roof', n:'Gargoyle and central tower', x:'Click the gargoyle onto the left roof, then set a tower half on each side.', s:11, cam:[[0,0,240], 48,20,480, -40]},
   {c:'Roof', n:'Angels, crosses and tops', x:'They all click on from above. Pull straight up to take them off again.', s:12, cam:[[25,0,165], 50,24,660, -90]},
-  {c:'Lock', n:'Rose window lock', x:'Close the halves. Push it in with the cat’s ears pointing left, then turn it clockwise until it stops upright.', s:13, open:.27, end:0, cam:[[95,0,130], 40,12,520, -30]},
+  {c:'Lock', n:'Rose window lock', x:'Close the halves. Push it in with the paw’s toes pointing left, then turn it clockwise until it stops upright.', s:13, open:.27, end:0, cam:[[95,0,130], 40,12,520, -30]},
   {c:'Garden', n:'Two bells', x:'Slide the axle through the frame and hang the bell. One has a bench inside, one has a perch for the bird.', s:14, cam:[[28,-262,50], -48,14,480, 26]},
   {c:'Garden', n:'Turntable, coffin and flowers', x:'The turntable spins freely. The coffin lid snaps onto its own hinge.', s:15, cam:[[-6,256,30], 40,20,470, -26]},
 ];

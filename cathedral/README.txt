@@ -1,4 +1,4 @@
-LITTLE CATHEDRAL - PRINT GUIDE (v5)
+LITTLE CATHEDRAL - PRINT GUIDE (v6)
 
 A hinged gothic cathedral with a garden, sized for small collectible pets.
 3D preview, animated assembly guide and downloads:
@@ -71,7 +71,7 @@ ASSEMBLY IN SHORT
   9. Click on the angels, gable crosses and buttress tops from above. Use the
      pinnacles, or swap in cross_buttress or buttress_tip: same peg. They lift
      off again: pull straight up.
- 10. Rose lock: shut the cathedral, push the rose in with the cat's ears
+ 10. Rose lock: shut the cathedral, push the rose in with the toes of the paw
      pointing left, and turn it clockwise until it stops upright.
  11. Bells: slide the axle through frame and bell.
  12. Coffin: snap the lid onto its printed hinge. It needs no metal pin.
