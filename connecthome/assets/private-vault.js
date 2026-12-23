@@ -1,6 +1,6 @@
-import { libraryApi,incoming } from './library.js?v=89ebba0d996b'
-import { makeVault,unlockVault } from './keys.js?v=89ebba0d996b'
-import { askPassphrase,showDevice,notice } from './setup.js?v=89ebba0d996b'
+import { libraryApi,incoming } from './library.js?v=017c644d6b94'
+import { makeVault,unlockVault } from './keys.js?v=017c644d6b94'
+import { askPassphrase,showDevice,notice } from './setup.js?v=017c644d6b94'
 
 // Each authenticated session owns its in-memory index and an independent
 // cancellation signal. No persistent decrypted data or plaintext upload.
@@ -29,6 +29,7 @@ export function createVault({client,legacy}) {
       return data
     }
     const profile=await call('ch_profile')
+    session.paired=!!profile?.paired
     const {keys,whatsapp}=await askPassphrase({
       signal,create:!profile,
       async submit(pass) {
@@ -42,14 +43,19 @@ export function createVault({client,legacy}) {
     session.pair=async()=>{
       const info=await call('ch_profile')
       if (!info) throw Error('Vault is unavailable.')
+      session.paired=info.paired
       await showDevice({
         signal,paired:info.paired,
         async issue(){
           const {hash,code}=await keys.newDevice()
           if (!await call('ch_pair',{p_hash:hash})) throw Error()
+          session.paired=true
           return code
         },
-        async revoke(){if (!await call('ch_pair',{p_hash:null})) throw Error()}
+        async revoke(){
+          if (!await call('ch_pair',{p_hash:null})) throw Error()
+          session.paired=false
+        }
       })
     }
     const items=new Map(), views=new Map(), versions=new Map(), catalog=new Map()
@@ -155,6 +161,18 @@ export function createVault({client,legacy}) {
     return true
   }
   const methods=Object.keys(libraryApi({}))
-  return {open,lock,pair:()=>requireOpen().pair(),...Object.fromEntries(methods.map(name=>
+  // A paired, visible graph can pick up new shares quickly. Retain the
+  // original 15-second cadence for members without a companion. Each view
+  // still performs its own visibility, idle and in-flight request checks.
+  function watchShares(refresh) {
+    let last=Date.now()
+    return setInterval(()=>{
+      if (!active?.ready || document.hidden) return
+      if (!active.paired && Date.now()-last<14900) return
+      last=Date.now()
+      refresh()
+    },1500)
+  }
+  return {open,lock,watchShares,pair:()=>requireOpen().pair(),...Object.fromEntries(methods.map(name=>
     [name,(...args)=>requireOpen().api[name](...args)]))}
 }
