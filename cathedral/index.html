@@ -156,7 +156,7 @@ dialog::backdrop{background:rgba(12,8,16,.72)}
 <nav id="tabs" aria-label="Main">
   <button data-tab="play" aria-pressed="true"><svg class="i"><use href="#paw"/></svg>Play</button><button data-open="pieces" aria-pressed="false"><svg class="i"><use href="#cross"/></svg>Pieces</button><button data-open="guide"><svg class="i"><use href="#book"/></svg>Guide</button><button data-open="files"><svg class="i"><use href="#down"/></svg>Files</button>
 </nav>
-<footer id="ver">v4</footer>
+<footer id="ver">v5</footer>
 <section id="guide" aria-label="Assembly guide">
   <div id="gtop"><div class="plate" style="padding:9px 20px;border-radius:999px"><h2 style="font-size:18px">Assembly guide</h2></div><div id="chap" class="plate" role="group" aria-label="Chapters"></div><button id="gclose"><svg class="i"><use href="#x"/></svg>Close</button></div>
   <div id="card" class="plate"><div class="num" id="gnum" aria-hidden="true"></div><div class="tx" aria-live="polite"><h2 id="gtitle"></h2><p id="gtext"></p></div><div id="need"></div></div>
@@ -166,7 +166,7 @@ dialog::backdrop{background:rgba(12,8,16,.72)}
 </section>
 <dialog id="files" class="plate" aria-labelledby="ftitle"><div class="in">
   <div class="row"><h2 id="ftitle">Get the files</h2><button data-close="files" aria-label="Close" style="padding:0;width:44px"><svg class="i"><use href="#x"/></svg></button></div>
-  <p>Made for four PLA filaments in an AMS: black, clear ruby, clear cobalt and clear gold. Only the window plate changes color. No supports. About 67 hours and 1.5 kg for everything.</p>
+  <p>Made for four PLA filaments in an AMS: black, clear ruby, clear cobalt and clear gold. Only the window plate changes color. No supports. About 70 hours and 1.5 kg for everything.</p>
   <p>You also need 36 round magnets, 6 mm wide and 2 mm thick, and glue. They hold the two roofs, the bell towers and the central tower.</p>
   <div class="file"><b>Bambu Lab P1S</b><span>11 plates, plus one of spare tops</span><a class="btn pri" download href="downloads/gothic-cathedral-P1S.3mf">3MF</a></div>
   <div class="file"><b>Bambu Lab X1 Carbon</b><span>11 plates, plus one of spare tops</span><a class="btn pri" download href="downloads/gothic-cathedral-X1C.3mf">3MF</a></div>
@@ -409,7 +409,8 @@ const MAT = {
   slate: new THREE.MeshLambertMaterial({color:0xb59aa8}),
 };
 const glass = c => phys({color:c, roughness:.2, envMapIntensity:.15, transparent:true, opacity:.6, emissive:c, emissiveIntensity:.4, depthWrite:false, side:THREE.DoubleSide});
-const GL = {gold:glass(0xf2b22a), ruby:glass(0xcc1430), cobalt:glass(0x2350e0)};
+const GL = {gold:glass(0xf2b22a), ruby:glass(0xcc1430), cobalt:glass(0x2350e0)}, GLK = ['ruby','cobalt','gold'];
+const paleGlass = c => { const m = GL[c + '2'] || (GL[c + '2'] = glass(0)); const h = GL[c].color.getHSL({}); m.color.setHSL(h.h + (h.h < .5 && h.h > .05 ? .012 : 0), h.s, Math.min(.8, h.l + (1 - h.l)*.24)); m.emissive.copy(m.color); m.emissiveIntensity = .5; m.opacity = .6; }; GLK.forEach(paleGlass);      // the same filament printed thinner: a lighter tone
 
 // ---- helpers ----
 const V = a => new V3(...a);
@@ -424,7 +425,7 @@ const DIR = {up:[0,0,1], out:[1,0,0]};
 const NAME = {cathedral_left_half_x1:'Left half', cathedral_right_half_x1:'Right half', tower_top_x2:'Bell tower', central_tower_half_x2:'Central tower half', gargoyle_x1:'Gargoyle', mourning_angel_x2:'Mourning angel', cross_gable_x2:'Gable cross', pinnacle_x4:'Pinnacle', cross_buttress_x4:'Buttress cross', buttress_tip_x4:'Plain tip', hinge_pin_x1:'Hinge pin', door_left_x1:'Left door', door_right_x1:'Right door',
   roof_left_x1:'Left roof', roof_right_x1:'Right roof', glass_side_cat_x2:'Cat window', glass_side_bat_x2:'Bat window', glass_side_bird_x2:'Bird window', glass_front_cat_x1:'Front cat window', glass_front_bat_x1:'Front bat window', glass_east_cat_x1:'Tall cat window', glass_east_bat_x1:'Tall bat window',
   glass_high_paw_x2:'Paw high window', glass_high_moon_x2:'Moon high window', glass_high_heart_x2:'Heart high window', glass_high_cross_x2:'Cross high window', glass_high_coffin_x2:'Coffin high window', rose_lock_x1:'Rose window lock',
-  wall_roundel_cat_x1:'Cat roundel', wall_roundel_bat_x1:'Bat roundel', wall_lantern_x2:'Lantern', wall_niche_x2:'Praying cat niche', wall_bat_x2:'Gable bat',
+  wall_lantern_x2:'Lantern', wall_niche_x2:'Praying cat niche',
   pew_x2:'Pew', altar_x1:'Altar', lectern_podium_x1:'Lectern', candle_stand_x2:'Candle stand', bishop_throne_x1:'Bishop’s throne', pulpit_x1:'Pulpit', baptism_font_x1:'Font', pipe_organ_x1:'Pipe organ', gallery_column_x1:'Gallery column', gallery_deck_x1:'Gallery deck', gallery_stairs_x1:'Gallery stairs',
   bell_frame_x2:'Bell frame', bell_axle_x2:'Bell axle', bell_swing_seat_x1:'Bell to sit in', bell_perch_seat_x1:'Bell with bird perch', turntable_base_x1:'Turntable base', turntable_top_x1:'Turntable', coffin_base_x1:'Coffin', coffin_lid_x1:'Coffin lid', funeral_vase_x1:'Vase', funeral_flowers_x1:'Funeral flowers'};
 const GROUPS = ['Outside', 'Stained glass', 'Inside', 'Garden'];
@@ -432,7 +433,7 @@ function add(parent, name, mat, m, shadow, p){
   const mesh = new THREE.Mesh(G[name], mat);
   mesh.matrixAutoUpdate = false; mesh.matrix.copy(m); mesh.castShadow = shadow; mesh.receiveShadow = true; mesh.userData.file = name;
   parent.add(mesh); pickables.push(mesh); surfaces.push(mesh);
-  for(const c of ['ruby','cobalt','gold']) if(G[name+'__'+c]){ const g = new THREE.Mesh(G[name+'__'+c], GL[c]); g.matrixAutoUpdate = false; g.userData = mesh.userData; g.renderOrder = 2; mesh.add(g); pickables.push(g); }      // the panes are printed in one go with their black leads
+  for(const c in GL) if(G[name+'__'+c]){ const g = new THREE.Mesh(G[name+'__'+c], GL[c]); g.matrixAutoUpdate = false; g.userData = mesh.userData; g.renderOrder = 2; mesh.add(g); pickables.push(g); }      // the panes are printed in one go with their black leads
   const P = {mesh, file:name, label:NAME[name], where:p.where||'', group:p.g, dir:V(p.dir||DIR.up), dist:p.dist||110, host:p.host?.userData.part||null, base:!!p.base, s:p.s, o:p.o||0, home:m.clone(), k:1, to:1, v:1, g:1, still:true, D:new M4(), slot:new V3()};
   mesh.userData.part = P; PARTS.push(P); return mesh;
 }
@@ -442,7 +443,7 @@ function piece(kind, label, meshes, extra={}){
 }
 
 // ---- load ----
-const FILES = {"web/pack.bin":10253749,"web/pack-lite.bin":6222266,"v":"649bd76b"};
+const FILES = {"web/pack.bin":10927886,"web/pack-lite.bin":6870631,"v":"6a34c499"};
 const PHONE = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 820;
 const TOYFILES = ['cat','bat','bird'], TG = {};
 // every mesh arrives in one packed file (tools/webpack.py): positions to 0.01 mm, ready-made normals, delta coded, gzipped. Names ending in ~ are coarse twins used for collisions only.
@@ -503,13 +504,13 @@ function buildHalf(h, s){ // s = +1 left, -1 right (mirror in y)
   const shell = add(h, L ? 'cathedral_left_half_x1' : 'cathedral_right_half_x1', MAT.black, I([0,0,0]), true, {base:true, dir:[0,-s,0], dist:170, s:0, o:L?0:1}); shells.push(shell);
   piece('half', 'the '+side+' half', [shell]);
   const rf = grp(h), roof = add(rf, L ? 'roof_left_x1' : 'roof_right_x1', MAT.black, I([0,0,0]), true, {g:0, where:'Lifts off on magnets', dist:130, s:8, o:L?0:1}); roofs.push(rf); shells.push(roof); piece('roof', 'the '+side+' roof', [roof]);      // everything up there travels with it
-  piece('tower', 'the bell tower', [add(rf, 'tower_top_x2', MAT.black, I([76, -28.5*s, 143]), true, {g:0, where:Side, host:roof, s:10, o:L?2:3})]);
+  piece('tower', 'the bell tower', [add(rf, 'tower_top_x2', MAT.black, I([75.74, -28.5*s, 143]), true, {g:0, where:Side, host:roof, s:10, o:L?2:3})]);
   [[-55.75,'bird'], [1.25,'cat'], [58.25,'bat']].forEach(([x,c],i) => windowSet(h, 'glass_side_'+c+'_x2', [0,-s,0], [x, -47*s], 45.9, 1.6, 'a stained glass window', Side+' wall, '+['back','middle','front'][i], 1, i+(L?0:4)));
   windowSet(h, L ? 'glass_front_cat_x1' : 'glass_front_bat_x1', [1,0,0], [94.24, -17*s], 45.8, 1.6, 'a stained glass window', 'Front, '+side, 1, L?3:7);
   windowSet(h, L ? 'glass_east_cat_x1' : 'glass_east_bat_x1', [-1,0,0], [-91.76, 1*s], 47.9, 1.6, 'the great east window', 'Back, '+side, 2, L?0:1);
   HIGH.forEach(([x,c],i) => windowSet(rf, 'glass_high_'+c+'_x2', [0,-s,0], [x, -7*s], 147.75, 1.0, null, Side+' clerestory '+(i+1), 9, i+(L?0:5), roof));
   // reliefs on the back wall: a small peg on the wall, a snap pocket in the relief (tools/wallparts.py)
-  [[L ? 'wall_roundel_cat_x1' : 'wall_roundel_bat_x1', 19, 120, 'the roundel'], ['wall_lantern_x2', 34.6, 67.4, 'the lantern'], ['wall_niche_x2', -35.4, 54, 'the praying cat'], ['wall_bat_x2', 21, 161.6, 'the gable bat']].forEach(([f,y,z,l],i) => piece('relief', l, [add(h, f, MAT.black, basis([0,-1,0],[0,0,1],[-91.8, y*s, z]), true, {g:0, where:'Back wall, '+side, dir:[-1,0,0], dist:70, s:3, o:i*2+(L?0:1)})]));
+  [['wall_lantern_x2', 34.6, 67.4, 'the lantern'], ['wall_niche_x2', -35.4, 54, 'the praying cat']].forEach(([f,y,z,l],i) => piece('relief', l, [add(h, f, MAT.black, basis([0,-1,0],[0,0,1],[-91.8, y*s, z]), true, {g:0, where:'Back wall, '+side, dir:[-1,0,0], dist:70, s:3, o:i*2+(L?0:1)})]));
   const dp = grp(h); dp.position.set(87.63, 20*s, 0);
   piece('door', 'the door', [add(dp, L ? 'door_left_x1' : 'door_right_x1', MAT.walnut, basis([0,0,-1],[0,1,0],[-1.8, 14.21*s, 38.84]), true, {g:0, dir:DIR.out, dist:90, s:5, o:L?0:1})]);
   // roof and facade decoration on the click studs (seam is world y = 0, so y_half = world y + 51 s)
@@ -771,18 +772,18 @@ function keepClear(toy, dt){            // while playing: the script leads, cont
   if(!toy.busy && toy.off.lengthSq() === 0) return; const par = toy.root.parent;
   for(let i=0;i<2;i++){ if(!contact(toy, ctP, toy.ride && toy.ride.seatM)) { if(i === 0) toy.off.multiplyScalar(Math.exp(-dt*3)); break; } par.getWorldQuaternion(ctI).invert(); toy.off.add(ctP.applyQuaternion(ctI)); if(toy.off.z < 0) toy.off.z = 0; toy.apply(time); }
   const s = toy.step; toy.ease = Math.min(1, (toy.ease ?? 1) + dt*1.6);      // and if a lean, nod or bounce would still touch, the move is eased off until it doesn't
-  if(toy.busy && s && s.p0 && !toy.ride){ const P = toy.pos.clone(), a = toy.pitch, b = toy.roll, base = s.k === 'hop' || s.k === 'orbit' ? P : s.p0; let f = toy.ease;
+  if(toy.busy && s && s.p0 && (!toy.ride || s.k === 'nod' || s.k === 'lean' || s.k === 'wiggle')){ const P = toy.pos.clone(), a = toy.pitch, b = toy.roll, base = s.k === 'hop' || s.k === 'orbit' ? P : s.p0; let f = toy.ease;
     for(let i=0;i<9;i++){ toy.pos.lerpVectors(base, P, f); toy.pitch = a*f; toy.roll = b*f; toy.apply(-toy.seed); if(!cuts(toy)) break; f = i === 7 ? 0 : f*.7; } toy.ease = f; }
   if(!toy.busy){ toy.pos.x += toy.off.x; toy.pos.y += toy.off.y; toy.off.set(0, 0, 0); toy.apply(time); }
 }
 // the last word: if the exact shapes would still cut in this frame, the toy is shown shifted by the smallest step that clears them
-const NUDGE = []; for(const m of [1.4, 2.8, 4.5, 7, 10]){ NUDGE.push([0, 0, m]); for(let k=0;k<8;k++) NUDGE.push([Math.cos(k*Math.PI/4)*m, Math.sin(k*Math.PI/4)*m, k % 2 ? m*.3 : 0]); } NUDGE.push([0, 0, 15], [0, 0, 21]);
+const NUDGE = []; for(const m of [1.4, 2.8, 4.5, 7, 10]){ NUDGE.push([0, 0, m]); for(let k=0;k<8;k++) NUDGE.push([Math.cos(k*Math.PI/4)*m, Math.sin(k*Math.PI/4)*m, k % 2 ? m*.3 : 0]); } NUDGE.push([0, 0, 15], [0, 0, 21]); for(const m of [2, 4, 7, 11, 16]){ NUDGE.push([0, 0, -m]); for(let k=0;k<8;k++) NUDGE.push([Math.cos(k*Math.PI/4)*m, Math.sin(k*Math.PI/4)*m, -m*.6]); } for(const m of [12, 15, 19, 24]) for(const z of [0, .4, -.4, .9]) for(let k=0;k<12;k++) NUDGE.push([Math.cos(k*Math.PI/6)*m, Math.sin(k*Math.PI/6)*m, m*z, 1]);   // downward and wide ones only count in mid-hop
 const nuA = new V3();
 function unclip(toy, dt){
   const N = toy.nud, R = toy.root.position; if(!CONTACT || (!toy.busy && !toy.drag && N.lengthSq() < .01)){ N.set(0,0,0); return; }
   nuA.copy(R); const near = k => { R.copy(nuA).addScaledVector(N, k); return !cuts(toy); };
   if(near(Math.exp(-dt*9))){ N.multiplyScalar(Math.exp(-dt*9)); return; } if(N.lengthSq() > .01 && near(1)) return;
-  for(const n of NUDGE){ R.set(nuA.x + n[0], nuA.y + n[1], nuA.z + n[2]); if(!cuts(toy)){ N.set(...n); return; } } R.copy(nuA);
+  const air = toy.step && toy.step.k === 'hop' && !toy.ride; for(const n of NUDGE){ if((n[2] < 0 || n[3]) && !air) continue; R.set(nuA.x + n[0], nuA.y + n[1], nuA.z + n[2]); if(!cuts(toy)){ N.set(n[0], n[1], n[2]); return; } } R.copy(nuA);
 }
 class Toy {
   constructor(name, label, geo, r){
@@ -986,8 +987,8 @@ const ride = B => [st.call(t => { t.home = t.root.parent; t.setParent(B.seatP); 
 function fits(toy, S, d){ const par = toy.root.parent, p = par.worldToLocal(S.clone()), v = d ? d.clone().applyQuaternion(par.getWorldQuaternion(new Q4()).invert()) : null; clearPose(toy, p, v ? Math.atan2(v.y, v.x) : toy.yaw, 16); return lastFit < 1; }
 function beside(toy, P, say){ const c = P.box().getCenter(new V3()); return {say, steps:trip(toy, P, f => [st.turn(TO(f, c)), st.lean(.16, .7), st.wait(.2), st.bounce(2, 7, .8), st.wiggle(2, .1, .6)])}; }
 function ring(toy, P, B, say){ // a nudge with the nose, a step back, and it listens to the swing
-  const c = P.box().getCenter(new V3()), A = approach(toy, P), away = A.clone().sub(c).setZ(0).normalize(), back = A.clone().addScaledVector(away, 14).setZ(A.z);
-  return {say, steps:trip(toy, P, f => [st.turn(TO(f, c)), st.lean(.3, .4), st.call(() => { B.t = 0; }), st.hop(TP(f, back), {h:4, dur:.35, back:true}), st.nod(3, .14, 1.6), st.wiggle(2, .1, .7), st.wait(.9)])}; }
+  const c = P.box().getCenter(new V3()), A = approach(toy, P), away = A.clone().sub(c).setZ(0).normalize(), back = A.clone().addScaledVector(away, 34).setZ(A.z);
+  return {say, steps:trip(toy, P, f => [st.turn(TO(f, c)), st.lean(.3, .4), st.call(() => { B.t = 0; }), st.hop(TP(f, back), {h:9, dur:.42, back:true}), st.nod(3, .14, 1.6), st.wiggle(2, .1, .7), st.wait(.9)])}; }
 const SCRIPTS = {
   pew(toy, P){
     const S = perch(P.main, 'low', {min:8}); if(!S) return null;
@@ -1177,9 +1178,11 @@ function swingBells(dt){
   let on = false;
   for(const b of bells){ if(b.t < 0) continue; on = true; b.t += dt;
     const t = b.t, env = Math.min(1, t/.5)*(1 - THREE.MathUtils.smoothstep(t, BELL_DUR - 1.2, BELL_DUR));
-    b.seatP.rotation.y = .5*Math.exp(-t*.18)*Math.sin(t*2.7)*env; if(t >= BELL_DUR){ b.seatP.rotation.y = 0; b.t = -1; } }
+    b.seatP.rotation.y = .5*Math.exp(-t*.18)*Math.sin(t*2.7)*env; if(t >= BELL_DUR){ b.seatP.rotation.y = 0; b.t = -1; }
+    for(const y of TOYS) if(y !== b.rider && !y.drag && bellHits(b, y)){ const a = b.seatP.rotation.y; let lo = 0, hi = 1; for(let i=0;i<6;i++){ const k = (lo + hi)/2; b.seatP.rotation.y = a*k; if(bellHits(b, y)) hi = k; else lo = k; } b.seatP.rotation.y = a*lo; } }      // it stops where it meets a toy
   return on;
 }
+function bellHits(b, toy){ let hit = false; b.seatP.updateMatrixWorld(true); toy.root.updateWorldMatrix(true, false); b.seatP.traverse(m => { if(hit || !m.isMesh || !m.geometry.boundsTree || !PARTS.some(P => P.mesh === m)) return; ctM.copy(m.matrixWorld).invert().multiply(toy.root.matrixWorld); hit = m.geometry.boundsTree.intersectsGeometry(toy.low, ctM); }); return hit; }
 // ---- toys out of the way before the case swings ----
 function clearSweep(){
   for(const toy of TOYS){
@@ -1292,7 +1295,7 @@ const VIEWS = {
   back:   {p:[-690, -250, 190], t:[-60, 0, 112], shut:true},
   garden: {p:[330, 470, 170],  t:[-10, 252, 34]},
   bells:  {p:[330, -500, 130], t:[25, -262, 50]},
-  gargoyle:{f(){ const m = homeWorld(gargP), q = v => V(v).applyMatrix4(m).toArray(); return {p:q([150,-78,34]), t:q([0,0,24])}; }},
+  gargoyle:{f(){ const m = homeWorld(gargP), q = v => V(v).applyMatrix4(m).toArray(); return opening() ? {p:q([112,62,46]), t:q([2,3,36])} : {p:q([84,-40,62]), t:q([2,-2,33])}; }},
   pieces: {f(){ let D = 40, W = 0; for(const T of trays) if(T.ps.some(p => p.to < 1)){ D += T.d + 22; W = Math.max(W, T.w); } const e = deg(52), ph = innerWidth <= 820, w = innerWidth - (panel.hidden || ph ? 0 : 400), h = innerHeight*(panel.hidden ? .8 : ph ? .42 : .8), tn = Math.tan(deg(camera.fov/2)), c = 318 + D/2;
     const d = Math.max((D + 120)*Math.sin(e)/2/tn*innerHeight/h, (W + 40)/2/tn*innerHeight/w)/portrait() + D*.18; return {p:[15, c + Math.cos(e)*d, Math.sin(e)*d], t:[15, c - 20, 0]}; }},
 };
@@ -1349,7 +1352,7 @@ function takePictures(only){
 // ---- pieces panel ----
 // glass colors: a preview of other filaments, kept on this device
 const GLASS0 = {ruby:'#cc1430', cobalt:'#2350e0', gold:'#f2b22a'}, glassNow = {...GLASS0}, glassPics = []; let glassT = 0;
-function setGlass(c, hex){ glassNow[c] = hex; GL[c].color.set(hex); GL[c].emissive.set(hex); const u = shaftMat.uniforms[{ruby:'uR', cobalt:'uB', gold:'uG'}[c]].value.set(hex), m = Math.max(u.r, u.g, u.b, .05); u.multiplyScalar(1/m); const i = $('g_' + c); if(i && i.value !== hex) i.value = hex; $('greset').hidden = Object.keys(GLASS0).every(k => glassNow[k] === GLASS0[k]); }
+function setGlass(c, hex){ glassNow[c] = hex; GL[c].color.set(hex); GL[c].emissive.set(hex); paleGlass(c); const u = shaftMat.uniforms[{ruby:'uR', cobalt:'uB', gold:'uG'}[c]].value.set(hex), m = Math.max(u.r, u.g, u.b, .05); u.multiplyScalar(1/m); const i = $('g_' + c); if(i && i.value !== hex) i.value = hex; $('greset').hidden = Object.keys(GLASS0).every(k => glassNow[k] === GLASS0[k]); }
 function glassRow(){
   let kept = {}; try { kept = JSON.parse(localStorage.getItem('glass') || '{}'); } catch {}
   for(const c in GLASS0){ const i = $('g_' + c); if(/^#[0-9a-f]{6}$/i.test(kept[c] || '')) setGlass(c, kept[c]); else i.value = GLASS0[c]; i.oninput = () => { setGlass(c, i.value); saveGlass(); }; }
@@ -1426,17 +1429,17 @@ const STEPS = [
   {c:'Walls', n:'Two halves', x:'Print both halves in black. They stand on their own.', s:0, open:.82, apart:A60, cam:[[-130,0,60], 18,26,900, 22]},
   {c:'Glass', n:'Eight windows', x:'Each window is one print. Press it into the wall from outside until it sits flush.', s:1, cam:[[-150,0,60], 205,20,760, -60]},
   {c:'Glass', n:'Two tall windows', x:'The cat and the bat go into the back walls, from behind.', s:2, apart:128, cam:[[-130,0,70], 28,34,760, -50]},
-  {c:'Case', n:'Back wall pieces', x:'Push each one onto its small peg: roundel, lantern, praying cat and bat, one of each per side.', s:3, open:0, apart:34, cam:[[-90,0,104], 176,14,600, 50]},
+  {c:'Case', n:'Back wall pieces', x:'Push each one onto its small peg: a lantern and a praying cat on each side.', s:3, open:0, apart:34, cam:[[-90,0,104], 176,14,600, 50]},
   {c:'Case', n:'Join the halves', x:'Bring the back walls together and drop the hinge pin in from the top.', s:4, apart:0, cam:[[-96,0,110], 212,26,560, 24]},
   {c:'Case', n:'Doors', x:'Snap both doors onto their pins.', s:5, open:.27, cam:[[80,0,70], 26,16,560, -44]},
   {c:'Inside', n:'Organ loft', x:'Column first, then the deck on top, the stairs and the organ.', s:6, open:.82, cam:[[-140,120,80], -16,26,470, 26]},
   {c:'Inside', n:'Furniture', x:'Pews drop into the floor slots. The rest stands wherever you like.', s:7, cam:[[-145,0,50], -14,34,660, 28]},
-  {c:'Roof', n:'Two roofs', x:'Glue the magnets first, matching the poles. Each roof then snaps on and lifts straight off.', s:8, cam:[[-140,0,130], 20,26,760, 26]},
+  {c:'Roof', n:'Two roofs', x:'Glue the magnets first, matching the poles. The plugs on the walls guide each roof down and the magnets hold it. It lifts straight off.', s:8, cam:[[-140,0,130], 20,26,760, 26]},
   {c:'Roof', n:'High windows', x:'Press five into each roof from outside. A dab of glue keeps them in when you carry it.', s:9, cam:[[-150,0,150], 200,24,740, -40]},
-  {c:'Roof', n:'Bell towers', x:'One on each front corner. Four magnets hold each tower, so it lifts off on its own.', s:10, open:.27, cam:[[30,0,140], 30,20,680, -44]},
+  {c:'Roof', n:'Bell towers', x:'One on each front corner. It drops over the raised tile floor and four magnets hold it, so it lifts off on its own.', s:10, open:.27, cam:[[30,0,140], 30,20,680, -44]},
   {c:'Roof', n:'Gargoyle and central tower', x:'Click the gargoyle onto the left roof, then set a tower half on each side.', s:11, cam:[[0,0,240], 48,20,480, -40]},
   {c:'Roof', n:'Angels, crosses and tops', x:'They all click on from above. Pull straight up to take them off again.', s:12, cam:[[25,0,165], 50,24,660, -90]},
-  {c:'Lock', n:'Rose window lock', x:'Close the halves. Push it in with the paw’s toes pointing left, then turn it clockwise until it stops upright.', s:13, open:.27, end:0, cam:[[95,0,130], 40,12,520, -30]},
+  {c:'Lock', n:'Rose window lock', x:'Close the halves. Push it in with the cat’s ears pointing left, then turn it clockwise until it stops upright.', s:13, open:.27, end:0, cam:[[95,0,130], 40,12,520, -30]},
   {c:'Garden', n:'Two bells', x:'Slide the axle through the frame and hang the bell. One has a bench inside, one has a perch for the bird.', s:14, cam:[[28,-262,50], -48,14,480, 26]},
   {c:'Garden', n:'Turntable, coffin and flowers', x:'The turntable spins freely. The coffin lid snaps onto its own hinge.', s:15, cam:[[-6,256,30], 40,20,470, -26]},
 ];
