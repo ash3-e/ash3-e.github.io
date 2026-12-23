@@ -1,0 +1,28 @@
+.ch-setup{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(440px,calc(100% - 28px));max-height:calc(100dvh - 28px);overflow:auto;overscroll-behavior:contain;padding:clamp(18px,4vw,30px);border-radius:21px;color:#faf7ff;font:500 15px/1.44 Archivo,system-ui,sans-serif;border:1px solid #ffffff47;background:linear-gradient(140deg,#38334af7,#211f30f7 65%,#242537fa);box-shadow:0 16px 70px #09071180;color-scheme:dark}
+.ch-setup::backdrop{background:#100b2280;backdrop-filter:blur(15px)}
+.ch-setup [hidden]{display:none!important}
+.ch-setup .ch-kicker{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:650}
+.ch-setup img{width:30px;filter:brightness(0) invert()}
+.ch-setup h1{font-size:clamp(22px,4vw,27px);letter-spacing:-.04em;line-height:1.12;margin:20px 0 9px}
+.ch-setup p,.ch-setup li{color:#e0dae9;font-size:14px;margin:0 0 13px}
+.ch-setup ol{padding-left:22px;margin:18px 0}
+.ch-setup li{padding-left:4px}
+.ch-setup a{color:#d9c1ff;text-decoration:underline;text-underline-offset:3px}
+.ch-setup strong{color:white}
+.ch-setup label,.ch-setup legend{display:block;font-size:14px;font-weight:650;padding:0;margin:14px 0 5px}
+.ch-setup input[type=password],.ch-setup textarea{width:100%;min-height:42px;padding:9px 11px;border:1px solid #ffffff38;background:#ffffff0e;border-radius:10px;color:white;font-size:16px;box-sizing:border-box}
+.ch-setup textarea{font:13px/1.4 monospace;resize:vertical}
+.ch-setup :focus-visible{outline:2px solid #d1b4ff;outline-offset:2px}
+.ch-setup fieldset{border:0;margin:19px 0 0;padding:0}
+.ch-setup .ch-choice{display:flex;gap:10px;cursor:pointer;margin:6px 0;padding:9px 11px;background:#ffffff05;border:1px solid #ffffff25;border-radius:12px}
+.ch-setup .ch-choice:has(:checked){border-color:#c6a5ff99;background:#b493ff13}
+.ch-setup input[type=radio]{margin:2px 0 0;width:16px;height:16px;flex-shrink:0;accent-color:#cfafff}
+.ch-setup small,.ch-setup .ch-hint{display:block;font-size:13px;line-height:1.38;color:#d1c9dd;font-weight:400}
+.ch-setup .ch-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:19px}
+.ch-setup button{font-weight:600;font-size:14px;color:white;background:#ffffff15;padding:10px 13px;min-height:41px;border:1px solid #ffffff30;border-radius:10px;cursor:pointer}
+.ch-setup button.primary{flex:1;background:#ccafff;color:#20192f}
+.ch-setup button:hover{filter:brightness(1.1)}
+.ch-setup button:disabled{opacity:.6}
+.ch-setup .ch-status:not(:empty){font-size:14px;color:#ebd9ff;margin-top:11px}
+.ch-setup [role=alert]{color:#ffccce}
+.ch-notice{position:fixed;z-index:100000;bottom:16px;left:50%;transform:translateX(-50%);max-width:90vw;background:#322a46;color:white;padding:14px;border-radius:12px}

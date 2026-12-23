@@ -1,0 +1,17 @@
+{
+  "name": "ConnectHome",
+  "short_name": "ConnectHome",
+  "id": "/connecthome/",
+  "start_url": "/connecthome/",
+  "scope": "/connecthome/",
+  "display": "standalone",
+  "background_color": "#211f30",
+  "theme_color": "#211f30",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

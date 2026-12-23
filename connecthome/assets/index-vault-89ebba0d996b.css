@@ -140,15 +140,6 @@
 .vault-account .vault-window-body h3,.vault-window-body .vault-account h3 {margin:0;font-size:.9rem}
 .vault-account :is(p,small) {font-size:.78rem;line-height:1.4;color:var(--window-muted)}
 .vault-account .account-field {display:flex;gap:6px}
-.vault-account .dot-matrix-settings {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px 10px}
-.vault-account .dot-matrix-settings>label {font:500 12px/1.4 Archivo,system-ui,sans-serif;color:var(--ink);text-transform:none;letter-spacing:normal}
-.dot-matrix-settings output {justify-self:end;font:11px var(--mono);font-variant-numeric:tabular-nums}
-.vault-window .vault-account .dot-matrix-settings input[type=range] {grid-column:1 / -1;width:100%;min-height:var(--window-row);margin:0;padding:0;border:0;background:none;accent-color:#c6a8ff}
-.vault-window .vault-account .dot-matrix-settings select {width:auto;min-height:var(--window-row);padding:4px 6px}
-.vault-account .dot-matrix-settings label.dot-matrix-glow {grid-column:1 / -1;display:flex;align-items:center;gap:7px;width:fit-content;min-height:var(--window-row);cursor:pointer}
-.vault-account .dot-matrix-glow input {width:15px;height:15px;min-height:0;padding:0;accent-color:#c6a8ff}
-.dot-matrix-settings .dot-matrix-actions {grid-column:1 / -1;display:flex;justify-content:flex-end;gap:6px}
-.dot-matrix-settings>p {grid-column:1 / -1}
 .vault-account input,.vault-account textarea,.invite-field {min-width:0;width:100%;color:white;background:#14151bcc;border:1px solid #ffffff48;border-radius:7px;padding:8px}
 .vault-account textarea {resize:none;font-family:var(--mono);font-size:.82rem;overflow-wrap:anywhere}
 .vault-account button {display:inline-flex;align-items:center;justify-content:center;min-width:0}
@@ -319,3 +310,5 @@ button,input,textarea,select{font:inherit;color:inherit}button,a,input,textarea,
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{--glass-surface-fill:rgb(34 14 59 / .94);background:var(--glass-surface-fill)}.topbar{background:#21103e}.dialog{--glass-surface-fill:#291443;background:var(--glass-surface-fill)}}
+
+.pixel-backdrop{overflow:hidden}.pixel-backdrop canvas,.gm-surface>canvas.pl-medium{transform:scale(1.05);filter:blur(7px) brightness(.88)}.vault-titlebar h2[aria-label="Account"]{text-decoration:underline;text-underline-offset:2px}
