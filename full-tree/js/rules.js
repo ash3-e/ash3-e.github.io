@@ -1,0 +1,41 @@
+/* Who won, and why. Shared by the game, the online server and the tests. No drawing, no clock. */
+(function (g) {
+  const FT = g.FT = g.FT || {};
+  FT.PERFECT = { full: 0.5, pro: 0.4 };        // reaction time of a perfect light
+  FT.GAP = { full: 0.5, pro: 0.4 };            // last amber to green
+  FT.SHARP = 0.010;                            // this close to perfect counts as a perfect light
+
+  /* Handicap start: how much later than the first car this lane's tree runs, in seconds. */
+  FT.handicap = function (cfg, i) {
+    if (cfg.type !== 'bracket' || cfg.lanes.length < 2) return 0;
+    const a = cfg.lanes[0].dial, b = cfg.lanes[1].dial;
+    return Math.max(0, Math.max(a, b) - cfg.lanes[i].dial);
+  };
+
+  /* L = one slip per lane: { rt, et, red, blown, left, x }. et is null when the car never got to the finish, x = metres covered.
+     Returns { winner: 0 | 1 | -1, why, margin }. margin = seconds at the stripe when both finished, else null. */
+  FT.judge = function (cfg, L) {
+    if (cfg.lanes.length < 2 || !L[1]) return { winner: 0, why: 'solo', margin: null };
+    const p = FT.PERFECT[cfg.tree], out = (w, why, m) => ({ winner: w, why, margin: m === undefined ? null : m });
+    const gone = L.map(s => !!s.left);
+    if (gone[0] !== gone[1]) return out(gone[0] ? 1 : 0, 'left');
+    if (gone[0]) return out(-1, 'left');
+    if (L[0].red !== L[1].red) return out(L[0].red ? 1 : 0, 'red');
+    if (L[0].red) return out(L[0].rt - p >= L[1].rt - p ? 0 : 1, 'red');                 // both too early: the worse one loses
+    const end = L.map((s, i) => s.et == null ? null : FT.handicap(cfg, i) + s.rt + s.et);
+    if (end[0] == null && end[1] == null) return out(L[0].x === L[1].x ? -1 : L[0].x > L[1].x ? 0 : 1, 'blown');
+    if (end[0] == null || end[1] == null) return out(end[0] == null ? 1 : 0, 'blown');
+    const m = Math.abs(end[0] - end[1]);
+    if (cfg.type === 'bracket') {
+      const under = L.map((s, i) => cfg.lanes[i].dial - s.et), bo = under.map(u => u > 0.0005);
+      if (bo[0] !== bo[1]) return out(bo[0] ? 1 : 0, 'breakout', m);
+      if (bo[0]) return out(under[0] === under[1] ? -1 : under[0] < under[1] ? 0 : 1, 'breakout', m);
+      if (m < 1e-6) return out(-1, 'time', 0);
+      const w = end[0] < end[1] ? 0 : 1; return out(w, 'time', m);
+    }
+    if (m < 1e-6) return out(-1, 'time', 0);
+    const w = end[0] < end[1] ? 0 : 1;
+    return out(w, L[w].et > L[1 - w].et ? 'holeshot' : 'time', m);                       // slower car, quicker driver
+  };
+  FT.isPerfect = (cfg, rt) => rt != null && rt >= FT.PERFECT[cfg.tree] && rt < FT.PERFECT[cfg.tree] + FT.SHARP;
+})(typeof window !== 'undefined' ? window : globalThis);
