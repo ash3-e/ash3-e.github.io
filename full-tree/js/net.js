@@ -9,7 +9,7 @@
    session.send(type, data)  tell the other phone. Pass on every race.on event of lane 0, names it does not know are ignored:
                              'ready' 'burnout' 'fall' {side} 'heat' {heat, kind, fell} 'pre' 'stage' 'unstage' 'set' {rpm} 'launch' {rt, t, rpm, kind, heat} 'react' {rt}
                              'red' {rt} 'gas' {on} 'shift' {rpm, gear} 'lift' 'blown'
-                             'snap' with the lane itself (race.lanes[0]) every frame: it goes out 12 times a second
+                             'snap' with the lane itself (race.lanes[0]) every frame: it goes out 6 times a second, which is plenty (the other phone works out the rest) and saves the lobby half of its messages
    session.on = (type, data) => {}      what the other phone did, same names (never 'snap'), and also
                              'tree' {at}    'finish' their slip    'left' they are out and the win is yours: drive on, then finish() as usual
                              'gone' {who, left}  'back' {who}      signal lost and found. who: 0 this phone, 1 the other. left: seconds until a forfeit
@@ -87,6 +87,7 @@
   N.close = () => { if (cur) cur.pub.leave(); want = rest = false; clearTimeout(timer); post({ t: 'bye' }); drop(); N.players.clear(); N.dares.clear(); N.chat = []; N.me = 0; set('off'); };
   if (g.document && g.addEventListener) {
     g.document.addEventListener('visibilitychange', () => { if (!want) return; const h = g.document.hidden; post({ t: 'me', away: h || rest ? 1 : 0 }); if (h) return; if (!ws) { N.tries = 0; dial(); } else if (ws.readyState === 1) sync(3); });
+    g.addEventListener('pagehide', () => { if (ws) down(); });               // a browser may keep the old page frozen with its line still open, and everybody would go on seeing this player. Back in time = same place
     g.addEventListener('online', () => { if (want && !ws) { N.tries = 0; dial(); } });
   }
 
@@ -201,7 +202,7 @@
       if (!theirs) return callOff('signal', -1); const j = FT.judge(cfg, [bare(slip), theirs]); if (guess) guess.won = j.winner < 0 ? 0 : j.winner ? -1 : 1; finishWith(make(id, j.winner, j.why, j.margin, bare(slip), theirs));
     }
     function snapOut(d) {
-      const t = perf(), s = d && (d.s || d); if (t - lastSnap < 80 || !s || !ok(s.x)) return; lastSnap = t; const tree = S.treeAt !== null, n = S.now(), u = d.burn;
+      const t = perf(), s = d && (d.s || d); if (t - lastSnap < 160 || !s || !ok(s.x)) return; lastSnap = t; const tree = S.treeAt !== null, n = S.now(), u = d.burn;
       post({ t: 's', id, d: [Math.round((tree ? n - S.treeAt : n) * 1000), Math.round(clamp(s.x, -80, 990) * 100), Math.round(clamp(s.v || 0, 0, 149) * 100), Math.round(clamp(s.rpm || 0, 0, 14999)), clamp(s.gear | 0, 0, 9), Math.round(clamp(s.spin || 0, 0, 1) * 100),
         Math.max(0, STEPS.indexOf(d.step)) | (s.gas ? 8 : 0) | (s.blown ? 16 : 0) | (tree ? 32 : 0) | (u && u.on && !u.out ? 64 : 0)] });
     }
