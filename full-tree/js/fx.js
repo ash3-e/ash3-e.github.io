@@ -278,7 +278,7 @@
           c.hood--; const u = rnd(); born = -u * dt; const j = put(SMOKE, cSMOKE + (rnd() * 3 | 0) * 8, s.x + mid() * .9, .85 + rnd() * .2, ez - dz * u + mid() * .6, mid() * 1.8, 1.2 + rnd() * 1.6, v * .92, 1.1 + rnd() * .6, .95, 2.6 + rnd() * .8), q = .36 + rnd() * .2 + Math.min(.2, c.bt * .06);
           K[j] = 2.3; WY[j] = .7; SW[j] = .25; tint(j, q, q * .985, q * .99, 1);
         }
-        c.lick += Math.max(0, 26 - c.bt * 14) * lv * dt; while (c.lick >= 1) { c.lick--; born = -rnd() * dt; const j = put(FIRE, cFIRE + (rnd() * 2 | 0) * 8, s.x + mid() * .7, .85, ez + mid() * .5, mid() * .8, 1 + rnd(), v * .97, .3 + rnd() * .2, .7, 1.6); K[j] = 1.6; WZ[j] = v * .5; }
+        c.lick += Math.max(0, 26 - c.bt * 14) * lv * dt; while (c.lick >= 1) { c.lick--; born = -rnd() * dt; const j = put(FIRE, cFIRE + (rnd() * 2 | 0) * 8, s.x + mid() * .7, .85, ez + mid() * .5, mid() * .8, 1 + rnd(), v * .97, .3 + rnd() * .2, .4, .9); K[j] = 1.6; WZ[j] = v * .5; }
         if (run) { const len = ez - c.oz; if (len > .02) { c.qo = mark(c.qo, cOIL, c.ox, c.oz, 1, s.x, ez, 1, .40 + (c.ok % 3) * .07, 0, Math.min(1, len / 2)); if (len >= 2) { c.oz = ez; c.ox = s.x; c.qo = -1; c.ok++; } } }
       }
 
@@ -310,7 +310,7 @@
     }
     function boom(x, y, z, v) {
       if (clock - boomT < .4 && Math.abs(x - boomX) < 2) return; boomT = clock; boomX = x; v = v || 0; const lv = fx.level, b0 = born; let j;             // asked for by the game and by the car: still one bang
-      j = put(FLASH, cHALO, x, y + .3, z, 0, 0, 0, .12, 10, 7); WZ[j] = v; tint(j, 1, .93, .7, 1); j = put(POOL, cPOOL, x, .05, z, 0, 0, 0, .5, 10, 7); WZ[j] = v; tint(j, 1, .55, .2, night ? .9 : .5); shine(x, y + .5, z, v, 1, .55, .18, 9, .6);
+      j = put(POOL, cPOOL, x, .05, z, 0, 0, 0, .5, 10, 7); WZ[j] = v; tint(j, 1, .55, .2, night ? .9 : .5); shine(x, y + .5, z, v, 1, .55, .18, 9, .6);
       j = put(FIRE, cFIRE + 1, x, y + .2, z, 0, .5, v, .1, 3.8, 4.4); K[j] = .2;
       for (let k = 0; k < 16; k++) { born = b0 - k * .016; const a = rnd() * 6.283, q = rnd() * 3.6; j = put(FIRE, cFIRE + (rnd() * 2 | 0) * 8, x + mid() * .5, y + rnd() * .3, z + mid() * .5 - (born - b0) * v, Math.cos(a) * q, 1.5 + rnd() * 3.6, v * .97 + Math.sin(a) * q, .42 + rnd() * .35, 1.2, 2.4 + rnd()); K[j] = 1.5; WY[j] = 1.2; WZ[j] = v * .4; }
       for (let k = 0; k < 18 * lv; k++) { born = b0 - .08 - k * .012; const q = .24 + rnd() * .14; j = put(SMOKE, cSMOKE + (rnd() * 3 | 0) * 8, x + mid(), y + .3, z + mid() - (born - b0) * v, mid() * 5, 1.5 + rnd() * 3, v * .95 + mid() * 3, 1.1 + rnd() * .8, 1.2, 3 + rnd()); K[j] = 2; WY[j] = .8; tint(j, q, q * .98, q * .97, 1); }
@@ -358,11 +358,11 @@
     }
 
     /* ---- drawing ---- */
-    const VA = new Float32Array(QUADS * 72), RING = 4, solid = [], added = [], CH = 32, views = []; for (let i = 0; i < QUADS * 6; i++) VA[i * 12 + 4] = 1;
-    for (let i = 0; i < RING; i++) { solid.push(R.stream(QUADS * 6)); added.push(R.stream(ADD * 6)); }
+    const VA = new Float32Array(QUADS * 72), RING = 4, solid = [], over = [], added = [], CH = 32, views = []; for (let i = 0; i < QUADS * 6; i++) VA[i * 12 + 4] = 1;
+    for (let i = 0; i < RING; i++) { solid.push(R.stream(QUADS * 6)); over.push(R.stream(QUADS * 6)); added.push(R.stream(ADD * 6)); }
     for (let i = 0; i <= Math.ceil(QUADS / CH); i++) views.push(VA.subarray(0, Math.min(QUADS, i * CH) * 72));
     const B = 256, cnt = new Int32Array(B + 1), key = new Uint8Array(N), ord = new Uint16Array(N), top = new Float32Array(3), low = new Float32Array(3); let turn = 0, o = 0;
-    const oMark = { blend: 'mix', unlit: 1, bias: 2, cut: .16 }, oMix = { blend: 'mix', unlit: 1, cut: .45 }, oAdd = { blend: 'add', unlit: 1, bias: 2 };
+    const oMark = { blend: 'mix', unlit: 1, bias: 2, cut: .16 }, oMix = { blend: 'mix', unlit: 1, cut: .45 }, oUnder = { blend: 'mix', unlit: 1, cut: .45, clear: 1 }, oAdd = { blend: 'add', unlit: 1, bias: 2 };
     const VX = new Float32Array(12), VL = new Float32Array(4);                  // corners of the quad being written: left bottom, right bottom, right top, left top; and their alphas
     const quad = (cell, flip, tr, tg, tb, br, bg, bb) => {
       const c4 = cell * 4, l = UV[c4 + (flip ? 2 : 0)], r = UV[c4 + (flip ? 0 : 2)], t = UV[c4 + 1], b = UV[c4 + 3];
@@ -401,9 +401,10 @@
       }
       for (let i = 0; i < B; i++) cnt[i + 1] += cnt[i];
       if (n) for (let i = 0; i < N; i++) if (key[i] !== 255) ord[cnt[key[i]]++] = i;
-      o = 0;
+      /* smoke, sparks and fireballs first, and never on top of a racing car; then the small stuff that may fly past in front of one: bits, confetti, little flames */
+      for (let pass = 0; pass < 2; pass++) { o = 0;
       for (let q = 0; q < n; q++) {
-        const i = ord[q], ty = T[i], lit = GL[i], t = A[i] / L[i]; let x = PX[i], y = PY[i], z = PZ[i]; if (QUADS * 72 - o < 144) break;
+        const i = ord[q], ty = T[i]; if ((ty <= SMALL || ty === SPARK || (ty === FIRE && S1[i] > 1)) === (pass === 1)) continue; const lit = GL[i], t = A[i] / L[i]; let x = PX[i], y = PY[i], z = PZ[i]; if (QUADS * 72 - o < 144) break;
         if (ty === FLAME) { even(1); line(x, y, z, 0, V[i] * S1[i], -S1[i], S0[i] * 1.3); quad(CE[i] + PF[i], SD[i] > 3, 1, 1, 1, 1, 1, 1); continue; }
         if (ty === SPARK) { even(1); line(x, y, z, U[i] * .03, V[i] * .03, W[i] * .03 + .04, S0[i]); quad(cDOT, false, 1, t < .25 ? .95 : t < .6 ? .72 : .4, t < .25 ? .6 : t < .6 ? .2 : .08, 1, .6, .1); continue; }
         if (ty === CRUMB) {                                                       // yellow, orange, dark red, then black rubber that only shows when a lamp catches it
@@ -432,7 +433,7 @@
           const m = night ? .82 : .5; k = Math.max(r, .3) * (1.12 - m); r = GR[i] * m + k * top[0]; g2 = GG[i] * m + k * top[1]; b = GB[i] * m + k * top[2]; quad(cRIM + CE[i] + PF[i], flip, r, g2, b, r, g2, b);
         }
       }
-      send(solid, oMix);
+      send(pass ? over : solid, pass ? oMix : oUnder); }
 
       /* added light */
       o = 0;

@@ -36,7 +36,7 @@
     V.shake = k => { trauma = Math.min(1, trauma + k); };
     V.shifted = i => { if (cars[i]) cars[i].shifted = true; };
     V.home = i => { for (const j of i === undefined ? [0, 1] : [i]) { const c = cams[j]; c.vx = c.vz = 0; if (!c.held) c.idle = 99; } };
-    V.boom = i => { const c = cars[i]; if (fx && c) fx.boom(c.x, .9, c.z + c.m.zf * .8, c.L.s.v); trauma = 1; };
+    V.boom = i => { const c = cars[i]; if (fx && c) fx.boom(c.x, .9, c.z + c.m.zf * .8, c.L.s.v); trauma = Math.max(trauma, .62); };
     V.party = i => { const c = cars[i]; if (fx && c && fx.confetti) fx.confetti(c.x, c.z + 2, c.L.s.v); };
     // where a car is on the screen (css pixels), for labels
     V.spot = i => { const c = cars[i]; if (!c || !c.vp0) return null; const p = M.pt(c.vp0, [c.x, 1, c.z]); return [(p[0] + 1) / 2 * cw, (1 - p[1]) / 2 * ch]; };
@@ -102,7 +102,7 @@
         const c = cams[v], vp = two ? M.mul([2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, v ? -1 : 1, 0, 0, 1], c.vp) : c.vp, rect = two ? [v ? W / 2 : 0, 0, W / 2, H] : [0, 0, W, H];
         R.begin(vp, c.eye, T.env, rect); if (T.sky) T.sky(vp, c.eye); T.draw(c.z0, c.z1, smooth(12, 58, Math.abs(c.camV)));
         for (const e of extra) if (e.z > c.z0 && e.z < c.z1) { if (!e.m) { if (budget-- > 0) e.m = FT.carModel(R, e.id); if (!e.m) continue; } FT.drawCar(R, e.m, { x: e.x, y: .02, z: e.z, yaw: e.yaw, v: 0 }, T.env); }
-        for (const k of cars) if (k.z > c.z0 - 4 && k.z < c.z1 + 4) FT.drawCar(R, k.m, { x: k.x, z: k.z, yaw: k.yaw, pitch: k.pitch, roll: k.roll, squat: k.squat, wr: k.wr, wf: k.wf, v: k.L.burn ? Math.max(k.L.s.v, k.L.s.spin * 34) : k.L.s.v, brake: k.L.brake ? 1 : 0, lamps: night ? 1 : 0, number: k.L.cfg.number }, T.env);
+        R.marking = true; for (const k of cars) if (k.z > c.z0 - 4 && k.z < c.z1 + 4) FT.drawCar(R, k.m, { x: k.x, z: k.z, yaw: k.yaw, pitch: k.pitch, roll: k.roll, squat: k.squat, wr: k.wr, wf: k.wf, v: k.L.burn ? Math.max(k.L.s.v, k.L.s.spin * 34) : k.L.s.v, brake: k.L.brake ? 1 : 0, lamps: night ? 1 : 0, number: k.L.cfg.number }, T.env); R.marking = false;
         if (T.glow) T.glow(vp, c.eye); if (fx) fx.draw(vp, c.eye, T.env);
       }
       budget = 1; cars.forEach((c, i) => { c.vp0 = cams[duo ? i : 0].vp; }); rival(); fresh = 0;

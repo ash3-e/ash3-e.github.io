@@ -160,7 +160,10 @@ gl_FragColor=vec4(c,mix(t.a*vC.a,vC.a,uFlat)*uAlpha);}`;
       gl.uniform1f(U.uFlat, o.flat ? 1 : 0); gl.uniform2f(U.uOff, o.off ? o.off[0] : 0, o.off ? o.off[1] : 0);
       if (o.blend) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, o.blend === 'add' ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); } else { gl.disable(gl.BLEND); gl.depthMask(true); }
       if (o.bias) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-o.bias, -o.bias * 2); }
+      /* R.marking = true while the racing cars are drawn: their pixels are remembered. Things drawn with clear: 1 (smoke, fireballs) stay off those pixels, so nothing makes a car flicker or vanish */
+      const mark = R.marking && !o.blend; if (mark || o.clear) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(mark ? gl.ALWAYS : gl.NOTEQUAL, 128, mark ? 255 : 128); gl.stencilOp(gl.KEEP, gl.KEEP, mark ? gl.REPLACE : gl.KEEP); }
       gl.drawArrays(gl.TRIANGLES, o.first || 0, o.count || mesh.n); R.draws++;
+      if (mark || o.clear) gl.disable(gl.STENCIL_TEST);
       if (o.bias) gl.disable(gl.POLYGON_OFFSET_FILL);
     };
     /* A mesh squashed onto the ground along the light: one even dark shape, however many faces overlap. */
