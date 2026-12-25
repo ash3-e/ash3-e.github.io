@@ -61,7 +61,7 @@
   }
   async function quit() {
     if (stage !== 'race' || !race || race.result) return; const i = lane(0), bet = cfg.bet > 0, solo = cfg.mode === 'solo'; if (cfg.mode !== 'online') race.paused = true; hold(true);
-    const go = await ask('Leave this race?', solo ? '' : cfg.mode === 'duo' ? (bet ? 'Nobody wins, and you both keep your money.' : '') : bet ? 'Leaving counts as a loss, and the bet goes to the other side.' : 'Leaving counts as a loss.', [['Keep racing', 0, 'go'], ['Leave', 1]]); hold(false); race.paused = false; if (!go) return;
+    const go = await ask('Leave this race?', solo ? '' : cfg.mode === 'duo' ? (bet ? 'Nobody wins, and you both keep your money.' : '') : session && race.treeAt === null ? 'The tree has not started, so nobody wins or loses anything.' : bet ? 'Leaving counts as a loss, and the bet goes to the other side.' : 'Leaving counts as a loss.', [['Keep racing', 0, 'go'], ['Leave', 1]]); hold(false); race.paused = false; if (!go) return;
     if (cfg.mode === 'duo') { home(); return; } if (session) { const res = session.leave && session.leave(); race.quit(i); if (res) race.decide(res); return; } race.quit(i); if (solo) home();
   }
   const hold = q => { for (const e of engines) if (e && q) e.set({ rpm: 0, gas: false, load: 0, spin: 0, v: 0, gear: 0, blown: false }); };
@@ -70,17 +70,22 @@
 
   /* ---- online: the session (net.js) carries what this car does to the other phone and back. Lane 0 is always this phone ---- */
   function online() {
-    const ses = session, r = race, tree = at => { if (r === race && at != null && r.treeAt === null) r.arm(r.now + r.acc + (r.at ? (performance.now() - r.at) / 1000 : 0) + (at - ses.now())); }; r.o.remote = () => ses.remote(); if (ses.treeAt != null) tree(ses.treeAt); else if (ses.whenTree) ses.whenTree.then(tree, () => {});
+    const ses = session, r = race, tree = at => { if (r === race && at != null && r.treeAt === null) r.arm(r.now + r.acc + (r.at ? (performance.now() - r.at) / 1000 : 0) + (at - ses.now())); }; let lost = [0, 0], quiet = false, t0 = null; const tell = () => note(r.result ? '' : lost[0] ? 'Signal lost, reconnecting' : lost[1] ? 'They lost their signal' : quiet ? 'No word from the other phone' : '');
+    // the race runs on the shared clock: a phone that was locked, busy or behind another app catches up, so nobody gets time for free
+    r.o.remote = () => { const t = ses.now() - r.now - r.acc; if (t0 === null) t0 = t; else if (t - t0 > .25) r.acc += t - t0; const f = ses.remote(), q = !!f && f.age > 2.5 && !r.lanes[1].over; if (q !== quiet) { quiet = q; tell(); } return f; }; if (ses.treeAt != null) tree(ses.treeAt); else if (ses.whenTree) ses.whenTree.then(tree, () => {});
     ses.on = (type, d) => {
-      if (r !== race) return; d = d || {}; if (type === 'tree') tree(d.at); else if (type === 'result') r.decide(d); else if (type === 'left') r.net(1, 'finish', { rt: r.lanes[1].rt, et: null, left: true, x: r.lanes[1].s.x, red: r.lanes[1].red });
-      else if (type === 'gone') note(d.who ? 'The other phone lost its signal' : 'Signal lost, reconnecting'); else if (type === 'back') note(''); else if (type === 'off') off(d); else r.net(1, type, d);
+      if (r !== race) return; d = d || {}; if (type === 'tree') tree(d.at); else if (type === 'result') { r.decide(d); tell(); } else if (type === 'left') r.net(1, 'finish', { rt: r.lanes[1].rt, et: null, left: true, x: r.lanes[1].s.x, red: r.lanes[1].red });
+      else if (type === 'gone' || type === 'back') { if (type === 'back' && !d.who) lost = [0, 0]; else lost[d.who ? 1 : 0] = type === 'gone' ? 1 : 0; tell(); } else if (type === 'off') off(d); else r.net(1, type, d);
     };
   }
-  async function off(d) { const my = token; hold(true); stage = 'off'; await ask('Race called off', (d.text || 'The connection broke.') + ' Nobody wins or loses anything.', [['Back to the lobby', 1, 'go']]); if (my === token) home('lobby'); }
+  async function off(d) { const my = token; if (d.mine) { await 0; if (my === token) home('lobby'); return; } note(''); hold(true); stage = 'off'; await ask('Race called off', (d.text || 'The connection broke.') + ' Nobody wins or loses anything.', [['Back to the lobby', 1, 'go']]); if (my === token) home('lobby'); }
   let noteEl = null; function note(text) { if (!noteEl) { noteEl = document.createElement('div'); noteEl.className = 'v-note'; $('#view').append(noteEl); } noteEl.textContent = text; noteEl.hidden = !text; }
 
   /* ---- menus ---- */
-  function lobby() { if (!FT.lobby) return; FT.showroom.stop(); FT.ui.hide(); $('#lobby').hidden = false; FT.lobby.mount($('#lobby'), { store: FT.store, sound: n => play(n), start(c, s) { $('#lobby').hidden = true; start(c, s); }, close() { $('#lobby').hidden = true; if (FT.lobby.unmount) FT.lobby.unmount(); home(); } }); }
+  function lobby() {
+    if (!FT.lobby) return; if (race) return home('lobby'); FT.showroom.stop(); FT.ui.hide(); const box = $('#lobby'), gone = () => { box.hidden = true; FT.lobby.unmount(); }; box.hidden = false;
+    FT.lobby.mount(box, { store: FT.store, sound: n => play(n), start(c, s) { box.hidden = true; start(c, s); }, close() { gone(); home(); }, bot() { gone(); FT.ui.show('setup', { mode: 'bot' }); }, back() { home('lobby'); } });
+  }
   function warm() { setTimeout(() => { if (stage !== 'menu' || race) return; if (!view) { view = new FT.View($('#view')); app.gl = view.R; picture(); } const id = S().track; if (FT.TRACK[id] && !(view.R.tracks && view.R.tracks[id])) FT.track(view.R, id); FT.carModel(view.R, S().car); if (FT.deck && FT.deck.warm) FT.deck.warm(1, undefined, [S().car]); more(0); }, 700); }
   /* while he is in the menus: a few more cars, one at a time, for the rows of parked ones */
   function more(i) { const c = FT.CARS[i]; if (!c || i > 8) return; setTimeout(() => { if (stage !== 'menu' || race) return; if (!view.R.cars[c.id]) FT.carModel(view.R, c.id); more(i + 1); }, 350); }

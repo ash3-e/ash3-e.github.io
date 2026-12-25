@@ -19,9 +19,10 @@
    session.remote()          the other car right now, already smoothed: { x, v, a, rpm, gear, gas, spin, burn, blown, step, age }, or null before the first
                              word. One object, used again every time. burn = in the water box. age = seconds since the last news (over 1 = no signal)
    session.finish(slip)      -> promise of the final result. slip = lane.slip as it is. et stays null if the car never got there
-   session.leave()           -> the result if you walk away now, or null once finish() was called (that promise still delivers)
+   session.leave()           -> the result if you walk away now. null once finish() was called (that promise still delivers), and null before the tree: then it is only
+                             called off, and 'off' comes with mine: true
    session.result            null until decided: { winner: 0 | 1 | -1, why, margin, lanes: [slip, slip], online: true }. why is one of FT.judge's.
-                             Called off is { winner: -1, why: 'left', off: true, text }. The stake is put aside in here when the tree starts (FT.eco.hold) and given back if the race is called off.
+                             Called off is { winner: -1, why: 'left', off: true, text }. A race lost because the signal was gone too long also has a text that says so. The stake is put aside in here when the tree starts (FT.eco.hold) and given back if the race is called off.
                              Call FT.eco.settle(cfg, result) once for every other result, best in finish().then(), so it is paid even if the screen has changed
    session.rival { number, icon, car }    session.bet    session.ping (ms)    session.over
    Positions travel as time since the tree started, so the order at the stripe on the screen is the order the judge sees, whatever the clocks say. */
@@ -32,8 +33,8 @@
   // open: the lobby screen sets it while it is up. cover(bet): the lobby answers whether the wallet has that much
   const N = FT.net = { ready: true, state: 'off', why: '', open: false, me: 0, players: new Map(), chat: [], dares: new Map(), session: null, max: 5000, ping: 0, offset: 0, retryAt: 0, tries: 0, cover: () => true };
 
-  const L = g.location;                                                        // the dev server runs a lobby too: http://<computer>:8123/?online, at home only
-  if (!FT.ONLINE && L && /[?&]online\b/.test(L.search) && /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|[\w-]+\.local$)/.test(L.hostname)) FT.ONLINE = 'ws://' + L.host + '/lobby';
+  const L = g.location;                                                        // the dev server runs a lobby too: http://<computer>:8123/?online means that one, whatever config.js says. At home only
+  if (L && /[?&]online\b/.test(L.search) && /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|[\w-]+\.local$)/.test(L.hostname)) FT.ONLINE = 'ws://' + L.host + '/lobby';
   function address() {
     let a = String(FT.ONLINE || '').trim(); if (!a) return ''; a = a.replace(/^http/i, 'ws'); if (!/^wss?:\/\//i.test(a)) a = 'wss://' + a;
     return /^wss?:\/\/[^/]+\/?$/i.test(a) ? a.replace(/\/?$/, '/lobby') : a;
@@ -50,10 +51,13 @@
   }
 
   /* ---- the line ---- */
-  let ws = null, want = false, who = null, timer = 0, pulse = 0, lastIn = 0, asked = 0, clkAt = 0, idleAt = 0, samples = [], cur = null;
+  let ws = null, want = false, rest = false, who = null, timer = 0, pulse = 0, lastIn = 0, asked = 0, clkAt = 0, idleAt = 0, samples = [], cur = null, guess = null;
+  // A bet that is not settled yet is also written down on this phone. If the page is closed before the result is in, the lobby can still say who won.
+  const LATE = 170000, jot = q => { try { if (q) g.localStorage.setItem('fulltree.bet', JSON.stringify(Object.assign({}, q, { at: Date.now() - perf() + q.at }))); else g.localStorage.removeItem('fulltree.bet'); } catch (e) { /* private window */ } return q; };
+  try { const q = JSON.parse(g.localStorage.getItem('fulltree.bet')), age = q ? Math.max(0, Date.now() - q.at) : LATE; if (age < LATE && q.id && q.bet > 0) guess = Object.assign(q, { at: perf() - age }); } catch (e) { /* nothing there */ }
   const set = (s, why) => { N.state = s; N.why = why || ''; emit('state', s); };
   const post = o => { if (!ws || ws.readyState !== 1 || (N.state !== 'in' && o.t !== 'hi' && o.t !== 'clk')) return false; ws.send(JSON.stringify(o)); return true; };
-  const hi = () => post({ t: 'hi', v: V, n: String(who.number), icon: who.icon | 0, car: who.car, key: myKey(), race: cur ? cur.id : 0 });
+  const hi = () => post({ t: 'hi', v: V, n: String(who.number), icon: who.icon | 0, car: who.car, key: myKey(), here: N.open ? 1 : 0, race: cur ? cur.id : 0, last: guess && perf() - guess.at < LATE ? guess.id : 0 });
   const clk = () => { clkAt = perf(); if (post({ t: 'clk', c: clkAt }) && lastIn >= asked) asked = clkAt; };
   const sync = n => { for (let i = 0; i < n; i++) setTimeout(clk, i * 110); };
   function drop() { const s = ws; ws = null; clearInterval(pulse); if (s) { s.onopen = s.onmessage = s.onclose = s.onerror = null; try { s.close(); } catch (e) { /* closed */ } } }
@@ -75,21 +79,22 @@
   function beat() {                                                            // is anybody there?
     if (!ws || ws.readyState !== 1) return; const t = perf();
     if ((asked > lastIn && t - asked > (cur ? 4500 : 7000)) || t - lastIn > (cur ? 7000 : 60000)) return down();
-    if (N.open || cur) idleAt = t; else if (t - idleAt > 90000) return N.close();                  // went back to the menu after a race: do not stand around in the lobby
+    if (N.open || cur) idleAt = t; else if (t - idleAt > 90000) return N.close(); else if (!rest && t - idleAt > 40000) N.away(true);      // still reading the time slip: do not stand around in the lobby as if ready
     if (cur) { if (t - clkAt > 2500) clk(); } else if (t - clkAt > 20000) { clkAt = asked = t; ws.send('ping'); }
   }
   N.connect = w => { who = Object.assign(who || {}, w); want = true; if (N.state === 'in') return N.card(w); N.tries = 0; dial(); };
   N.retry = () => { if (!who) return; want = true; N.tries = 0; dial(); };
-  N.close = () => { if (cur) cur.pub.leave(); want = false; clearTimeout(timer); post({ t: 'bye' }); drop(); N.players.clear(); N.dares.clear(); N.chat = []; N.me = 0; set('off'); };
+  N.close = () => { if (cur) cur.pub.leave(); want = rest = false; clearTimeout(timer); post({ t: 'bye' }); drop(); N.players.clear(); N.dares.clear(); N.chat = []; N.me = 0; set('off'); };
   if (g.document && g.addEventListener) {
-    g.document.addEventListener('visibilitychange', () => { if (!want) return; const h = g.document.hidden; post({ t: 'me', away: h ? 1 : 0 }); if (h) return; if (!ws) { N.tries = 0; dial(); } else if (ws.readyState === 1) sync(3); });
+    g.document.addEventListener('visibilitychange', () => { if (!want) return; const h = g.document.hidden; post({ t: 'me', away: h || rest ? 1 : 0 }); if (h) return; if (!ws) { N.tries = 0; dial(); } else if (ws.readyState === 1) sync(3); });
     g.addEventListener('online', () => { if (want && !ws) { N.tries = 0; dial(); } });
   }
 
   /* ---- what a player can do ---- */
   const quiet = new Set(), have = bet => { try { return !bet || N.cover(bet) ? 1 : 0; } catch (e) { return 0; } };
   N.card = w => { who = Object.assign(who || {}, w); if (N.state === 'taken') return hi(); const m = { t: 'me' }; if (w.number !== undefined) m.n = String(w.number); if (w.icon !== undefined) m.icon = w.icon | 0; if (w.car !== undefined) m.car = w.car; return post(m); };
-  N.here = () => post({ t: 'me', here: 1 });                                   // back from the track, ready for the next one
+  N.here = () => { rest = false; return post({ t: 'me', here: 1, away: 0 }); };      // back from the track, ready for the next one
+  N.away = on => { rest = !!on; return post({ t: 'me', away: on ? 1 : 0 }); };       // still connected, but busy with something else
   N.say = text => post({ t: 'say', m: text });
   N.dare = (to, terms, car, dial) => post({ t: 'dare', to: to || 0, terms, car, dial, have: have(terms.bet) });
   N.take = (d, car, dial) => post({ t: 'take', id: d.id, rev: d.rev, bet: d.terms.bet, car, dial, have: have(d.terms.bet) });
@@ -97,7 +102,11 @@
   N.nope = d => post({ t: 'nope', id: d.id });
   N.secs = d => Math.max(0, (d.until - perf() - N.offset) / 1000);             // how long a challenge has left
   N.muted = o => !!o && (quiet.has('p' + (o.who || o.p)) || quiet.has('n' + o.n));
-  N.mute = (o, on) => { for (const k of ['p' + (o.who || o.p), 'n' + o.n]) on ? quiet.add(k) : quiet.delete(k); emit('people'); emit('chat', null); };
+  N.mute = (o, on) => {
+    const p = o.who || o.p; for (const k of ['p' + p, 'n' + o.n]) on ? quiet.add(k) : quiet.delete(k);
+    if (on) for (const d of Array.from(N.dares.values())) if (d.from === p) { if (d.to === N.me) N.nope(d); N.dares.delete(d.id); emit('dares', { gone: d, why: 'muted' }); }
+    emit('people'); emit('chat', null);
+  };
 
   /* ---- what the lobby says ---- */
   const HEAR = {
@@ -105,10 +114,11 @@
       N.me = m.you; N.max = m.max; if (!samples.length) N.offset = m.now - perf(); sync(4); N.tries = 0;
       N.players = new Map(m.people.map(p => [p.p, p])); N.dares = new Map(m.dares.map(d => [d.id, d]));
       const seen = new Map(); for (const l of N.chat.concat(m.chat)) seen.set(l.at + ':' + l.id, l); N.chat = Array.from(seen.values()).sort((a, b) => a.at - b.at).slice(-80);
-      set('in'); emit('people'); emit('chat', null); emit('dares', {});
-      if (!cur) return; if (m.race && m.race.id === cur.id) cur.resume(m.race); else if (m.last && m.last.id === cur.id) cur.end(m.last); else cur.giveUp();
+      set('in'); if (rest) N.away(true); emit('people'); emit('chat', null); emit('dares', {});
+      if (guess && !m.wait) { const q = guess, k = m.last && m.last.id === q.id; guess = jot(null); if (k || (q.won < 0 && !q.left && !q.shut && perf() - q.at < LATE)) correct(q, k ? m.last.w : -1, !k); }
+      if (!cur) return; if (m.race && m.race.id === cur.id) cur.resume(m.race); else if (m.last && m.last.id === cur.id) cur.end(m.last); else cur.callOff('signal', -1);      // the lobby was started again and knows nothing about it: nobody pays
     },
-    taken(m) { if (!m.here) set('taken'); emit('taken', m); },
+    taken(m) { if (!m.here) set('taken'); else if (N.players.has(N.me)) who.number = N.players.get(N.me).n; emit('taken', m); },
     in(m) { N.players.set(m.p.p, m.p); emit('people'); },
     out(m) { N.players.delete(m.p); emit('people'); },
     here(m) { for (const k of Array.from(N.players.keys())) if (m.ids.indexOf(k) < 0) N.players.delete(k); for (const k of Array.from(N.dares.keys())) if (m.dares.indexOf(k) < 0) N.dares.delete(k); emit('people'); emit('dares', {}); },
@@ -125,13 +135,19 @@
     deal(m) { const yes = have(m.cfg.bet); post({ t: 'deal', id: m.id, bet: m.cfg.bet, ok: yes }); emit('deal', { cfg: local(m.cfg, m.me), ok: yes }); },
     race(m) { if (cur) return; cur = makeSession(m); N.session = cur.pub; samples = []; sync(8); emit('race', { cfg: cur.pub.cfg, session: cur.pub }); },
     tree(m) { if (cur && m.id === cur.id) cur.tree(m.at); }, r(m) { if (cur) cur.hear(m.k, m.d); }, s(m) { if (cur) cur.snapIn(m.d); }, got(m) { if (cur && m.id === cur.id) cur.got(); },
-    end(m) { if (cur && m.id === cur.id) cur.end(m); }, off(m) { if (cur && m.id === cur.id) cur.callOff(m.why, m.who); else emit('off', { why: m.why, text: offText(m.why, m.who, '') }); }
+    end(m) { if (cur && m.id === cur.id) cur.end(m); else if (guess && m.id === guess.id) { const q = guess; guess = jot(null); correct(q, m.w); } }, off(m) { if (cur && m.id === cur.id) cur.callOff(m.why, m.who); else if (m.why !== 'left' || m.who !== 0) emit('off', { why: m.why, text: offText(m.why, m.who, '') }); }
   };
 
   /* ---- results ---- */
+  // Too long without a signal, both walked away at the same moment, or the page was closed: this phone had to guess how the race ended and paid by that. The lobby knows better, so put the bet right.
+  function correct(q, w, lost) {
+    const S = FT.store, d = q.bet * ((w < 0 ? 0 : w === q.me ? 1 : -1) - q.won); if (!d || !S || !S.data) return; S.data.cash = Math.max(0, S.data.cash + d); if (S.save) S.save();
+    N.note = q.shut ? w < 0 ? 'Nobody won that last race. Your $' + q.bet + ' is back.' : 'That last race went your way after all. You won the $' + q.bet + '.' : lost ? 'The lobby lost track of that race. Your $' + q.bet + ' is back.' : w < 0 ? 'You both lost the signal, so nobody won. Your $' + q.bet + ' is back.' : w === q.me ? (q.left ? 'They left before you did, so the $' + q.bet + ' is yours after all.' : 'The lobby had your time slip after all. You won the $' + q.bet + '.') : 'The other side finished that race. The $' + q.bet + ' went to them.'; emit('note', N.note);
+  }
   const local = (w, me) => { const f = (l, name) => ({ car: l.car, who: name, number: l.number, icon: l.icon, dial: l.dial }); return { mode: 'online', track: w.track, type: w.type, tree: w.tree, bet: w.bet, lanes: [f(w.lanes[me], 'p1'), f(w.lanes[1 - me], 'net')] }; };
   const bare = o => Object.assign({ rt: null, et: null, mph: null, red: false, blown: false, left: false, x: 0 }, o);
   const make = (id, winner, why, margin, a, b) => ({ winner, why, margin: ok(margin) ? margin : null, lanes: [a, b], online: true, id });
+  const GONE = { text: 'Your signal was gone too long, and that counts as leaving.' };
   const none = (id, text) => Object.assign(make(id, -1, 'left', null, bare(), bare()), { off: true, text });
   function offText(why, w, n) {
     n = n || 'The other side'; const a = { deal: [n + ' could not cover the bet.', 'Your side could not cover the bet.', 'No deal.'], slow: [n + ' never got staged.', 'You never got staged.', 'Nobody got staged.'], left: [n + ' pulled out.', 'You pulled out.', 'Somebody pulled out.'], lost: [n + ' lost the signal.', 'You lost the signal.', 'The signal was lost.'], signal: ['', 'You lost the signal.', 'The lobby lost track of this race.'] }[why] || ['', '', ''];
@@ -168,19 +184,21 @@
         return done;
       },
       leave() {
-        if (S.over) return S.result; if (slip) return null; const run = running(); post({ t: 'quit', id }); if (!run && !heard.left) refund();
-        return close(heard.left ? make(id, 0, 'left', null, bare(), bare({ left: true })) : run ? make(id, 1, 'left', null, bare({ left: true, rt: did.launch && ok(did.launch.rt) ? did.launch.rt : null }), theirs || bare()) : none(id, 'You pulled out.'));
+        if (S.over) return S.result; if (slip) return null; const run = running(); post({ t: 'quit', id });
+        if (!run && !heard.left) { refund(); const r = close(none(id, 'You pulled out.')); N.note = 'You pulled out in time. Nobody pays.'; say('off', { why: 'left', mine: true, text: r.text, result: r }); return null; }
+        if (cfg.bet && !heard.left) guess = { id, me, bet: cfg.bet, won: -1, at: perf(), left: true };
+        return close(heard.left ? make(id, 0, 'left', null, bare(), bare({ left: true })) : make(id, 1, 'left', null, bare({ left: true, rt: did.launch && ok(did.launch.rt) ? did.launch.rt : null }), theirs || bare()));
       }
     };
     const refund = () => { if (cfg.bet && FT.eco && FT.eco.release) FT.eco.release(); };
-    function close(r) { S.result = r; S.over = true; clearTimeout(wait); cur = null; N.session = null; idleAt = perf(); endIt(r); return r; }
+    function close(r) { S.result = r; S.over = true; jot(guess && guess.id === id ? guess : null); clearTimeout(wait); cur = null; N.session = null; idleAt = perf(); endIt(r); return r; }
     function finishWith(r) { if (S.over) return; close(r); say('result', r); }
     function callOff(why, w) { if (S.over) return; refund(); const r = none(id, offText(why, w, S.rival.number)); close(r); if (!slip) say('off', { why, text: r.text, result: r }); }
     // the lobby does not know this race any more, or this phone was away too long: settle it the way the lobby will have
     function giveUp() {
-      if (S.over) return; if (!running()) return callOff('signal', 0); if (heard.left) return finishWith(make(id, 0, 'left', null, bare(slip), bare({ left: true })));
-      if (!slip || !acked) return finishWith(make(id, 1, 'left', null, bare({ left: true, rt: did.launch && ok(did.launch.rt) ? did.launch.rt : null }), theirs || bare()));
-      if (!theirs) return callOff('signal', -1); const j = FT.judge(cfg, [bare(slip), theirs]); finishWith(make(id, j.winner, j.why, j.margin, bare(slip), theirs));
+      if (S.over) return; if (!running()) return callOff('signal', 0); if (cfg.bet) guess = { id, me, bet: cfg.bet, won: heard.left ? 1 : !slip || !acked ? -1 : 0, at: perf() }; if (heard.left) return finishWith(make(id, 0, 'left', null, bare(slip), bare({ left: true })));
+      if (!slip || !acked) return finishWith(Object.assign(make(id, 1, 'left', null, bare({ left: true, rt: did.launch && ok(did.launch.rt) ? did.launch.rt : null }), theirs || bare()), GONE));
+      if (!theirs) return callOff('signal', -1); const j = FT.judge(cfg, [bare(slip), theirs]); if (guess) guess.won = j.winner < 0 ? 0 : j.winner ? -1 : 1; finishWith(make(id, j.winner, j.why, j.margin, bare(slip), theirs));
     }
     function snapOut(d) {
       const t = perf(), s = d && (d.s || d); if (t - lastSnap < 80 || !s || !ok(s.x)) return; lastSnap = t; const tree = S.treeAt !== null, n = S.now(), u = d.burn;
@@ -201,11 +219,11 @@
       P.x = x; P.v = v; return x;
     }
     const X = {
-      id, pub: S, giveUp, callOff, got() { acked = true; }, end(r) { finishWith(make(id, r.w < 0 ? -1 : r.w === me ? 0 : 1, r.why, r.margin, r.lanes[me], r.lanes[1 - me])); },
+      id, pub: S, giveUp, callOff, got() { acked = true; }, end(r) { const q = make(id, r.w < 0 ? -1 : r.w === me ? 0 : 1, r.why, r.margin, r.lanes[me], r.lanes[1 - me]); finishWith(q.winner === 1 && r.why === 'left' ? Object.assign(q, GONE) : q); },
       tree(at) {
         if (S.treeAt !== null) return; off = N.offset;                                              // from here on the clock does not budge
         S.treeAt = Math.max(at / 1000, S.now() + .3);                                               // if the news came late this phone's tree starts a little later. Reaction and time are measured from it, so nobody loses by that
-        if (cfg.bet && FT.eco && FT.eco.hold) FT.eco.hold(cfg.bet); treeIt(S.treeAt); say('tree', { at: S.treeAt });
+        if (cfg.bet && FT.eco && FT.eco.hold) { FT.eco.hold(cfg.bet); jot({ id, me, bet: cfg.bet, won: -1, at: perf(), shut: true }); } treeIt(S.treeAt); say('tree', { at: S.treeAt });
       },
       hear(k, d) {
         if (k === 'gone' || k === 'back') return say(k, { who: 1, left: d && d.left }); if (k === 'stage') { if (heard.stage) return; heard.stage = true; } if (k === 'unstage') heard.stage = false;
