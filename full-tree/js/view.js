@@ -31,7 +31,8 @@
       for (const c of cars) try { c.L.icon = sprite(c.m); } catch (_) { c.L.icon = null; }
       for (const i of [0, 1]) if (T.score) T.score(i, '', '', 0); if (T.win) T.win(-1);
       cams.forEach(c => { Object.assign(c, { x: 0, z: 0, zoom: 1, yaw: 0, tilt: 0, vx: 0, vz: 0, idle: 99, held: 0, shift: 0, near: 1 }); });
-      extra = []; if (T.parked && T.parked.length) { const ids = FT.CARS.map(c => c.id).filter(id => !r.lanes.some(L => L.car.id === id)); extra = T.parked.map((p, i) => ({ id: ids[(i * 7 + 3) % ids.length], x: p[0], z: p[1], yaw: p[2] || 0, m: null })); const seen = {}; let n = 0; extra.forEach(e => { if (!seen[e.id]) seen[e.id] = ++n > 5 ? ids[(n * 7 + 3) % ids.length] : e.id; }); }
+      /* cars parked along the track: six kinds at most, those already built first, and all of them ready before the lights so nothing has to be built during the run */
+      extra = []; if (T.parked && T.parked.length) { const all = FT.CARS.map(c => c.id).filter(id => !r.lanes.some(L => L.car.id === id)), have = all.filter(id => R.cars && R.cars[id]), kinds = [...have, ...all.filter(id => !have.includes(id))].slice(0, 6); extra = T.parked.map((p, i) => { const id = kinds[(i * 5 + 3) % kinds.length]; return { id, x: p[0], z: p[1], yaw: p[2] || 0, m: FT.carModel(R, id) }; }); }
     };
     V.shake = k => { trauma = Math.min(1, trauma + k); };
     V.shifted = i => { if (cars[i]) cars[i].shifted = true; };
@@ -101,13 +102,13 @@
       for (let v = 0; v < (two ? 2 : 1); v++) {
         const c = cams[v], vp = two ? M.mul([2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, v ? -1 : 1, 0, 0, 1], c.vp) : c.vp, rect = two ? [v ? W / 2 : 0, 0, W / 2, H] : [0, 0, W, H];
         R.begin(vp, c.eye, T.env, rect); if (T.sky) T.sky(vp, c.eye); T.draw(c.z0, c.z1, smooth(12, 58, Math.abs(c.camV)));
-        for (const e of extra) if (e.z > c.z0 && e.z < c.z1) { if (!e.m) { if (budget-- > 0) e.m = FT.carModel(R, e.id); if (!e.m) continue; } FT.drawCar(R, e.m, { x: e.x, y: .02, z: e.z, yaw: e.yaw, v: 0 }, T.env); }
+        for (const e of extra) if (e.z > c.z0 && e.z < c.z1) { if (!e.m) continue; FT.drawCar(R, e.m, { x: e.x, y: .02, z: e.z, yaw: e.yaw, v: 0 }, T.env); }
         R.marking = true; for (const k of cars) if (k.z > c.z0 - 4 && k.z < c.z1 + 4) FT.drawCar(R, k.m, { x: k.x, z: k.z, yaw: k.yaw, pitch: k.pitch, roll: k.roll, squat: k.squat, wr: k.wr, wf: k.wf, v: k.L.burn ? Math.max(k.L.s.v, k.L.s.spin * 34) : k.L.s.v, brake: k.L.brake ? 1 : 0, lamps: night ? 1 : 0, number: k.L.cfg.number }, T.env); R.marking = false;
         if (T.glow) T.glow(vp, c.eye); if (fx) fx.draw(vp, c.eye, T.env);
       }
-      budget = 1; cars.forEach((c, i) => { c.vp0 = cams[duo ? i : 0].vp; }); rival(); fresh = 0;
+      cars.forEach((c, i) => { c.vp0 = cams[duo ? i : 0].vp; }); rival(); fresh = 0;
     };
-    let budget = 1, shown = '';
+    let shown = '';
     // an arrow when the other car has left the picture
     function rival() {
       const o = !duo && cars[1 - me], own = cars[me]; if (!o || race.phase === 'stage' || own.L.step === 'done' || cams[0].idle < 1) { if (shown) { shown = ''; arrow.hidden = true; } return; }

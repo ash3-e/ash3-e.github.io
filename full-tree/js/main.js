@@ -81,7 +81,9 @@
 
   /* ---- menus ---- */
   function lobby() { if (!FT.lobby) return; FT.showroom.stop(); FT.ui.hide(); $('#lobby').hidden = false; FT.lobby.mount($('#lobby'), { store: FT.store, sound: n => play(n), start(c, s) { $('#lobby').hidden = true; start(c, s); }, close() { $('#lobby').hidden = true; if (FT.lobby.unmount) FT.lobby.unmount(); home(); } }); }
-  function warm() { setTimeout(() => { if (stage !== 'menu' || race) return; if (!view) { view = new FT.View($('#view')); app.gl = view.R; picture(); } const id = S().track; if (FT.TRACK[id] && !(view.R.tracks && view.R.tracks[id])) FT.track(view.R, id); FT.carModel(view.R, S().car); }, 700); }
+  function warm() { setTimeout(() => { if (stage !== 'menu' || race) return; if (!view) { view = new FT.View($('#view')); app.gl = view.R; picture(); } const id = S().track; if (FT.TRACK[id] && !(view.R.tracks && view.R.tracks[id])) FT.track(view.R, id); FT.carModel(view.R, S().car); if (FT.deck && FT.deck.warm) FT.deck.warm(1, undefined, [S().car]); more(0); }, 700); }
+  /* while he is in the menus: a few more cars, one at a time, for the rows of parked ones */
+  function more(i) { const c = FT.CARS[i]; if (!c || i > 8) return; setTimeout(() => { if (stage !== 'menu' || race) return; if (!view.R.cars[c.id]) FT.carModel(view.R, c.id); more(i + 1); }, 350); }
 
   /* ---- the page itself ---- */
   addEventListener('resize', () => { if (view) view.resize(); }); if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (view) view.resize(); }); if (window.ResizeObserver) new ResizeObserver(() => { if (view) view.resize(); }).observe($('#view'));

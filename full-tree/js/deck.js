@@ -1,9 +1,10 @@
 /* Everything the player touches during a race, and the pixel gauges over the picture.
      FT.deck.mount(rootEl, { players: 1 | 2, lefty, guide, buzz, keys, autostage, autoshift, lanes, hud, on: { gas, shift, quit, recenter } });
-     FT.deck.update(race, dt);     every frame; also moves the knob and the pedal
+     FT.deck.update(race, dt);     every frame; also moves the shifter and the pedal
      FT.deck.set({ guide: false }) changes options while mounted;  FT.deck.lift() lets go of everything;  FT.deck.away(true) shows "back to car"
-     FT.deck.warm(players)         paints the parts ahead of time, while a menu is up;  FT.deck.unmount()
-   The solid parts (knob, pedal, lamps) are painted once, point by point, as if one wide lamp hung overhead. After that they only move. */
+     FT.deck.warm(players, width, ['gn', 'ram'])  paints the parts ahead of time, while a menu is up;  FT.deck.unmount()
+     FT.deck.shifter(el, 'gn', { size, gear, lit })  one shifter to look at, anywhere
+   The solid parts (shifters, pedal, lamps) are painted once, point by point, as if one wide lamp hung overhead. After that they only move. */
 (function (g) {
   const FT = g.FT = g.FT || {};
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, k) => a + (b - a) * k;
@@ -68,39 +69,7 @@
   const INK = lin('#1a1c20'), PANEL = lin('#212328'), PIT = lin('#0b0c0e'), RUB = lin('#27282d'), ALU = lin('#b4b8bf'), WHITE = [1, 1, 1];
   const HUE = { orange: ['#ff8c1f', '#ff6a00', '#ffe2b0', '#2a1a10'], blue: ['#4aa8ff', '#1d7dff', '#dff0ff', '#101c2c'], amber: ['#ffb31e', '#ff8200', '#fff0ae', '#33200a'], green: ['#22ee66', '#00a838', '#dcffd0', '#09301c'], red: ['#ff3024', '#c40010', '#ffc4a8', '#380b0c'], bulb: ['#ffd97a', '#ffab28', '#fffbe6', '#46423a'] };
   for (const n in HUE) HUE[n] = HUE[n].map(lin);
-  const BOWL = .81, GROOVE = .865, BALL = .605, CAP = .66;
-  // the four arrow marks inside the socket: how far this point is from the nearest one, in px. Pointing outward
-  const mark = (dx, dy, R) => { const v = Math.max(Math.abs(dx), Math.abs(dy)), u = Math.min(Math.abs(dx), Math.abs(dy)), a = R * .145, s = .62, q = v - (R * .735 - u * s); const e = Math.abs(q) / Math.sqrt(1 + s * s) - R * .026; return Math.max(e, (u - a) * .85); };
-
   const PART = {
-    socket(D, k, pad, hue) {
-      const R = D / 2, c = R + pad, C = HUE[hue];
-      return relief(D + pad * 2, D + pad * 2, k, (x, y) => { const r = hyp(x - c, y - c), q = r / R; if (r >= R) return 0;
-        const e = Math.min(R - r, r - GROOVE * R); let z = e > 0 ? 3.4 * dome(e, 3.2) : 0; if (q < GROOVE) z = -.9 * sm(GROOVE * R, GROOVE * R - 1.8, r); if (q < BOWL) { const u = q / BOWL; z = -.9 - R * .34 * Math.pow(1 - u * u, .85) - 1.6 * sm(BOWL * R, BOWL * R - 3, r); const m = mark(x - c, y - c, R); if (m < .7) z -= .7 * sm(.7, -.5, m); } return z; },
-      (x, y) => { const dx = x - c, dy = y - c, r = hyp(dx, dy), h = .6; M.a = clamp((R - r) * k + .5, 0, 1); if (!M.a) return;
-        set(PANEL, .46, .07); blend(C[3], sm(GROOVE * R + h, GROOVE * R - h, r)); if (r < GROOVE * R) { M.soft = .9; M.f0 = .03; } blend(PIT, sm(BOWL * R + h, BOWL * R - h, r)); if (r < BOWL * R) { M.soft = .55; M.f0 = .05; const m = mark(dx, dy, R); if (m < .8) { const a = sm(.8, -.3, m); blend(PIT, a); glow(C[0], a * .23); } } }, { r: 9, dark: .05 });
-    },
-    // the light: ring and the arrow at the top. Drawn over the socket when lit
-    ring(D, k, pad, hue) {
-      const R = D / 2, c = R + pad, C = HUE[hue], rg = (BOWL + GROOVE) / 2 * R, hw = (GROOVE - BOWL) / 2 * R;
-      return paint(c * 2, c * 2, k, (x, y) => { const dx = x - c, dy = y - c, r = hyp(dx, dy), d = Math.abs(r - rg) - hw, inn = r < rg;
-        let core = sm(.7, -.5, d), h = Math.exp(-Math.max(0, d) / (inn ? 6.5 : pad * .34)) * (inn ? .62 : .50); if (r > c) h = 0; else h *= sm(c, c - pad * .7, r);
-        const up = dy < 0 && Math.abs(dx) < -dy, m = up ? mark(dx, dy, R) : 99, mc = sm(.8, -.4, m), mh = up ? Math.exp(-Math.max(0, m) / 5) * .8 : 0; core = Math.max(core, mc); h = Math.max(h, mh);
-        const w = Math.max(sm(.2, -hw, d), sm(.2, -R * .03, m)) * .75; for (let i = 0; i < 3; i++) out[i] = mix(C[1][i] * .4 + C[0][i] * .6, C[2][i], core * w) * mix(1, 1.9, core); M.a = clamp(core + h * (1 - core), 0, 1); });
-    },
-    arrow(D, k, pad, hue) { const R = D / 2, c = R + pad, C = HUE[hue]; return paint(c * 2, R, k, (x, y) => { const dx = x - c, dy = y - c; if (dy > 0 || Math.abs(dx) > -dy) return; const m = mark(dx, dy, R), core = sm(.8, -.4, m); for (let i = 0; i < 3; i++) out[i] = mix(C[0][i], C[2][i], core * .6) * mix(1, 1.7, core); M.a = clamp(core + Math.exp(-Math.max(0, m) / 4) * .6, 0, 1) * sm(26, 10, m); }); },
-    ball(R, k) {
-      const c = R + 2; return paint(c * 2, c * 2, k, (x, y) => { const dx = (x - c) / R, dy = (y - c) / R, r2 = dx * dx + dy * dy, r = Math.sqrt(r2); M.a = clamp((1 - r) * R * k + .5, 0, 1); if (!M.a) return;
-        const nz = Math.sqrt(Math.max(.0004, 1 - r2)); set(INK, .015, .05); M.ao = .22 + .78 * sm(0, .5, nz); if (dy > 0) M.ao *= 1 - .35 * dy; shade(dx, dy, nz); });
-    },
-    // ring light caught by the edge of the ball
-    ballLit(R, k, hue) { const c = R + 2, C = HUE[hue]; return paint(c * 2, c * 2, k, (x, y) => { const r = hyp(x - c, y - c) / R, a = clamp((1 - r) * R * k + .5, 0, 1); if (!a) return; const q = sm(.70, 1, r); for (let i = 0; i < 3; i++) out[i] = mix(C[1][i], C[2][i], q * q * .22) * 1.15; M.a = a * q * q * .92; }); },
-    cap(R, k) {
-      const rc = R * CAP, c = rc + 3, ri = rc * .87, dep = R * .30, dr = rc * .195, dq = rc * .47, dd = R * .10;
-      return relief(c * 2, c * 2, k, (x, y) => { const dx = x - c, dy = y - c, r = hyp(dx, dy); let z = r < ri ? -dep * Math.pow(1 - (r / ri) * (r / ri), .8) - .3 : r < rc ? R * .045 * Math.sqrt(Math.max(0, 1 - Math.pow((r - ri) / (rc - ri) * 2 - 1, 2))) : (rc - r) * .7;
-        const ax = Math.abs(dx), ay = Math.abs(dy), e = Math.min(hyp(ax - dq, ay), hyp(ax, ay - dq)) / dr; if (e < 1) z -= dd * Math.pow(1 - e * e, .7); return z; },
-      (x, y) => { const r = hyp(x - c, y - c); M.a = clamp((rc - r) * k + .5, 0, 1); if (!M.a) return; if (r > ri) set(ALU, .32, .6, 1); else set(RUB, .22, .05); }, { r: R * .22, dark: .075 });
-    },
     blob(w, h, a) { return paint(w, h, 1, (x, y) => { const r = hyp((x - w / 2) / (w / 2), (y - h / 2) / (h / 2)); out[0] = out[1] = out[2] = 0; M.a = a * Math.pow(clamp(1 - r, 0, 1), 1.3) * sm(1, .5, r); }); },
 
     well(w, h, k, r) { return relief(w, h, k, (x, y) => { const d = -rbox(x - w / 2, y - h / 2, w / 2, h / 2, r); return d <= 0 ? 0 : d < 2.6 ? 1.3 * dome(d, 1.3) - 1.3 * dome(d - 1.3, 1.3) : -9 * sm(2.2, 6, d); }, (x, y) => { const d = -rbox(x - w / 2, y - h / 2, w / 2, h / 2, r); M.a = clamp(d * k + .5, 0, 1); if (!M.a) return; set(PANEL, .5, .06); blend(PIT, sm(1.6, 3, d)); if (d > 2.4) { const q = .55; M.r *= q; M.g *= q; M.b *= q; } }, { r: 6, dark: .08 }); },
@@ -152,6 +121,138 @@
     });
   };
 
+  /* ---- shifters ---- every car has the kind it left the factory with. LEVERS says which handle, which plate and what it is made of.
+     The levers are modelled in the round (x right, y forward, z up, in px at full size), seen from above and a little behind, in the same light as the rest. */
+  const FULL = 110, VS = .64, VC = .768, CHROME = 0, RUBBER = 1, SKIN = 2, SATIN = 3, TOP = 4; let mat = 0; const nor = [0, 0, 0];
+  const G4 = [['R', ''], ['1', '2'], ['3', '4']], G5 = [['1', '2'], ['3', '4'], ['5', 'R']], G6 = [['1', '2'], ['3', '4'], ['5', '6']], GREY = '#a3a7ad', COAL = '#2c2d31';
+  const LEVERS = {
+    gn: { head: 'tee', skin: GREY, plate: 'console', line: 1 }, ttype: { head: 'tee', skin: GREY, plate: 'console', line: 1 }, elcaminols: { head: 'tee', skin: COAL, plate: 'console' },
+    chevelle: { head: 'staple', plate: 'twin', silver: 1 }, nova: { head: 'staple', plate: 'twin' }, novals: { head: 'staple', plate: 'twin' },
+    elcamino: { head: 'ball', boot: 'rubber', plate: 'floor', trim: 'chrome', gates: G4 }, mustang: { head: 'knob', boot: 'leather', plate: 'boot', gates: G5 },
+    ctsv2: { head: 'knob', ring: 1, strip: 3.6, boot: 'leather', plate: 'boot', trim: 'satin', base: '#8b9097', gates: G6 }, callaway: { head: 'knob', round: 1, ring: 1, boot: 'leather', plate: 'boot', trim: 'satin', gates: G6 },
+    impala: { head: 'grip', z0: 40, r0: 8.8, r1: 12.8, button: 1, boot: 'leather', plate: 'boot' }, ctsv3: { head: 'grip', z0: 42, r0: 9.4, r1: 13.2, strip: 5.4, button: 1, boot: 'leather', plate: 'boot', trim: 'chrome', weave: 1 },
+    magnum: { head: 'grip', z0: 36, r0: 6.4, r1: 14, strip: 7.4, silver: 1, plate: 'gate' }, challenger: { head: 'wing', boot: 'leather', plate: 'boot', trim: 'satin' }, charger: { head: 'wing', boot: 'leather', plate: 'boot', trim: 'satin' }, demon: { head: 'wing', satin: '#3b3d43', boot: 'leather', plate: 'boot', trim: 'dark', red: 1 },
+    dragpak: { head: 'ball', bare: 1, plate: 'race' }, ram: { head: 'column', plate: 'dash' }
+  };
+  const leverOf = id => LEVERS[id] || LEVERS.gn;
+  const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
+  // a turned piece from a to b with radius R and edges rounded by e; and a pear: a ball of radius a that grows into one of radius b
+  const rod = (r, z, a, b, R, e) => { const u = r - R + e, v = Math.abs(z - (a + b) / 2) - (b - a) / 2 + e; return Math.min(Math.max(u, v), 0) + hyp(u > 0 ? u : 0, v > 0 ? v : 0) - e; };
+  const pear = (r, z, z0, a, z1, b) => { z -= z0; const l = z1 - z0, s = (a - b) / l, c = Math.sqrt(1 - s * s), t = z * c - r * s; return t < 0 ? hyp(r, z) - a : t > c * l ? hyp(r, z - l) - b : r * c + z * s - a; };
+  const bend = z => z > 14 ? -.0033 * (z - 14) * (z - 14) : 0;
+  // each gives the distance to its surface and leaves in mat what that surface is
+  const HEADS = {
+    tee: () => (x, y, z) => {                                          // a bar across a chrome stalk, the button in its left end
+      const r = hyp(x, y); let d = rod(r, z, -7, 44, 3.7, .3), e; mat = CHROME; if (z < 30) { e = rod(r, z, -5, 1.4, 6.6, 1.2); if (e < d) { d = e; mat = RUBBER; } return Math.min(d, 38 - z); }
+      e = rod(r, z, 40, 45.5, 5.4, .8); if (e < d) { d = e; mat = RUBBER; } const q = hyp(y, z - 62); e = smin(rod(q, x, -26.5, 26, 10, 2.6), pear(r, z, 47, 5, 56, 7.4), 6); if (e < d) { d = e; mat = SKIN; }
+      e = Math.min(rod(q, x, 25.6, 28.2, 8.9, .6), rod(q, x, -29.4, -26, 7.6, .6)); if (e < d) { d = e; mat = CHROME; } e = Math.min(rod(q, x, 27.5, 32.5, 7.3, 2.6), rod(q, x, -38, -28.5, 5, 2)); if (e < d) { d = e; mat = RUBBER; } return d;
+    },
+    staple: () => (x, y, z) => {                                       // the horseshoe: a chrome U upside down, a black grip on top and a thumb button on its shoulder
+      let d = Math.max(hyp(rbox(x, z - 8, 22.5, 52, 15), y) - 3.3, -5 - z), e; mat = CHROME; if (z < 34) return Math.min(d, 42 - z);
+      const q = hyp(y, z - 60), b = hyp(y, z - 48); e = rod(q, x, -14.5, 14.5, 7.4, 3); if (e < d) { d = e; mat = RUBBER; } e = Math.min(rod(q, Math.abs(x), 13.4, 16.2, 6, .6), rod(b, x, -27.4, -24.4, 5.5, .5)); if (e < d) { d = e; mat = CHROME; } e = rod(b, x, -31.5, -26, 4.3, 1.8); if (e < d) { d = e; mat = RUBBER; } return d;
+    },
+    ball: o => o.bare ? (x, y, z) => {                                 // a flat bare lever with holes drilled in it
+      let d = Math.max(rbox(x, y, 6.6, 2.3, 1), -7 - z, z - 50), e; for (const h of [9, 21, 33]) d = Math.max(d, 3.3 - hyp(x, z - h)); mat = SATIN; e = Math.min(rod(hyp(x, y), z, 46, 50.5, 5.6, .8), rod(hyp(y + 7, z - 42), x, -9, 9, 2, .8)); if (e < d) d = e; e = hyp(hyp(x, y), z - 61) - 12.6; if (e < d) { d = e; mat = TOP; } return d;
+    } : (x, y, z) => { let d = Math.max(hyp(x, y - bend(Math.min(z, 54))) - 3.9 + .012 * z, 16 - z, z - 56), e; mat = CHROME; e = rod(hyp(x, y - bend(50)), z, 47.5, 52, 5.4, .8); if (e < d) d = e; e = hyp(hyp(x, y - bend(60)), z - 64) - 13; if (e < d) { d = e; mat = TOP; } return d; },
+    knob: o => (x, y, z) => {                                          // a stick with the pattern on top
+      const r = hyp(x, y); let d = o.round ? smin(hyp(r, z - 55) - 14.2, rod(r, z, 38, 48, 5.6, 1), 3) : pear(r, z, 41, 8.2, o.strip ? 60 : 57, o.strip ? 11.2 : 12.4), e; d = Math.max(d, z - 66.6); mat = o.strip && Math.abs(x) < o.strip && y < 0 ? SATIN : SKIN; e = rod(r, z, 60, 67.8, o.ring ? 8 : 9.2, 1.1); if (e < d) { d = e; mat = TOP; }
+      if (o.ring) { e = hyp(r - 9.1, z - 66.4) - 1.5; if (e < d) { d = e; mat = SATIN; } } e = rod(r, z, 32, 38.6, 8.4, 1.3); if (e < d) { d = e; mat = o.ring ? SATIN : RUBBER; } return d;
+    },
+    grip: o => (x, y, z) => {                                          // an upright handle, wider on top
+      const r = hyp(x, y), a = Math.abs(x); let d = pear(hyp(x, y * 1.14), z, o.z0, o.r0, 60, o.r1) * .87, e; mat = !o.strip || a > o.strip || (y > 3 && z < 66) ? SKIN : o.silver || a > o.strip - 1.3 ? SATIN : TOP;
+      if (o.button) { e = hyp(hyp(x + 10.4, (y + 4.6) * .8), z - 62) - 3.7; if (e < d) { d = e; mat = CHROME; } } if (o.silver) { e = Math.min(pear(r, z, 21, 3, 33, 6.7), rod(r, z, -7, 24, 2.8, .3)); if (e < d) { d = e; mat = CHROME; } } else { e = rod(r, z, 32, 38, 8.8, 1.3); if (e < d) { d = e; mat = SATIN; } } return d;
+    },
+    wing: () => (x, y, z) => {                                         // a T that tapers to the right: bare metal below, black on top
+      const u = clamp((x + 14) / 41, 0, 1), cz = 61 + u * 2, q = hyp(y, (z - cz) * 1.14); let d = smin(hyp(Math.max(-14 - x, x - 27, 0), q) - mix(11.6, 5, u), pear(hyp(x + 3, y), z, 41, 8.2, 55, 9.8), 8) * .88, e; mat = (z - cz) * .47 + y * .88 > 1.2 && z > 58 ? SKIN : SATIN; e = rod(hyp(x + 3, y), z, 32, 38.6, 8.8, 1.4); if (e < d) { d = e; mat = CHROME; } return d;
+    },
+    column: () => (x, y, z) => {                                       // from the steering column out to the right
+      const q = hyp(y - .0022 * x * x, z - 9 - .13 * x); let d = rod(q, x, 0, 46, 3.3, .3), e; mat = CHROME; e = rod(q, x, -7, 9, 7 - .16 * x, 2); if (e < d) { d = e; mat = RUBBER; } e = rod(q + (Math.cos(x * 1.3) > .4 && x < 60 ? .5 : 0), x, 40, 67, mix(4.8, 7, clamp((x - 40) / 18, 0, 1)), 2.6) * .9; if (e < d) { d = e; mat = RUBBER; } e = rod(q, x, 66, 69.4, 4.2, 1.2); if (e < d) { d = e; mat = SATIN; } return d;
+    }
+  };
+  const BOOTS = {
+    leather: (x, y, z) => { const t = clamp(z / 34, 0, 1), q = Math.pow(t, .6), a = Math.atan2(y, x), f = (Math.sin(a * 5 + z * .17 + 1) * 1.1 + Math.sin(z * .6 + Math.sin(a * 3) * 2.4) * .8) * Math.sin(t * 3.14); mat = SKIN; return Math.max(rbox(x, y, mix(25, 8.2, q) + f, mix(21, 8.2, q) + f, mix(9, 8, q)) * .7, z - 34, -2 - z); },
+    rubber: (x, y, z) => { const t = clamp(z / 21, 0, 1); mat = RUBBER; return Math.max((hyp(x, y) - mix(22, 5.6, Math.pow(t, .8)) - Math.cos(z * 1.5) * (1.15 - t * .7)) * .6, z - 21.5, -2 - z); }
+  };
+  const BOX = { tee: [40, 35, 52, 9], staple: [34, 28, 48, 8], ball: [16, 16, 54, 8], knob: [16, 16, 54, 0], grip: [17, 17, 54, 8], wing: [28, 34, 53, 0], column: [9, 72, 24, 12], boot: [30, 30, 32, 21] };      // room left, right, above and below the foot
+  // the shift pattern as white paint, looked up from -1 to 1
+  const decals = {}; function decal(gates) {
+    const key = JSON.stringify(gates); if (decals[key]) return decals[key]; const n = 64, c = sheet(n, n, 1).getContext('2d'), N = gates.length, X = i => 32 + (i - (N - 1) / 2) * 14; c.strokeStyle = c.fillStyle = '#fff'; c.lineWidth = 3; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 15px Arial, sans-serif';
+    c.beginPath(); gates.forEach((g, i) => { c.moveTo(X(i), 22); c.lineTo(X(i), g[1] ? 42 : 32); g.forEach((s, j) => c.fillText(s, X(i), j ? 52 : 13)); }); c.moveTo(X(0), 32); c.lineTo(X(N - 1), 32); c.stroke(); const T = c.getImageData(0, 0, n, n).data; return decals[key] = (u, v) => { const a = (u + 1) * 32 | 0, b = (v + 1) * 32 | 0; return a < 0 || b < 0 || a > 63 || b > 63 ? 0 : T[(b * 64 + a) * 4 + 3] / 255; };
+  }
+  function skin(o, part, x, y, z) {                                    // what the point is made of; may bend the surface a little
+    const n = nor; if (mat === CHROME) { set([.80, .82, .86], .04, .9, 1); return; } if (mat === SATIN) { set(o.satin3 || ALU, .5, .6, 1); return; } if (mat === RUBBER) { set(INK, .3, .055); return; }
+    if (mat === TOP) { set(INK, .05, .06); if (o.gates && n[2] > .5) { const c = part === 'ball' ? bend(60) : 0, R = part === 'ball' ? 10.5 : o.ring ? 7.4 : 8.6; blend(WHITE, decal(o.gates)(x / R, (c - y) / R) * .85); } return; }
+    set(o.skin3 || lin(COAL), .8, .045); const gr = o.skin === GREY ? .035 : .075; n[0] += Math.sin(x * 2.6 + 2 * Math.sin(y * 2.2 + z)) * gr; n[2] += Math.sin(z * 2.4 + 2 * Math.sin(x * 1.9 + y)) * gr; let s = 99, l = x;
+    if (part === 'tee' && x > -26 && x < 26 && hyp(y, z - 62) > 9) s = (Math.atan2(z - 62, -y) - .30) * 10; else if (part === 'boot' && y < 0) { s = x - Math.sin(z * .2) * .8; l = z * 1.4; } else if ((part === 'grip' || part === 'knob') && y < 0 && !o.strip) { s = x; l = z; }
+    if (Math.abs(s) < .55) { M.r *= .35; M.g *= .35; M.b *= .35; } else if (Math.abs(Math.abs(s) - 2.3) < .55 && ((l / 3.4 % 1) + 1) % 1 < .6) blend(lin('#9da2aa'), o.skin === GREY ? .75 : .42);
+    if (part === 'wing' && x < -6 && x > -19 && Math.abs(y - 1.6) < 3.6) { set(INK, .05, .06); const u = (x + 12.5) / 4.6, v = (y - 1.6) / 2.6, r = u > 0 ? hyp(u, v) : Math.abs(v); if (u > -1 && r < 1 && (r > .5 || u < -.55)) glow([1, .10, .05], 1.2); }
+  }
+  // looks at a shape through every pixel. Walks big squares first, so the fine rays start right at the surface. The second picture is where light from below would land
+  function solid(box, S, k, o, part, map) {
+    const w = (box[0] + box[1]) * S, h = (box[2] + box[3]) * S, cv = sheet(w, h, k), lit = sheet(w, h, k), W = cv.width, H = cv.height, c = cv.getContext('2d'), c2 = lit.getContext('2d'), A = c.createImageData(W, H), B = c2.createImageData(W, H), K = k * S, q = 4, wide = q / K * .75, gw = Math.ceil(W / q), start = [], up = 84, low = -36;
+    const P = (sx, sy, d) => map(sx, sy * VC - d * VS, sy * VS + d * VC), X = x => (x + .5) / K - box[0], Y = y => box[2] - (y + .5) / K;
+    for (let j = 0; j * q < H; j++) for (let i = 0; i < gw; i++) { const sx = X(i * q + 1.5), sy = Y(j * q + 1.5); let d = up, n = 0, v; while (d > low && n++ < 40 && (v = P(sx, sy, d)) > wide * 1.15) d -= v - wide; start.push(d); }
+    for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i += 4) {
+      let d = start[(y >> 2) * gw + (x >> 2)]; if (d <= low) continue; const sx = X(x), sy = Y(y); let v = 9, best = 9, at = d, n = 0; while (d > low && n++ < 40) { v = P(sx, sy, d); if (v < best) { best = v; at = d; } if (v < .03) break; d -= v * .95; } const a = best < .03 ? 1 : 1 - best * K; if (a <= 0) continue;
+      const px = sx, py = sy * VC - at * VS, pz = sy * VS + at * VC, e = .3; map(px, py, pz); const kind = mat, n1 = map(px + e, py - e, pz - e), n2 = map(px - e, py - e, pz + e), n3 = map(px - e, py + e, pz - e), n4 = map(px + e, py + e, pz + e); let nx = n1 - n2 - n3 + n4, ny = -n1 - n2 + n3 + n4, nz = -n1 + n2 - n3 + n4, l = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1); nx *= l; ny *= l; nz *= l;
+      let sh = 1; for (const t of [4, 10, 20]) sh = Math.min(sh, map(px - .1 * t, py + .06 * t, pz + .99 * t) / t * 2.2 + .25); const ao = clamp(1 - (3 - map(px + nx * 3, py + ny * 3, pz + nz * 3)) * .16 - (8 - map(px + nx * 8, py + ny * 8, pz + nz * 8)) * .035, .15, 1);
+      mat = kind; nor[0] = nx; nor[1] = ny; nor[2] = nz; M.er = M.eg = M.eb = 0; M.ao = ao * mix(.42, 1, clamp(sh, 0, 1)); skin(o, part, px, py, pz); nx = nor[0]; ny = nor[1]; nz = nor[2]; l = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz); nx *= l; const vy = -(ny * VC + nz * VS) * l, vz = Math.max(.02, (nz * VC - ny * VS) * l); shade(nx, vy, vz);
+      let shine = 0; if (kind === CHROME) { const rx = 2 * vz * nx, ry = 2 * vz * vy, f = sm(-.1, .35, ry) * (1.5 * Math.exp(-Math.pow((rx + .44) / .17, 2)) + .8 * Math.exp(-Math.pow((rx - .5) / .09, 2)) + .07) * M.ao; out[0] += M.r * f; out[1] += M.g * f; out[2] += M.b * f; shine = clamp(f * 1.1, 0, 1); }
+      M.a = a; put(A.data, i, x, y); const g = clamp(sm(.05, .85, vy) * (kind === CHROME ? .85 * (1 - shine * .85) : kind === SATIN ? .34 : .5) * sm(66, 16, pz) * a, 0, 1); B.data[i] = B.data[i + 1] = B.data[i + 2] = 255; B.data[i + 3] = g * 255;
+    }
+    c.putImageData(A, 0, 0); c2.putImageData(B, 0, 0); cv.lit = lit; cv.fx = box[0] * S; cv.fy = box[2] * S; return cv;
+  }
+  const paints = o => { if (o.skin && !o.skin3) o.skin3 = lin(o.skin); if (o.satin && !o.satin3) o.satin3 = lin(o.satin); return o; };
+  PART.head = (id, S, k) => { const o = paints(leverOf(id)); return solid(BOX[o.head], S, k, o, o.head, HEADS[o.head](o)); };
+  PART.boot = (kind, S, k) => solid(BOX.boot, S, k, {}, 'boot', BOOTS[kind]);
+  PART.catch = (id, S, k, hue) => { const m = art('head', id, S, k).lit, c = sheet(m.w, m.h, k), x = c.getContext('2d'); x.drawImage(m, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = { orange: '#ff8a24', blue: '#4aa8ff' }[hue]; x.fillRect(0, 0, c.width, c.height); return c; };
+
+  /* where things sit on a plate of D x D: the foot of the lever in every gear, the marks, the openings */
+  function plan(id, D, n) {
+    const o = leverOf(id), S = D / FULL, m = [], g = { o, S, D, m, cuts: [], win: null, foot: [], x: .565 * D, y: D / 2 }, put = (s, x, y, gear) => m.push({ s, x, y, gear }), box = (x, y, w, h, r) => ({ x, y, w, h, r }), letters = min => { const L = []; for (let i = 0; i < n; i++) L.unshift(i === n - 1 ? 'D' : String(i + 1)); return ((D - 20 * S) / (n + 3) >= min ? ['P', 'R', 'N'] : ['N']).concat(L); };
+    if (o.gates) {
+      const N = o.gates.length, p = 9.8 * S + .3, X = i => .168 * D + (i - (N - 1) / 2) * p, mid = o.gates.findIndex(q => q[0] === '3') - (N === 3 && o.gates[0][0] === 'R' ? .5 : 0); g.y = .645 * D; g.x = .61 * D; g.gate = { X: o.gates.map((q, i) => X(i)), y: .60 * D, r: 5.5 * S };
+      o.gates.forEach((q, i) => q.forEach((s, j) => { if (!s) return; const gear = +s - 1; put(s, X(i), .60 * D + (j ? 13 : -13) * S - (j ? 0 : 1), gear >= 0 ? gear : undefined); if (gear >= 0) g.foot[gear] = [(i - mid) * 6.6 * S, (j ? 6.5 : -7) * S]; }));
+    } else if (o.head === 'column') {
+      const L = letters(9.6), p = (D - 16 * S) / L.length; L.forEach((s, i) => put(s, 8 * S + p * (i + .5), 17 * S, n - 1 - (i - (L.length - n)))); g.win = box(D / 2, 17 * S, D / 2 - 8 * S, 9 * S, 3); g.x = .285 * D; g.y = .665 * D; for (let i = 0; i < n; i++) g.foot[i] = [0, mix(15, -21, n > 1 ? i / (n - 1) : 0)];
+    } else {
+      const L = letters(11), p = (D - 20 * S) / L.length, x = o.boot ? .15 * D : o.plate === 'twin' ? D / 2 : o.plate === 'gate' ? .30 * D : .335 * D, first = L.length - n; L.forEach((s, i) => put(s, x, 10 * S + p * (i + .5), i >= first ? n - 1 - (i - first) : undefined));
+      if (o.boot) { g.x = .585 * D; g.y = .645 * D; for (let i = 0; i < n; i++) g.foot[i] = [0, mix(8, -9, n > 1 ? i / (n - 1) : 0) * S]; } else { if (o.plate === 'twin') g.x = D / 2; g.y = m[m.length - 1].y; for (let i = 0; i < n; i++) g.foot[i] = [0, -p * i]; }
+    }
+    const tall = D / 2 - 8 * S; if (o.boot) g.cuts.push(o.plate === 'floor' ? box(g.x, g.y, 25 * S, 20 * S, 20 * S) : box(g.x, g.y, 29.5 * S, 21.5 * S, 9 * S)); else if (o.plate === 'twin') g.cuts.push(box(D / 2 - 22.5 * S, D / 2, 5 * S, tall - 4 * S, 4 * S), box(D / 2 + 22.5 * S, D / 2, 5 * S, tall - 4 * S, 4 * S));
+    else if (o.plate === 'gate') { g.x = .60 * D; g.cuts.push(box(g.x - 7 * S, .235 * D, 5.6 * S, .15 * D, 2.5 * S), box(g.x - 2.5 * S, .40 * D, 5.6 * S, .085 * D, 2.5 * S), box(g.x, .70 * D, 6 * S, .225 * D, 3 * S)); } else if (o.head !== 'column') { g.cuts.push(box(g.x, D / 2, (o.bare ? 9.5 : 8.5) * S, tall, 3 * S)); g.win = box(m[0].x, D / 2, 9 * S, tall, 3 * S); }
+    return g;
+  }
+  const into = (L, x, y) => { let e = -99; for (const b of L) e = Math.max(e, -rbox(x - b.x, y - b.y, b.w, b.h, b.r)); return e; };
+  const RIM = { chrome: [[.80, .82, .86], .06, .9], satin: [ALU, .5, .6], dark: [lin('#3a3c42'), .4, .5] };
+  PART.plate = (D, k, id, n) => {
+    const G = plan(id, D, n), { o, S } = G, c = D / 2, style = o.plate, rim = RIM[o.trim || (o.boot ? 'dark' : 'chrome')], tw = (o.boot ? 3.4 : 1.7) * Math.max(S, .9), ribs = style === 'console' || style === 'race', base = lin(o.base || (style === 'race' ? '#a9aeb6' : style === 'console' && o.line ? '#3c3f45' : '#222327')), bolts = style === 'race' ? [[.09, .09], [.91, .09], [.09, .91], [.91, .91]] : [];
+    const line = d => o.line ? 1 - Math.abs(d - 6.4 * S) / .8 : style === 'twin' || style === 'gate' ? 1 - Math.abs(d - 6 * S) / (1.7 * S) : -1, col = (x, y) => style === 'dash' ? -rbox(x - .06 * D, y - .74 * D, .23 * D, .34 * D, 11 * S) : -9, wheel = (x, y) => style === 'dash' && y > 28 * S ? 5.6 * S - Math.abs(hyp(x + .62 * D, y - .80 * D) - .78 * D) : -9;
+    return relief(D, D, k, (x, y) => {
+      const d = -rbox(x - c, y - c, c, c, 15 * S); if (d <= 0) return 0; let z = 1.5 * dome(d, 1.3) - 3 * sm(1.5, 3, d); const l = line(d); if (l > 0) z += .9 * Math.sqrt(l); const e = into(G.cuts, x, y), w = G.win ? -rbox(x - G.win.x, y - G.win.y, G.win.w, G.win.h, G.win.r) : -9, q = col(x, y);
+      if (q > 0) z += 9 * S * dome(q, 13 * S); const wh = wheel(x, y); if (wh > 0) z = 16 * S + 7 * S * dome(wh, 5.6 * S); if (e > -tw && e <= 0) z += (o.boot ? 1.8 : .9) * Math.sqrt(Math.max(0, 1 - Math.pow(e / tw * 2 + 1, 2))); if (e > 0) z -= (o.boot ? 9 : 7) * sm(0, 1.6, e) - (ribs && e > 2 ? .8 * Math.cos(y * 2.1 / S) : 0); if (w > -1.2 && w <= 0) z += .7 * Math.sqrt(Math.max(0, 1 - Math.pow(w / .6 + 1, 2))); if (w > 0) z -= .9 * sm(0, 1, w);
+      for (const b of bolts) { const r = hyp(x - b[0] * D, y - b[1] * D) / (4.2 * S); if (r < 1) z += 1.6 * Math.sqrt(1 - r * r) - (r < .5 ? 1.8 : 0); } if (style === 'floor' && e < -tw) z += NOISE[((x * 2 | 0) * 73 + (y * 2 | 0) * 151) & 4095] * .9; return z;
+    }, (x, y) => {
+      const d = -rbox(x - c, y - c, c, c, 15 * S), e = into(G.cuts, x, y), w = G.win ? -rbox(x - G.win.x, y - G.win.y, G.win.w, G.win.h, G.win.r) : -9; M.a = clamp(d * k + .5, 0, 1); if (!M.a) return; if (d < 2.3) { set(PANEL, .46, .07); return; }
+      if (e > 0) { set(style === 'floor' || o.boot ? PIT : RUB, .4, .04); return; } if (e > -tw) { set(rim[0], rim[1], rim[2], 1); return; } if (w > 0) { set(PIT, .05, .06); return; } if (w > -1.2 || line(d) > .12) { set([.78, .80, .84], .1, .8, 1); return; }
+      set(base, style === 'console' ? .5 : .6, style === 'console' && o.line || style === 'race' || o.base ? .5 : .055, style === 'race' || !!o.base || (style === 'console' && o.line)); const col2 = NOISE[((x * Math.min(k, 2) | 0) * 131) & 4095]; if (M.metal) M.nx = col2 * .16; else if (style !== 'floor') { M.nx = NOISE[((x * 2 | 0) * 73 + (y * 2 | 0) * 151) & 4095] * .09; }
+      if (o.silver && d > 7 * S && Math.abs(x - c) > 29 * S) { set(ALU, .44, .6, 1); M.nx = col2 * .22; } if (style === 'twin' && Math.abs(x - c) < 16 * S) M.ny = Math.sin(y * 2.6) * .16; if (o.weave) { const a = (x / 3 | 0) + (y / 3 | 0) & 1; M[a ? 'nx' : 'ny'] = Math.sin((a ? x : y) * 2.1) * .3; M.soft = .2; }
+      if (style === 'dash') { if (wheel(x, y) > 0) { set(INK, .75, .05); const a = Math.atan2(y - .80 * D, x + .62 * D) * 46; M.nx = Math.sin(a * 2.1 + Math.sin(x)) * .05; } else if (col(x, y) > 0) { set(lin('#565960'), .7, .05); if (Math.abs(y - .74 * D) < .6) blend(PIT, .7); } } if (G.gate) { const q = G.gate, a = q.X; let v = Math.max(Math.abs(y - q.y) - .55, a[0] - x, x - a[a.length - 1]); a.forEach((X, i) => { v = Math.min(v, Math.max(Math.abs(x - X) - .55, Math.abs(y - q.y - (o.gates[i][1] ? 0 : -q.r / 2)) - (o.gates[i][1] ? q.r : q.r / 2))); }); const t = sm(.5, -.3, v); if (t > 0) blend(lin(o.base ? '#1c1d20' : '#aab0b8'), t * .8); }
+    }, { r: 5, dark: .075 });
+  };
+  // the edge of the opening lights up when it is time
+  PART.edge = (D, k, id, n, hue) => { const G = plan(id, D, n), C = HUE[hue], p = 26, L = G.cuts.length ? G.cuts : [G.win], hw = G.o.boot ? 1.7 : 1; return paint(D + p * 2, D + p * 2, k, (x, y) => { const e = into(L, x - p, y - p) + hw, d = Math.abs(e) - hw; if (d > 24) return; const core = sm(.7, -.5, d), h = Math.exp(-Math.max(0, d) / (e > 0 ? 4.5 : 8)) * .62 * sm(24, 12, d); for (let i = 0; i < 3; i++) out[i] = mix(C[1][i] * .4 + C[0][i] * .6, C[2][i], core * .5) * mix(1, 1.8, core); M.a = clamp(core + h * (1 - core), 0, 1); }); };
+
+  function lever(p, id, n, q) {                                           // puts the shifter of this car on its place in the panel
+    const k = p.knob, u = p.ui, to = u.seat; if (!to) return; const key = id + n + k.D; if (u.leverKey === key) return; u.leverKey = key; to.textContent = ''; const D = k.D, G = plan(id, D, n), S = G.S;
+    place(art('blob', D + 26, D + 26, .5), '', to, -13, -8); place(art('plate', D, q, id, n), '', to, 0, 0); u.ring = place(art('edge', D, q, id, n, p.hue), 'dk-lit', to, -26, -26);
+    const h = art('head', id, S, q), column = G.o.head === 'column'; u.shadow = place(art('blob', (column ? 70 : 66) * S, 30 * S, .8), 'dk-move', to, G.x - (column ? 0 : 33 * S), G.y - 9 * S);
+    const f = Math.max(11, Math.round(Math.min(13, G.o.gates ? 11.2 : 12.5) * S)); u.marks = []; for (const m of G.m) { const e = el('dk-mark ' + p.hue + (G.o.red ? ' red' : G.o.base ? ' ink' : '') + (m.gear === undefined ? ' off' : ''), to, 'span'); e.textContent = m.s; e.style.fontSize = f + 'px'; at(e, m.x - 10, m.y - 8, 20, 16); if (m.gear !== undefined) u.marks[m.gear] = e; }
+    u.boot = null; if (G.o.boot) { const b = art('boot', G.o.boot, S, q); u.boot = place(b, 'dk-move', to, G.x - b.fx, G.y - b.fy); u.boot.style.transformOrigin = b.fx + 'px ' + (b.fy + 17 * S) + 'px'; }
+    u.head = place(h, 'dk-move', to, G.x - h.fx, G.y - h.fy); u.ballLit = place(art('catch', id, S, q, p.hue), 'dk-lit dk-move', to, G.x - h.fx, G.y - h.fy); u.head.style.transformOrigin = u.ballLit.style.transformOrigin = u.shadow.style.transformOrigin = column ? h.fx + 'px ' + h.fy + 'px' : ''; if (column) u.shadow.style.transformOrigin = '0 50%';
+    Object.assign(k, { G, S, boot: G.o.boot ? (G.o.boot === 'rubber' ? 21 : 34) * VS * S + 17 * S : 0, column, gear: -1, x: G.foot[0][0], y: G.foot[0][1], vx: 0, vy: 0, still: false }); for (const e of [u.ring, u.ballLit]) e.shown = undefined;
+  }
+
   /* ---- the tree ---- black housings on a painted post */
   const HUES = ['bulb', 'bulb', 'amber', 'amber', 'amber', 'green', 'red'];
   // where every lamp sits. Tall trees get the two signs a real one has
@@ -184,8 +285,8 @@
   }
 
   /* ---- building the panel ---- */
-  let st = null, away = false; const cache = new Map();
-  const art = (name, ...a) => { const key = name + '|' + a.join(); let c = cache.get(key); if (!c) { c = PART[name](...a); if (cache.size > 160) cache.delete(cache.keys().next().value); cache.set(key, c); } return c; };
+  let st = null, away = false, list = null; const cache = new Map(), none = sheet(1, 1, 1); none.lit = none; none.fx = none.fy = 0;
+  const art = (name, ...a) => { const key = name + '|' + a.join(); let c = cache.get(key); if (!c && list) { list.push([name, a]); return none; } if (!c) { c = PART[name](...a); if (cache.size > 160) cache.delete(cache.keys().next().value); cache.set(key, c); } return c; };
   const el = (cls, to, tag) => { const e = document.createElement(tag || 'div'); e.className = cls; if (to) to.append(e); return e; };
   const at = (e, x, y, w, h) => { const s = e.style; s.left = x + 'px'; s.top = y + 'px'; if (w !== undefined) { s.width = w + 'px'; s.height = h + 'px'; } return e; };
   // a painted part as an element of its own, so the same part can be used twice
@@ -195,13 +296,7 @@
   const show = (e, v) => { if (e && e.shown !== v) { e.shown = v; e.style.opacity = v; } };
   let grainUrl = ''; const grain = () => { if (!grainUrl) { const c = sheet(96, 96, 1), x = c.getContext('2d'), im = x.createImageData(96, 96); for (let i = 0; i < 9216; i++) { const v = NOISE[(i * 7 + (i / 96 | 0) * 31) & 4095]; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v > 0 ? 255 : 0; im.data[i * 4 + 3] = Math.abs(v) * 15; } x.putImageData(im, 0, 0); grainUrl = 'url(' + c.toDataURL() + ')'; } return grainUrl; };
 
-  function shifter(p, to, cx, cy, D, k) {
-    const R = D / 2, pad = 26, c = R + pad, b = R * BALL, u = p.ui, put = (src, cls) => place(src, 'dk-move ' + cls, to, cx - src.w / 2, cy - src.h / 2);
-    place(art('blob', D + 26, D + 26, .55), '', to, cx - R - 13, cy - R - 8); place(art('socket', D, k, 2, p.hue), '', to, cx - R - 2, cy - R - 2);
-    u.arrow = place(art('arrow', D, k, pad, p.hue), 'dk-lit', to, cx - c, cy - c); u.ring = place(art('ring', D, k, pad, p.hue), 'dk-lit', to, cx - c, cy - c);
-    u.shadow = put(art('blob', b * 2.5, b * 2.5, .85), ''); u.ball = put(art('ball', b, k), ''); u.ballLit = put(art('ballLit', b, k, p.hue), 'dk-lit'); u.cap = put(art('cap', b, k), '');
-    Object.assign(p.knob, { R: b, cx, cy, D, still: false });
-  }
+  function shifter(p, to, cx, cy, D) { p.ui.seat = at(el('dk-seat', to), Math.round(cx - D / 2), Math.round(cy - D / 2), D, D); p.knob.D = D; }     // the seat; lever() fills it once the car is known
   function gas(p, to, x, y, w, h, k) {
     const u = p.ui, e = 5; place(art('well', w, h, k, 21), '', to, x, y); u.glow = place(art('wellLit', w, h, k, 21, p.hue), 'dk-lit', to, x, y);
     u.plate = at(el('dk-plate dk-move', to), x + e, y + e, w - e * 2, h - e * 2); place(art('pedal', w - e * 2, h - e * 2, k, 'GAS'), '', u.plate, 0, 0); u.shade = el('dk-shade', u.plate); Object.assign(p.pedal, { h, still: false });
@@ -219,7 +314,7 @@
   function layout() {
     const root = st.root, W = root.clientWidth, H = root.clientHeight; if (!W || !H) return;
     const env = getComputedStyle(st.probe), sab = parseFloat(env.paddingBottom) || 0, k = clamp(Math.round((g.devicePixelRatio || 1) * 4) / 4, 1, 3), key = [W, H, sab, k, !!st.o.lefty].join(); if (key === st.key) return; st.key = key;
-    const s = clamp((H - Math.max(0, sab - 10) - 232) / 108, 0, 1), R = (a, b) => Math.round(mix(a, b, s)), A = el('dk-art'); if (st.art) st.art.replaceWith(A); else root.prepend(A); st.art = A;
+    const s = clamp((H - Math.max(0, sab - 10) - 232) / 108, 0, 1), R = (a, b) => Math.round(mix(a, b, s)), A = el('dk-art'); if (st.art) st.art.replaceWith(A); else root.prepend(A); st.art = A; A.k = k;
     const slab = at(el('mod dk-slab', A), 4, 3, W - 8, H - 7), hy = R(8, 12), bottom = H - Math.max(R(11, 15), sab + 2), wide = W > 440, x0 = wide ? 26 : 20, x1 = W - (wide ? 26 : st.n > 1 ? 20 : 14); slab.style.setProperty('--grain', grain());
     const T = st.tree = { lv: [new Float32Array(7), new Float32Array(7)], dim: [1, 1], pad: 40, k }; let cy, tx, maxW, L; for (const p of st.pl) p.ui = {};
     if (st.n === 1) {
@@ -248,11 +343,9 @@
     const d = p.finger !== null || p.key; if (d === p.down) return; p.down = d; p.pedal.still = false; show(p.ui.glow, d ? 1 : 0); if (d) buzz(8); if (st.o.on.gas) st.o.on.gas(p.lane, d, ts);
     const L = d && st && st.race && st.race.lanes[p.lane]; if (L && L.step === 'set' && !L.amber && !L.green) p.m.early = 1.7;      // too soon: the race took no notice, so say why
   }
-  function setShift(p, ts, e) {
-    const k = p.knob; k.still = false; k.throwT = .085; k.snap = true; lean(k, e); buzz(16); if (st.o.on.shift) st.o.on.shift(p.lane, ts);
-  }
-  // which way the finger is from the middle of the knob, 1 = at the rim
-  function lean(k, e) { if (!e) { k.lx = 0; k.ly = -.4; return; } const r = st.box || (st.box = st.root.getBoundingClientRect()), x = (e.clientX - r.left - k.cx) / (k.D * .5), y = (e.clientY - r.top - k.cy) / (k.D * .5), m = Math.max(1, hyp(x, y)); k.lx = x / m; k.ly = y / m; k.still = false; }
+  function setShift(p, ts) { const k = p.knob; k.still = false; k.ask = true; k.vy -= 230 * (k.S || 1); buzz(16); if (st.o.on.shift) st.o.on.shift(p.lane, ts); }
+  // the lever leans along with the finger, but only a shift takes it to the next gear
+  function lean(k, e, first) { if (first) { k.px = e.clientX; k.py = e.clientY; } const S = k.S || 1; k.dx = clamp((e.clientX - k.px) * .12, -3, 3) * S; k.dy = clamp((e.clientY - k.py) * .3, -7, 7) * S; k.still = false; }
   function finger(z, own, down, move, up) {                            // one finger per control; it keeps the control until it lifts, wherever it goes
     z.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button) return; e.preventDefault(); if (own.id !== null || !st) return; own.id = e.pointerId; try { z.setPointerCapture(e.pointerId); } catch (x) { /* already gone */ } down(e); });
     if (move) z.addEventListener('pointermove', e => { if (e.pointerId === own.id && st) move(e); });
@@ -262,7 +355,7 @@
   function hands(p) {
     p.gasF = { id: null }; p.shiftF = { id: null };
     finger(p.zg, p.gasF, e => { p.finger = e.pointerId; setGas(p, e.timeStamp); }, null, ts => { p.finger = null; setGas(p, ts); });
-    finger(p.zs, p.shiftF, e => { p.knob.held = true; setShift(p, e.timeStamp, e); }, e => lean(p.knob, e), () => { p.knob.held = false; p.knob.still = false; });
+    finger(p.zs, p.shiftF, e => { p.knob.held = true; lean(p.knob, e, true); setShift(p, e.timeStamp); }, e => lean(p.knob, e), () => { const k = p.knob; k.held = false; k.dx = k.dy = 0; k.still = false; });
   }
   const lift = ts => { if (!st) return; ts = typeof ts === 'number' ? ts : performance.now(); for (const p of st.pl) { p.key = false; p.gasF.drop(ts); p.shiftF.drop(ts); setGas(p, ts); } };
   const KEYS = { Space: [0, 'gas'], ShiftLeft: [0, 'shift'], ShiftRight: [0, 'shift'], ArrowUp: [0, 'shift'], Enter: [1, 'gas'], NumpadEnter: [1, 'gas'], ArrowRight: [1, 'shift'] };
@@ -279,14 +372,14 @@
 
   /* ---- things that move ---- */
   const N3 = v => Math.round(v * 1000) / 1000;
-  function moveKnob(p, dt) {
-    const k = p.knob, u = p.ui; if (k.still || !u.ball) return; let tx = 0, ty = 0, w = 27, z = .30;
-    if (k.throwT > 0) { if (k.snap) { k.snap = false; k.x += k.lx * .18; k.y += Math.min(0, k.ly) * .18; } k.throwT -= dt; tx = k.lx * .22; ty = -1.05; w = 78; z = .8; } else if (k.held) { tx = k.lx * .5; ty = k.ly * .5; w = 40; z = .5; }
-    const n = Math.max(1, Math.ceil(dt / .004)), h = dt / n; for (let i = 0; i < n; i++) { k.vx += ((tx - k.x) * w * w - 2 * z * w * k.vx) * h; k.vy += ((ty - k.y) * w * w - 2 * z * w * k.vy) * h; k.x += k.vx * h; k.y += k.vy * h; }
-    if (!k.held && k.throwT <= 0 && Math.abs(k.x) + Math.abs(k.y) < .004 && Math.abs(k.vx) + Math.abs(k.vy) < .06) { k.x = k.y = k.vx = k.vy = 0; k.still = true; }
-    const m = Math.min(1.2, hyp(k.x, k.y)), a = m * .47, ux = m ? k.x / hyp(k.x, k.y) : 0, uy = m ? k.y / hyp(k.x, k.y) : 0, R = k.R, off = R * .27 * m, cap = off + R * .75 * Math.sin(a), q = 1 - Math.cos(a), bx = N3(ux * off), by = N3(uy * off);
-    u.ball.style.transform = u.ballLit.style.transform = 'translate(' + bx + 'px,' + by + 'px)'; u.shadow.style.transform = 'translate(' + N3(bx * 1.25) + 'px,' + N3(by * 1.1 + R * .3) + 'px)';
-    u.cap.style.transform = 'matrix(' + N3(1 - q * ux * ux) + ',' + N3(-q * ux * uy) + ',' + N3(-q * ux * uy) + ',' + N3(1 - q * uy * uy) + ',' + N3(ux * cap) + ',' + N3(uy * cap) + ')'; show(u.arrow, k.throwT > 0 || k.y < -.55 ? 1 : 0);
+  function moveLever(p, dt, gear) {
+    const k = p.knob, u = p.ui; if (!u.head) return; const foot = k.G.foot; gear = clamp(gear, 0, foot.length - 1);
+    if (k.ask) { k.ask = false; if (gear === k.gear) k.vy -= 420 * (k.S || 1); }       // no gear to go to: a harder knock, then back
+    if (gear !== k.gear) { if (k.gear < 0) { k.x = foot[gear][0]; k.y = foot[gear][1]; } k.gear = gear; k.still = false; u.marks.forEach((m, i) => flag(m, 'on', i === gear)); } if (k.still) return;
+    const f = foot[gear], tx = f[0] + (k.dx || 0), ty = f[1] + (k.dy || 0), w = 58, z = .48, n = Math.max(1, Math.ceil(dt / .004)), h = dt / n; for (let i = 0; i < n; i++) { k.vx += ((tx - k.x) * w * w - 2 * z * w * k.vx) * h; k.vy += ((ty - k.y) * w * w - 2 * z * w * k.vy) * h; k.x += k.vx * h; k.y += k.vy * h; }
+    if (!k.held && Math.abs(k.x - tx) + Math.abs(k.y - ty) < .03 && Math.abs(k.vx) + Math.abs(k.vy) < 1.5) { k.x = tx; k.y = ty; k.vx = k.vy = 0; k.still = true; }
+    const x = N3(k.x), y = N3(k.y); if (k.column) { u.head.style.transform = u.ballLit.style.transform = u.shadow.style.transform = 'rotate(' + y + 'deg)'; return; }
+    u.head.style.transform = u.ballLit.style.transform = 'translate(' + x + 'px,' + y + 'px)'; u.shadow.style.transform = 'translate(' + N3(k.x * .8) + 'px,' + N3(k.y * (u.boot ? .5 : 1)) + 'px)'; if (u.boot) u.boot.style.transform = 'matrix(1,0,' + N3(-k.x / k.boot) + ',' + N3(1 - k.y / k.boot) + ',0,0)';
   }
   function movePedal(p, dt) {
     const k = p.pedal, u = p.ui; if (k.still || !u.plate) return; const to = p.down ? 1 : 0, w = p.down ? 82 : 46, z = p.down ? .8 : .5, n = Math.max(1, Math.ceil(dt / .004)), h = dt / n;
@@ -332,7 +425,7 @@
     st.race = race; const c = race.cfg || {}, L = race.lanes, tree = c.tree === 'pro' ? 'PRO .400' : 'FULL .500';
     for (const p of st.pl) {
       const who = 'p' + (p.i + 1), i = L.findIndex(l => ((l.cfg || {}).who) === who); p.lane = st.o.lanes ? st.o.lanes[p.i] : i >= 0 ? i : Math.min(p.i, L.length - 1);
-      const k = L[p.lane] || {}; if (p.of !== race) { p.of = race; p.m = { step: '', t: 0, revved: false, rel: 0, was: false, redT: 9, red: false, tick: 1, rpm: 0, gap: 0, early: 0, blown: false, edge: false, grip: 0, ten: 0, pop: 0, verdict: null, overT: 9 }; }
+      const k = L[p.lane] || {}; if (k.car) lever(p, k.car.id, k.car.gears.length, Math.min(2.25, st.art.k)); if (p.of !== race) { p.of = race; p.m = { step: '', t: 0, revved: false, rel: 0, was: false, redT: 9, red: false, tick: 1, rpm: 0, gap: 0, early: 0, blown: false, edge: false, grip: 0, ten: 0, pop: 0, verdict: null, overT: 9 }; }
       if (FT.handicap && c.type === 'bracket' && L.length > 1) p.m.gap = FT.handicap(c, p.lane) - FT.handicap(c, 1 - p.lane); p.chev = -1; p.barN = -1; p.bars = null;
     }
     const mine = st.pl[0].lane, dial = c.type === 'bracket' && L[mine] && (L[mine].cfg || {}).dial;
@@ -361,7 +454,7 @@
     if (two) { if (!text || !on) { text = cap + ' ' + val; tone = L.red && cap === 'RED' ? 'bad' : ''; } tell(u, text); } else { say(u.unit, cap); say(u.num, val); flag(u.chip, 'warn', cap === 'RED' || (cap === 'RPM' && s.rpm > c.red)); if (on) tell(u, text); show(u.text, on ? 1 : 0); }
     if (u.tone !== tone && (two || on)) { u.tone = tone; u.msg.dataset.tone = tone; }
     if (u.bar) revBar(p, L);
-    moveKnob(p, dt); movePedal(p, dt);
+    moveLever(p, dt, s.pend >= 0 ? s.pend : s.gear); movePedal(p, dt);
   }
   const topRpm = c => Math.ceil((c.red + 350) / 500) * 500;
   const zoneOf = L => L.burn || L.step === 'go' || L.step === 'done' ? null : L.band;                    // the green part of the gauge right now
@@ -424,7 +517,7 @@
   }
   const alarm = (d, on) => { if (d.alarm === on) return; d.alarm = on; const c = u32(on ? '#ff3a20' : '#0c0a04'); for (const e of d.E) d.px[e] = c; };
   const spot = (d, x, y, t, r) => { const a = -d.A + t * 2 * d.A; return [x + (d.side > 0 ? d.cx - Math.cos(a) * r : d.W - d.cx + Math.cos(a) * r) - .5, y + d.cy - Math.sin(a) * r - .5]; };
-  function needle(U, d, x, y, t, col, from, to) { const w = mix(d.w0, d.w1, t), p = spot(d, x, y, t, from === undefined ? d.R + 1 : d.R - w + from), q = spot(d, x, y, t, d.R - w - (to || 5)); for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) U.px.line(p[0] + i, p[1] + j, q[0] + i, q[1] + j, '#0c0a04'); U.px.line(p[0], p[1], q[0], q[1], col); }
+  function needle(U, d, x, y, t, col, from, to) { if (!(t >= 0)) return; const w = mix(d.w0, d.w1, t), p = spot(d, x, y, t, from === undefined ? d.R + 1 : d.R - w + from), q = spot(d, x, y, t, d.R - w - (to || 5)); for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) U.px.line(p[0] + i, p[1] + j, q[0] + i, q[1] + j, '#0c0a04'); U.px.line(p[0], p[1], q[0], q[1], col); }
   // gears along the inside of the curve, one picture per lit gear
   function gearStrip(n, d) {
     const R = d.R - d.w1 - 6, wg = 11, cell = 13, span = n * cell / (R - wg / 2), h = Math.ceil(2 * R * Math.sin(span / 2)) + 6, W = Math.ceil(R * (1 - Math.cos(span / 2)) + wg + 4), L = [], cy = h / 2, cx = R + 2;
@@ -516,7 +609,7 @@
   function mount(root, o) {
     unmount(); o = Object.assign({}, BASE, o); o.on = o.on || {}; const n = o.players === 2 ? 2 : 1; root.classList.add('dk'); root.classList.toggle('dk2', n > 1);
     st = { root, o, n, race: null, pl: [], dirty: true, calm: !!(g.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), hudEl: o.hud === false ? null : o.hud || document.getElementById('hud') }; st.probe = el('dk-probe', root);
-    for (let i = 0; i < n; i++) { const p = { i, lane: i, hue: i ? 'blue' : 'orange', down: false, finger: null, key: false, ui: {}, m: {}, knob: { x: 0, y: 0, vx: 0, vy: 0, lx: 0, ly: 0, throwT: 0, held: false, still: false }, pedal: { x: 0, v: 0, still: false } }; p.zs = el('dk-zone', root); p.zg = el('dk-zone', root); const who = n > 1 ? ', player ' + (i + 1) : ''; for (const [z, s] of [[p.zs, 'Shift'], [p.zg, 'Gas']]) { z.setAttribute('role', 'button'); z.setAttribute('aria-label', s + who); z.dataset.c = s.toLowerCase() + (i + 1); } st.pl.push(p); hands(p); }
+    for (let i = 0; i < n; i++) { const p = { i, lane: i, hue: i ? 'blue' : 'orange', down: false, finger: null, key: false, ui: {}, m: {}, knob: { x: 0, y: 0, vx: 0, vy: 0, dx: 0, dy: 0, held: false, still: false }, pedal: { x: 0, v: 0, still: false } }; p.zs = el('dk-zone', root); p.zg = el('dk-zone', root); const who = n > 1 ? ', player ' + (i + 1) : ''; for (const [z, s] of [[p.zs, 'Shift'], [p.zg, 'Gas']]) { z.setAttribute('role', 'button'); z.setAttribute('aria-label', s + who); z.dataset.c = s.toLowerCase() + (i + 1); } st.pl.push(p); hands(p); }
     root.addEventListener('touchstart', block, { passive: false }); root.addEventListener('contextmenu', block); for (const [t, f] of WIN) g.addEventListener(t, f); document.addEventListener('visibilitychange', onHide);
     if (st.hudEl) { const b = el('dk-hud', st.hudEl); st.U = { box: b, vw: 0, vh: 0 }; b.append(button('dk-quit', 'Quit the race', crossArt(), () => st && st.o.on.quit && st.o.on.quit())); st.back = button('dk-back', 'Back to the car', backArt(), () => { FT.deck.away(false); if (st && st.o.on.recenter) st.o.on.recenter(); }); st.back.hidden = !away; b.append(st.back); }
     layout(); if (st.U) hudSize();
@@ -529,8 +622,9 @@
     mount, unmount, update, lift,
     set(o) { if (!st) return; const l = st.o.lefty; Object.assign(st.o, o, { on: Object.assign(st.o.on, o.on), players: st.o.players }); if (l !== st.o.lefty) { lift(); st.dirty = true; } },
     away(v) { away = !!v; if (st && st.back) st.back.hidden = !away; },
-    warm(players, w) {                                                 // paint the parts while a menu is up, so the race starts without a hitch
-      if (st) return; const b = document.createElement('div'), q = document.getElementById('game'); b.style.cssText = 'position:fixed;left:-9999px;top:0;width:' + (w || (q && q.clientWidth) || Math.min(520, g.innerWidth)) + 'px'; document.body.append(b); try { mount(b, { players, hud: false }); } finally { unmount(); b.remove(); }
+    shifter(root, id, o) { o = o || {}; const p = { hue: o.hue || 'orange', ui: { seat: root }, knob: { D: o.size || 110, vx: 0, vy: 0, dx: 0, dy: 0, held: false, still: false } }, n = FT.CAR && FT.CAR[id] ? FT.CAR[id].gears.length : 3; root.classList.add('dk-seat'); lever(p, id, n, o.k || clamp(g.devicePixelRatio || 1, 1, 3)); moveLever(p, 0, o.gear || 0); if (o.lit) { show(p.ui.ring, 1); show(p.ui.ballLit, 1); } return p; },
+    warm(players, w, cars) {                                                 // paint the parts while a menu is up, one at a time, so the race starts without a hitch
+      if (st || list) return; list = []; const b = document.createElement('div'), q = document.getElementById('game'); b.style.cssText = 'position:fixed;left:-9999px;top:0;width:' + (w || (q && q.clientWidth) || Math.min(520, g.innerWidth)) + 'px'; document.body.append(b); try { mount(b, { players, hud: false }); for (const p of st.pl) for (const id of cars || []) if (st.art && FT.CAR[id]) lever(p, id, FT.CAR[id].gears.length, Math.min(2.25, st.art.k)); } finally { unmount(); b.remove(); const L = list; list = null; const next = () => { if (st || !L.length) return; const [n, a] = L.shift(); art(n, ...a); setTimeout(next, 25); }; setTimeout(next, 25); }
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

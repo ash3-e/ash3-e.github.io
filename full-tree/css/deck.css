@@ -29,6 +29,11 @@
 .dk-legend.on { color: #2a0f00; } .dk-legend.on .dk-word { opacity: 1; }
 .dk-legend.top .dk-word { display: none; } .dk-legend.top .dk-next { font-size: 20px !important; letter-spacing: .1em; }
 .dk-legend.burn .dk-word { opacity: .95; } .dk-legend.burn .dk-next { display: none; } .dk-legend.small.burn .dk-next { display: inline; font-size: 11px !important; letter-spacing: 0; }
+.dk-seat { position: absolute; }
+.dk-mark { position: absolute; display: flex; align-items: center; justify-content: center; font: 800 12px/1 Arial, Helvetica, sans-serif; color: rgba(232,236,242,.72); }
+.dk-mark.off { color: rgba(232,236,242,.40); } .dk-mark.red { color: rgba(255,70,52,.85); } .dk-mark.red.off { color: rgba(255,70,52,.45); }
+.dk-mark.ink { color: #17181b; } .dk-mark.ink.off { color: rgba(23,24,27,.55); }
+.dk-mark.on { color: #ffc27a; text-shadow: 0 0 4px #ff8c1f, 0 0 9px #ff7a10, 0 0 16px #ff6a00; } .dk-mark.ink.on { color: #fff0d8; text-shadow: 0 0 2px #7a3000, 0 0 3px #7a3000, 0 0 8px #ff7a10, 0 0 14px #ff6a00; } .dk-mark.blue.on { color: #c4e4ff; text-shadow: 0 0 4px #4aa8ff, 0 0 9px #2f8cf0, 0 0 16px #1d7dff; } .dk-mark.ink.blue.on { color: #eaf5ff; text-shadow: 0 0 2px #06336e, 0 0 3px #06336e, 0 0 8px #2f8cf0, 0 0 14px #1d7dff; }
 .dk-own { border-radius: 7px; opacity: 0; }
 .dk-own.on { opacity: 1; box-shadow: 0 0 0 1px var(--pc), 0 0 9px -2px var(--pc); } .dk-own.orange { --pc: rgba(255,140,31,.62); } .dk-own.blue { --pc: rgba(74,168,255,.7); }
 .dk-hud { position: absolute; top: var(--sat); left: var(--sal); right: var(--sar); bottom: 0; pointer-events: none; overflow: hidden; }
