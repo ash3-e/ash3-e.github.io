@@ -491,11 +491,12 @@
     const face = (c, a, b, d, e, l) => { const B = P((a[2] + d[2]) / 2); B.color([l, l, l]); B.rect(U[c]); B.up = true; B.quad(a, b, d, e); B.up = false; B.uv = [0, 0, 1, 1]; };
     const leg = (x, z, y0, y1, c, w) => { const B = P(z), d = dim(x); w = w || .05; B.rect(U[c || 'steel']); B.color([d, d, d]); const o = [x, 0, z]; B.quad([x + w, y0, z - w], [x - w, y0, z - w], [x - w, y1, z - w], [x + w, y1, z - w], null, o); B.color([d * .8, d * .8, d * .8]); if (x > 0) B.quad([x - w, y0, z - w], [x - w, y0, z + w], [x - w, y1, z + w], [x - w, y1, z - w], null, o); else B.quad([x + w, y0, z + w], [x + w, y0, z - w], [x + w, y1, z - w], [x + w, y1, z + w], null, o); B.uv = [0, 0, 1, 1]; };
     /* A picture standing up: x, y, z = middle of its lower edge, turn = 0 faces the start, lean = tipped back (radians).
-       o: legs (0, 1, 2), edge (colour of the top edge), l (brightness), back */
+       o: legs (0, 1, 2), edge (colour of the top edge), l (brightness), back, cut = 1 when the picture has see-through corners */
     K.panel = (c, x, y, z, w, h, turn, lean, o) => {
       o = o || {}; const st = Math.sin(turn || 0), ct = Math.cos(turn || 0), sl = Math.sin(lean || 0), cl = Math.cos(lean || 0), D = .08, d = dim(x) * (o.l || 1);
       const at = (a, b, k) => [x - ct * a - st * sl * b - st * cl * k, y + cl * b - sl * k, z - st * a + ct * sl * b + ct * cl * k], m = w / 2, a = at(-m, 0, 0), b = at(m, 0, 0), e = at(m, h, 0), f = at(-m, h, 0), e2 = at(m, h, D), f2 = at(-m, h, D);
-      face(c, a, b, e, f, d); face(o.edge || 'white', f, e, e2, f2, d * .95); if (o.back !== 0) face('dgrey', at(m, 0, D), at(-m, 0, D), f2, e2, d * .8); face('dgrey', at(-m, 0, D), a, f, f2, d * .7); face('dgrey', b, at(m, 0, D), e2, e, d * .7);
+      face(c, a, b, e, f, d); if (o.cut) face(c, at(-m, 0, .03), at(m, 0, .03), at(m, h, .03), at(-m, h, .03), d * .28);      // arrows and diamonds: the back has the same outline
+      else { face(o.edge || 'white', f, e, e2, f2, d * .95); if (o.back !== 0) face('dgrey', at(m, 0, D), at(-m, 0, D), f2, e2, d * .8); face('dgrey', at(-m, 0, D), a, f, f2, d * .7); face('dgrey', b, at(m, 0, D), e2, e, d * .7); }
       const n = o.legs === undefined ? (w > 1.2 ? 2 : 1) : o.legs; for (let i = 0; i < n; i++) { const q = at(n === 1 ? 0 : (i ? 1 : -1) * w * .36, h * .1, D + .03); leg(q[0], q[2], 0, q[1], o.leg); if (h > 1.1) { const u = at(n === 1 ? 0 : (i ? 1 : -1) * w * .36, h * .8, D + .03), B = P(u[2]); B.color([d * .7, d * .7, d * .7]); B.rect(U[o.leg || 'steel']); B.quad([u[0] + .05, 0, u[2]], [u[0] - .05, 0, u[2]], [u[0] - .05, u[1], u[2]], [u[0] + .05, u[1], u[2]], null, [u[0], 0, u[2] + 1]); B.uv = [0, 0, 1, 1]; } }
       K.cast([a, b, e, f]); return { at };
     };
@@ -506,7 +507,7 @@
     };
     K.placard = (x, z, style, text, o) => {
       o = o || {}; style = PLATE[style] ? style : 'notice'; const key = 'sign:' + style + ':' + text, [w, h] = used[cell(key, () => plateArt(style, text))], s = (o.s || 1) / 16, side = x < 0 ? -1 : 1, W = w * s; x = side * Math.max(Math.abs(x), 7.32 + W / 2);
-      K.panel(key, x, o.y === undefined ? (h * s > 1.5 ? .5 : .8) : o.y, z, W, h * s, o.turn || 0, o.lean === undefined ? .55 : o.lean, { legs: o.posts, leg: style === 'wood' ? 'wood' : 'steel', edge: { warn: 'yellow', diamond: 'yellow', green: 'green', info: 'blue', left: 'blue', right: 'blue', up: 'blue', black: 'yellow', wood: 'brown', danger: 'red', red: 'red', orange: 'orange' }[style] || 'white' });
+      K.panel(key, x, o.y === undefined ? (h * s > 1.5 ? .5 : .8) : o.y, z, W, h * s, o.turn || 0, o.lean === undefined ? .55 : o.lean, { cut: /diamond|left|right|up/.test(style), legs: o.posts, leg: style === 'wood' ? 'wood' : 'steel', edge: { warn: 'yellow', diamond: 'yellow', green: 'green', info: 'blue', left: 'blue', right: 'blue', up: 'blue', black: 'yellow', wood: 'brown', danger: 'red', red: 'red', orange: 'orange' }[style] || 'white' });
     };
     K.board = (z0, side, w, h, name, style, o) => {
       o = o || {}; style = style || 'wall'; const lit = t.night && (o.lit || name === 'BADBUICK') ? 1.35 : 1, edge = name === 'BADBUICK' ? 'white' : o.edge || 'white';
@@ -588,7 +589,7 @@
       // a flat picture on the ground
       decal(cell, x0, z0, x1, z1, y, tint, turn) { const B = S.on('decals', (z0 + z1) / 2); B.color(tint || [1, 1, 1]); B.rect(U[cell] || cell); B.flat(x0, z0, x1, z1, y || .022, turn ? [[0, 0], [0, 1], [1, 1], [1, 0]] : null); B.uv = [0, 0, 1, 1]; },
       box(cell, x0, y0, z0, x1, y1, z1, o) {
-        o = o || {}; const B = P((z0 + z1) / 2), d = dim((x0 + x1) / 2) * (o.l || 1); B.color(o.tint ? o.tint.map(v => v * d) : [d, d, d]); const q = {}; q.all = U[cell]; for (const f of 'fblrt') if (o[f]) q[f] = U[o[f]]; q.skip = o.skip; if (o.u) q.u = U[cell];
+        o = o || {}; const B = P((z0 + z1) / 2), d = dim((x0 + x1) / 2) * (typeof o.l === 'number' ? o.l : 1); B.color(o.tint ? o.tint.map(v => v * d) : [d, d, d]); const q = {}; q.all = U[cell]; for (const f of 'fblrt') if (o[f]) q[f] = U[o[f]]; q.skip = o.skip; if (o.u) q.u = U[cell];
         B.box(Math.min(x0, x1), y0, z0, Math.max(x0, x1), y1, z1, q); if (o.sh !== 0) K.shade(x0, z0, x1, z1, y1, y0);
       },
       // long boxes get their picture repeated
