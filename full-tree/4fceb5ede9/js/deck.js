@@ -1,9 +1,14 @@
 /* Everything the player touches during a race, and the pixel gauges over the picture.
-     FT.deck.mount(rootEl, { players: 1 | 2, lefty, guide, buzz, keys, autostage, autoshift, lanes, hud, on: { gas, shift, quit, recenter } });
+     FT.deck.mount(rootEl, { players: 1 | 2, lefty, guide, buzz, keys, autostage, autoshift, lanes, hud, on: { gas, shift, button, quit, recenter } });
      FT.deck.update(race, dt);     every frame; also moves the shifter and the pedal
      FT.deck.set({ guide: false }) changes options while mounted;  FT.deck.lift() lets go of everything;  FT.deck.away(true) shows "back to car"
-     FT.deck.warm(players, width, ['gn', 'ram'])  paints the parts ahead of time, while a menu is up;  FT.deck.unmount()
-     FT.deck.shifter(el, 'gn', { size, gear, lit })  one shifter to look at, anywhere
+     FT.deck.warm(players, width, ['gn', 'ram'])  paints the parts ahead of time, while a menu is up, and returns a promise for when they are done;  FT.deck.unmount()
+     FT.deck.shifter(el, 'gn', { size, gear, lit })  one shifter to look at, anywhere; the result has go(gear), nudge('top') and step(dt) to move it
+     FT.deck.kind('gn')            how it shifts, for the sound: 'ratchet', 'column', 'console' or 'stick'
+     FT.deck.gauge(0)              the rev counter over the car of player 1 as it is right now: { box: [x, y, w, h] in the picture, on, word }, null while there is none
+   One touch on the shifter is one gear, at the moment of the touch: on.shift is called right there, and the lever sets off in the same frame. The rest of the way it finds by itself
+   (steer() lays out the way through the gate, glide() is the spring that takes it along). Nothing waits for the finger to go up again, and no finger blocks another one.
+   A finger on the shifter is told as well for as long as it stays: on.button(lane, true or false, time). On the line that is the brake, everywhere else it means nothing.
    The solid parts (shifters, pedal, lamps) are painted once, point by point, as if one wide lamp hung overhead. After that they only move. */
 (function (g) {
   const FT = g.FT = g.FT || {};
@@ -112,12 +117,14 @@
     if (!on) return relief(W, H, k, (x, y) => -1.1 * sm(.9, -.6, dist(x, y)), (x, y) => { const d = dist(x, y); M.a = sm(1.6, .4, d); if (!M.a) return; set(PANEL, .5, .06); const a = sm(.7, -.4, d); blend(PIT, a); glow(C[0], a * .17); }, { r: 2, dark: .2 });
     return paint(W, H, k, (x, y) => { const d = dist(x, y), core = sm(.7, -.5, d), w2 = sm(0, -1.8, d); for (let i = 0; i < 3; i++) out[i] = mix(C[0][i], C[2][i], w2 * .7) * mix(1, 1.8, core); M.a = clamp(core + Math.exp(-Math.max(0, d) / 3.6) * .6 * sm(10, 5, d), 0, 1); });
   };
-  // two player rev bar: a strip of n little lamps behind dark glass, red ones at the end. green = all of them green, for cutting the launch zone out of
-  PART.bar = (w, h, k, n, on, green, red, hue) => {
+  // the little light that runs along the shift pattern together with the lever, w x h with 8 px around it for the glow: a dot, or a frame that goes from letter to letter
+  PART.bead = (w, h, k, hue, frame) => { const C = HUE[hue], W = w + 16, H = h + 16, r = frame ? 3.6 : Math.min(w, h) / 2; return paint(W, H, k, (x, y) => { const d = rbox(x - W / 2, y - H / 2, w / 2, h / 2, r), core = frame ? sm(.75, .1, Math.abs(d + .6)) : sm(.6, -.5, d), hz = Math.exp(-Math.abs(frame ? d + .6 : Math.max(0, d)) / (frame ? 1.9 : 2.2)) * (frame ? .42 : .62) * sm(8, 4, d); for (let i = 0; i < 3; i++) out[i] = mix(C[0][i], C[2][i], core * (frame ? .45 : .75)) * mix(1, frame ? 1.4 : 1.8, core); M.a = clamp(core * (frame ? .85 : 1) + hz + (frame && d < 0 ? .10 : 0), 0, 1); }); };
+  // two player rev bar: a strip of n little lamps behind dark glass, red ones at the end
+  PART.bar = (w, h, k, n, on, red, hue) => {
     const pitch = (h - 7) / n; return paint(w, h, k, (x, y) => {
       const d = -rbox(x - w / 2, y - h / 2, w / 2, h / 2, 5); M.a = clamp(d * k + .5, 0, 1); if (!M.a) return; if (d < 1.4) { set(PANEL, .4, .07); shade(0, y < h / 2 ? .4 : -.4, .9); return; }
-      const j = clamp(Math.floor((h - 3.5 - y) / pitch), 0, n - 1), C = HUE[green ? 'green' : j >= red ? 'red' : hue], e = rbox(x - w / 2, y - (h - 3.5 - (j + .5) * pitch), w / 2 - 3.4, pitch / 2 - .9, 1.3), a = sm(.5, -.4, e);
-      set(PIT, .1, .04); shade(0, -.1, 1); for (let i = 0; i < 3; i++) out[i] = on ? mix(out[i] + C[1][i] * .5 * Math.exp(-Math.max(0, e) / 1.6), mix(C[0][i], C[2][i], .28) * 1.35, a) : mix(out[i], C[1][i] * (green ? .32 : .10) + .004, a);
+      const j = clamp(Math.floor((h - 3.5 - y) / pitch), 0, n - 1), C = HUE[j >= red ? 'red' : hue], e = rbox(x - w / 2, y - (h - 3.5 - (j + .5) * pitch), w / 2 - 3.4, pitch / 2 - .9, 1.3), a = sm(.5, -.4, e);
+      set(PIT, .1, .04); shade(0, -.1, 1); for (let i = 0; i < 3; i++) out[i] = on ? mix(out[i] + C[1][i] * .5 * Math.exp(-Math.max(0, e) / 1.6), mix(C[0][i], C[2][i], .28) * 1.35, a) : mix(out[i], C[1][i] * .10 + .004, a);
     });
   };
 
@@ -135,6 +142,8 @@
     dragpak: { head: 'ball', bare: 1, plate: 'race' }, ram: { head: 'column', plate: 'dash' }
   };
   const leverOf = id => LEVERS[id] || LEVERS.gn;
+  // what sort of shifter it is, for the sound: a gated stick, a lever on the steering column, a ratchet (horseshoe or race lever), or a console automatic
+  const kindOf = o => o.gates ? 'stick' : o.head === 'column' ? 'column' : o.head === 'staple' || o.bare ? 'ratchet' : 'console';
   const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
   // a turned piece from a to b with radius R and edges rounded by e; and a pear: a ball of radius a that grows into one of radius b
   const rod = (r, z, a, b, R, e) => { const u = r - R + e, v = Math.abs(z - (a + b) / 2) - (b - a) / 2 + e; return Math.min(Math.max(u, v), 0) + hyp(u > 0 ? u : 0, v > 0 ? v : 0) - e; };
@@ -198,29 +207,34 @@
       let sh = 1; for (const t of [4, 10, 20]) sh = Math.min(sh, map(px - .1 * t, py + .06 * t, pz + .99 * t) / t * 2.2 + .25); const ao = clamp(1 - (3 - map(px + nx * 3, py + ny * 3, pz + nz * 3)) * .16 - (8 - map(px + nx * 8, py + ny * 8, pz + nz * 8)) * .035, .15, 1);
       mat = kind; nor[0] = nx; nor[1] = ny; nor[2] = nz; M.er = M.eg = M.eb = 0; M.ao = ao * mix(.42, 1, clamp(sh, 0, 1)); skin(o, part, px, py, pz); nx = nor[0]; ny = nor[1]; nz = nor[2]; l = 1 / Math.sqrt(nx * nx + ny * ny + nz * nz); nx *= l; const vy = -(ny * VC + nz * VS) * l, vz = Math.max(.02, (nz * VC - ny * VS) * l); shade(nx, vy, vz);
       let shine = 0; if (kind === CHROME) { const rx = 2 * vz * nx, ry = 2 * vz * vy, f = sm(-.1, .35, ry) * (1.5 * Math.exp(-Math.pow((rx + .44) / .17, 2)) + .8 * Math.exp(-Math.pow((rx - .5) / .09, 2)) + .07) * M.ao; out[0] += M.r * f; out[1] += M.g * f; out[2] += M.b * f; shine = clamp(f * 1.1, 0, 1); }
+      if (o.cut) { M.a = a * (1 - sm(o.cut, o.cut * 1.4, pz)); put(B.data, i, x, y); M.a = a * sm(o.cut * .35, o.cut, pz); put(A.data, i, x, y); continue; }      // a boot: the skirt stays in its frame, only the rest goes with the lever
       M.a = a; put(A.data, i, x, y); const g = clamp(sm(.05, .85, vy) * (kind === CHROME ? .85 * (1 - shine * .85) : kind === SATIN ? .34 : .5) * sm(66, 16, pz) * a, 0, 1); B.data[i] = B.data[i + 1] = B.data[i + 2] = 255; B.data[i + 3] = g * 255;
     }
     c.putImageData(A, 0, 0); c2.putImageData(B, 0, 0); cv.lit = lit; cv.fx = box[0] * S; cv.fy = box[2] * S; return cv;
   }
   const paints = o => { if (o.skin && !o.skin3) o.skin3 = lin(o.skin); if (o.satin && !o.satin3) o.satin3 = lin(o.satin); return o; };
   PART.head = (id, S, k) => { const o = paints(leverOf(id)); return solid(BOX[o.head], S, k, o, o.head, HEADS[o.head](o)); };
-  PART.boot = (kind, S, k) => solid(BOX.boot, S, k, {}, 'boot', BOOTS[kind]);
+  PART.boot = (kind, S, k) => solid(BOX.boot, S, k, { cut: kind === 'rubber' ? 6 : 9 }, 'boot', BOOTS[kind]);
   PART.catch = (id, S, k, hue) => { const m = art('head', id, S, k).lit, c = sheet(m.w, m.h, k), x = c.getContext('2d'); x.drawImage(m, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = { orange: '#ff8a24', blue: '#4aa8ff' }[hue]; x.fillRect(0, 0, c.width, c.height); return c; };
 
-  /* where things sit on a plate of D x D: the foot of the lever in every gear, the marks, the openings */
+  /* where things sit on a plate of D x D: the marks, the openings, and the way the lever goes: its foot in every gear (as on a plate of FULL px; degrees for the lever on the column) */
+  const SIDE = 11, THROW = 10.5;                                         // a stick: from slot to slot, and from the middle into gear
   function plan(id, D, n) {
     const o = leverOf(id), S = D / FULL, m = [], g = { o, S, D, m, cuts: [], win: null, foot: [], x: .565 * D, y: D / 2 }, put = (s, x, y, gear) => m.push({ s, x, y, gear }), box = (x, y, w, h, r) => ({ x, y, w, h, r }), letters = min => { const L = []; for (let i = 0; i < n; i++) L.unshift(i === n - 1 ? 'D' : String(i + 1)); return ((D - 20 * S) / (n + 3) >= min ? ['P', 'R', 'N'] : ['N']).concat(L); };
     if (o.gates) {
-      const N = o.gates.length, p = 9.8 * S + .3, X = i => .168 * D + (i - (N - 1) / 2) * p, mid = o.gates.findIndex(q => q[0] === '3') - (N === 3 && o.gates[0][0] === 'R' ? .5 : 0); g.y = .645 * D; g.x = .61 * D; g.gate = { X: o.gates.map((q, i) => X(i)), y: .60 * D, r: 5.5 * S };
-      o.gates.forEach((q, i) => q.forEach((s, j) => { if (!s) return; const gear = +s - 1; put(s, X(i), .60 * D + (j ? 13 : -13) * S - (j ? 0 : 1), gear >= 0 ? gear : undefined); if (gear >= 0) g.foot[gear] = [(i - mid) * 6.6 * S, (j ? 6.5 : -7) * S]; }));
+      const N = o.gates.length, p = 9.8 * S + .3, X = i => .168 * D + (i - (N - 1) / 2) * p, mid = o.gates.findIndex(q => q[0] === '3') - (N === 3 && o.gates[0][0] === 'R' ? .5 : 0); g.y = .645 * D; g.x = .61 * D; g.gate = { X: o.gates.map((q, i) => X(i)), y: .60 * D, r: 5.5 * S, mid, p }; g.slots = o.gates.map((q, i) => (i - mid) * SIDE);
+      o.gates.forEach((q, i) => q.forEach((s, j) => { if (!s) return; const gear = +s - 1; put(s, X(i), .60 * D + (j ? 13 : -13) * S - (j ? 0 : 1), gear >= 0 ? gear : undefined); if (gear >= 0) g.foot[gear] = [(i - mid) * SIDE, j ? THROW : -THROW]; }));
     } else if (o.head === 'column') {
-      const L = letters(9.6), p = (D - 16 * S) / L.length; L.forEach((s, i) => put(s, 8 * S + p * (i + .5), 17 * S, n - 1 - (i - (L.length - n)))); g.win = box(D / 2, 17 * S, D / 2 - 8 * S, 9 * S, 3); g.x = .285 * D; g.y = .665 * D; for (let i = 0; i < n; i++) g.foot[i] = [0, mix(15, -21, n > 1 ? i / (n - 1) : 0)];
+      const L = letters(9.6), p = (D - 16 * S) / L.length; L.forEach((s, i) => put(s, 8 * S + p * (i + .5), 17 * S, n - 1 - (i - (L.length - n)))); g.win = box(D / 2, 17 * S, D / 2 - 8 * S, 9 * S, 3); g.x = .285 * D; g.y = .665 * D; for (let i = 0; i < n; i++) g.foot[i] = [0, mix(16, -23, n > 1 ? i / (n - 1) : 0)];
     } else {
       const L = letters(11), p = (D - 20 * S) / L.length, x = o.boot ? .15 * D : o.plate === 'twin' ? D / 2 : o.plate === 'gate' ? .30 * D : .335 * D, first = L.length - n; L.forEach((s, i) => put(s, x, 10 * S + p * (i + .5), i >= first ? n - 1 - (i - first) : undefined));
-      if (o.boot) { g.x = .585 * D; g.y = .645 * D; for (let i = 0; i < n; i++) g.foot[i] = [0, mix(8, -9, n > 1 ? i / (n - 1) : 0) * S]; } else { if (o.plate === 'twin') g.x = D / 2; g.y = m[m.length - 1].y; for (let i = 0; i < n; i++) g.foot[i] = [0, -p * i]; }
+      if (o.boot) { g.x = .585 * D; g.y = .645 * D; for (let i = 0; i < n; i++) g.foot[i] = [0, mix(10, -11, n > 1 ? i / (n - 1) : 0)]; } else { if (o.plate === 'twin') g.x = D / 2; g.y = m[m.length - 1].y; for (let i = 0; i < n; i++) g.foot[i] = [0, -p / S * i]; }
     }
     const tall = D / 2 - 8 * S; if (o.boot) g.cuts.push(o.plate === 'floor' ? box(g.x, g.y, 25 * S, 20 * S, 20 * S) : box(g.x, g.y, 29.5 * S, 21.5 * S, 9 * S)); else if (o.plate === 'twin') g.cuts.push(box(D / 2 - 22.5 * S, D / 2, 5 * S, tall - 4 * S, 4 * S), box(D / 2 + 22.5 * S, D / 2, 5 * S, tall - 4 * S, 4 * S));
     else if (o.plate === 'gate') { g.x = .60 * D; g.cuts.push(box(g.x - 7 * S, .235 * D, 5.6 * S, .15 * D, 2.5 * S), box(g.x - 2.5 * S, .40 * D, 5.6 * S, .085 * D, 2.5 * S), box(g.x, .70 * D, 6 * S, .225 * D, 3 * S)); } else if (o.head !== 'column') { g.cuts.push(box(g.x, D / 2, (o.bare ? 9.5 : 8.5) * S, tall, 3 * S)); g.win = box(m[0].x, D / 2, 9 * S, tall, 3 * S); }
+    // the light on the pattern: its size, and its place = [x0 + xx * lever x + xy * lever y, y0 + yy * lever y]
+    if (g.gate) g.run = [4.6 * S, 4.6 * S, g.gate.X[0] + g.gate.mid * g.gate.p, g.gate.p / SIDE, 0, g.gate.y, g.gate.r / THROW];
+    else { const a = m.find(q => q.gear === 0), b = m.find(q => q.gear === (n > 1 ? 1 : 0)), t = n > 1 ? 1 / (g.foot[1][1] - g.foot[0][1]) : 0, f0 = g.foot[0][1], col = o.head === 'column', xy = col ? (b.x - a.x) * t : 0, yy = col ? 0 : (b.y - a.y) * t; g.run = [col ? 12.5 * S : 14.5 * S, col ? 14 * S : Math.min(14 * S, Math.abs(b.y - a.y) || 99), a.x - f0 * xy, 0, xy, a.y - f0 * yy, yy, 1]; }
     return g;
   }
   const into = (L, x, y) => { let e = -99; for (const b of L) e = Math.max(e, -rbox(x - b.x, y - b.y, b.w, b.h, b.r)); return e; };
@@ -245,12 +259,75 @@
 
   function lever(p, id, n, q) {                                           // puts the shifter of this car on its place in the panel
     const k = p.knob, u = p.ui, to = u.seat; if (!to) return; const key = id + n + k.D; if (u.leverKey === key) return; u.leverKey = key; to.textContent = ''; const D = k.D, G = plan(id, D, n), S = G.S;
-    place(art('blob', D + 26, D + 26, .5), '', to, -13, -8); place(art('plate', D, q, id, n), '', to, 0, 0); u.ring = place(art('edge', D, q, id, n, p.hue), 'dk-lit', to, -26, -26);
-    const h = art('head', id, S, q), column = G.o.head === 'column'; u.shadow = place(art('blob', (column ? 70 : 66) * S, 30 * S, .8), 'dk-move', to, G.x - (column ? 0 : 33 * S), G.y - 9 * S);
-    const f = Math.max(11, Math.round(Math.min(13, G.o.gates ? 11.2 : 12.5) * S)); u.marks = []; for (const m of G.m) { const e = el('dk-mark ' + p.hue + (G.o.red ? ' red' : G.o.base ? ' ink' : '') + (m.gear === undefined ? ' off' : ''), to, 'span'); e.textContent = m.s; e.style.fontSize = f + 'px'; at(e, m.x - 10, m.y - 8, 20, 16); if (m.gear !== undefined) u.marks[m.gear] = e; }
-    u.boot = null; if (G.o.boot) { const b = art('boot', G.o.boot, S, q); u.boot = place(b, 'dk-move', to, G.x - b.fx, G.y - b.fy); u.boot.style.transformOrigin = b.fx + 'px ' + (b.fy + 17 * S) + 'px'; }
-    u.head = place(h, 'dk-move', to, G.x - h.fx, G.y - h.fy); u.ballLit = place(art('catch', id, S, q, p.hue), 'dk-lit dk-move', to, G.x - h.fx, G.y - h.fy); u.head.style.transformOrigin = u.ballLit.style.transformOrigin = u.shadow.style.transformOrigin = column ? h.fx + 'px ' + h.fy + 'px' : ''; if (column) u.shadow.style.transformOrigin = '0 50%';
-    Object.assign(k, { G, S, boot: G.o.boot ? (G.o.boot === 'rubber' ? 21 : 34) * VS * S + 17 * S : 0, column, gear: -1, x: G.foot[0][0], y: G.foot[0][1], vx: 0, vy: 0, still: false }); for (const e of [u.ring, u.ballLit]) e.shown = undefined;
+    place(art('blob', D + 26, D + 26, .5), '', to, -13, -8); const box = u.box = at(el('dk-box dk-move', to), 0, 0, D, D); place(art('plate', D, q, id, n), '', box, 0, 0); if (G.o.boot) { const b = art('boot', G.o.boot, S, q); place(b.lit, '', box, G.x - b.fx, G.y - b.fy); } u.ring = place(art('edge', D, q, id, n, p.hue), 'dk-lit', box, -26, -26);
+    const h = art('head', id, S, q), column = G.o.head === 'column'; u.shadow = place(art('blob', (column ? 70 : 66) * S, 30 * S, .8), 'dk-move', box, G.x - (column ? 0 : 33 * S), G.y - 9 * S);
+    u.bead = place(art('bead', G.run[0], G.run[1], q, p.hue, G.run[7] || 0), 'dk-move', box, -8 - G.run[0] / 2, -8 - G.run[1] / 2);
+    const f = Math.max(11, Math.round(Math.min(13, G.o.gates ? 11.2 : 12.5) * S)); u.marks = []; for (const m of G.m) { const e = el('dk-mark ' + p.hue + (G.o.red ? ' red' : G.o.base ? ' ink' : '') + (m.gear === undefined ? ' off' : ''), box, 'span'); e.textContent = m.s; e.style.fontSize = f + 'px'; at(e, m.x - 10, m.y - 8, 20, 16); if (m.gear !== undefined) { el('', e, 'i').textContent = m.s; u.marks[m.gear] = e; } }
+    const foot = G.o.boot === 'rubber' ? 21 * VS * S : G.o.boot ? 34 * VS * S : 0; u.boot = null; if (G.o.boot) { const b = art('boot', G.o.boot, S, q); u.boot = place(b, 'dk-move', box, G.x - b.fx, G.y - b.fy); u.boot.style.transformOrigin = b.fx + 'px ' + (b.fy + 17 * S) + 'px'; }
+    // a lever in a slot turns around its foot, one in a boot around its collar, the one on the column around the column
+    u.head = place(h, 'dk-move', box, G.x - h.fx, G.y - h.fy); u.ballLit = place(art('catch', id, S, q, p.hue), 'dk-lit dk-move', box, G.x - h.fx, G.y - h.fy); u.head.style.transformOrigin = u.ballLit.style.transformOrigin = h.fx + 'px ' + (h.fy - foot) + 'px'; u.shadow.style.transformOrigin = column ? '0 50%' : '';
+    Object.assign(k, { G, S, way: calm() ? WAYS.calm : WAYS[wayOf(G.o)], boot: foot ? foot + 17 * S : 0, column, tall: 39 * S, gear: -1, near: -1, n: 0, i: 0, wait: 0, still: false, lx: [0, 0, 0, 0], ly: [0, 0, 0, 0], up: [1, 1, 1, 1], dir: [1, 1, 1, 1], rest: [0, 0, 0, 0] }); for (const e of [u.ring, u.ballLit]) e.shown = undefined;
+  }
+
+  /* ---- how the levers move ----
+     A touch gives the lever a push, and that is all the finger does. It runs by itself from there: out of its notch, along the grooves of its own gate, a little past the next notch and back into it.
+     Another touch sends it on from wherever it is, as fast as it is. All on a plate of FULL px.
+     w: how quick its spring is, z: how soon it calms down, kick: the push, reach: how far it is thrown past the notch before it drops in, lean: how far the handle runs ahead of its foot, lift: how it hops */
+  const WAYS = {
+    tee: { w: 12.5, z: .55, kick: 95, reach: 0, lean: .024, lift: 80 },                 // soft console, glides and hangs a moment
+    staple: { w: 13, z: .50, kick: 100, reach: 2, lean: .028, lift: 90 },               // the horseshoe rocks, and clacks off its stop
+    race: { w: 18, z: .46, kick: 125, reach: 2.5, lean: .016, lift: 0 },                // bare lever: short, hard, rings a little
+    gate: { w: 13.5, z: .55, kick: 95, reach: 0, lean: .026, lift: 60 },
+    grip: { w: 14, z: .54, kick: 95, reach: 2.5, lean: .022, lift: 40 },
+    wing: { w: 15.5, z: .52, kick: 115, reach: 4.5, lean: .020, lift: 40 },             // a switch, really: tapped forward, comes back by itself
+    stick: { w: 13, z: .55, kick: 150, reach: 0, lean: .016, lift: 0 },                 // long throws through the H, corners and all
+    column: { w: 12, z: .56, kick: 85, reach: 0, lean: .014, lift: 130 },               // pulled toward you, swept up, dropped in
+    calm: { w: 42, z: 1, kick: 0, reach: 0, lean: 0, lift: 0 }
+  };
+  const wayOf = o => o.gates ? 'stick' : o.bare ? 'race' : o.plate === 'gate' ? 'gate' : o.head, calm = () => !!(g.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const leg = (k, x, y, up) => { k.lx[k.n] = x; k.ly[k.n] = y; k.up[k.n++] = up; };
+  const shownY = k => { const e = (k.y - k.G.foot[k.gear][1]) * k.into; return e > 1 ? k.y - (e - 1) * .8 * k.into : k.y; };      // for the light on the pattern: it does not run ahead of the gear when the lever is thrown past it
+  function steer(k, gear, push) {                                      // lays out the way from where the lever is now into a gear. push: somebody shifts; without it the lever wanders back slowly
+    const to = k.G.foot[gear], W = k.way; k.gear = gear; k.n = k.i = 0; k.still = k.home = false; k.into = to[1] < k.y ? -1 : 1;
+    if (k.G.slots && Math.abs(k.x - to[0]) > 2.5) { let s = k.x; for (const q of k.G.slots) if (Math.abs(k.x - q) < 2.5) s = q; if (Math.abs(k.y) > 2) leg(k, s, 0, 1); leg(k, to[0], 0, 0); }      // another slot: back to the middle and across
+    else if (push && W.reach) leg(k, to[0], to[1] + Math.sign(to[1] - k.y) * W.reach, 1);
+    leg(k, to[0], to[1], 1); let x = k.x, y = k.y, r = 0;
+    for (let i = 0; i < k.n; i++) { const d = k.up[i] ? k.ly[i] - y : k.lx[i] - x; k.dir[i] = d < 0 ? -1 : 1; k.rest[i] = Math.abs(d); x = k.lx[i]; y = k.ly[i]; }
+    for (let i = k.n - 1; i >= 0; i--) { const l = k.rest[i]; k.rest[i] = r; r += l; }
+    k.w = W.w * (push ? k.n > 2 ? .92 : 1 : .5); if (!push) return;
+    const d = k.dir[0], v = (k.up[0] ? k.vy : k.vx) * d, to2 = d * Math.max(v + W.kick * .5, W.kick); if (k.up[0]) k.vy = to2; else k.vx = to2; k.vh += W.lift;
+  }
+  function nudge(k, why) {                                             // no gear to go to: it gives a little and comes back
+    const f = k.G.foot, g = k.gear, top = why === 'top' || g > f.length - 2; k.still = false; if (!k.way.kick) return;
+    const d = top ? k.G.slots || !g ? Math.sign(f[g][1]) || -1 : Math.sign(f[g][1] - f[g - 1][1]) : k.G.slots ? -Math.sign(f[g][1]) : Math.sign(f[g + 1][1] - f[g][1]); if (k.home) k.w = 21; k.vy += d * (top ? 90 : why === 'burn' ? 130 : 85); if (top) k.ux += 150;
+  }
+  function glide(k, h) {
+    const W = k.way; let i = k.i, end = i === k.n - 1, up = k.up[i], d = k.dir[i], v = up ? k.vy : k.vx, left = (up ? k.ly[i] - k.y : k.lx[i] - k.x) * d;
+    if (!end && left < (k.up[i + 1] === up ? .6 : 3)) {                // round a corner with most of its speed, or off the stop and back
+      const back = k.up[i + 1] === up, s = Math.abs(v) * (back ? .25 : .7); i = ++k.i; end = i === k.n - 1; up = k.up[i]; d = k.dir[i]; if (back) { if (up) k.vy = d * s; else k.vx = d * s; } else if (up) k.vy += d * s; else k.vx += d * s; v = up ? k.vy : k.vx; left = (up ? k.ly[i] - k.y : k.lx[i] - k.x) * d;
+    }
+    if (end && !k.home && left <= 0) { k.home = true; k.vb += v * W.lean * 14; }      // there: the plate feels it
+    const a = (k.w * k.w * (left + k.rest[i]) * d - 2 * W.z * k.w * v) * h; if (up) { k.vy += a; k.vx += ((k.lx[i] - k.x) * 1600 - 72 * k.vx) * h; } else { k.vx += a; k.vy += ((k.ly[i] - k.y) * 1600 - 72 * k.vy) * h; } k.x += k.vx * h; k.y += k.vy * h;
+    k.ux += ((W.lean * k.vx - k.qx) * 900 - 25 * k.ux) * h; k.uy += ((W.lean * k.vy - k.qy) * 900 - 25 * k.uy) * h; k.qx += k.ux * h; k.qy += k.uy * h;      // the handle is a little loose on its lever
+    k.vh += (-225 * k.h - 15 * k.vh) * h; k.h += k.vh * h; k.vb += (-1200 * k.b - 34 * k.vb) * h; k.b += k.vb * h;
+  }
+  const inGear = (k, y) => { const f = k.G.foot; let n = -1, d = 99; for (let i = 0; i < f.length; i++) { const e = Math.abs(f[i][0] - k.x) + Math.abs(f[i][1] - y); if (e < d) { d = e; n = i; } } return k.G.slots && d > THROW * .6 ? -1 : n; };
+  function pose(k, u) {
+    const S = k.S, x = k.x * S, y = k.y * S, qx = k.qx * S, qy = k.qy * S, h = Math.max(-1, k.h) * S, R = k.G.run, ly = shownY(k), n = inGear(k, ly); let t; if (n !== k.near) { if (k.near >= 0) flag(u.marks[k.near], 'on', 0); if (n >= 0) flag(u.marks[n], 'on', 1); k.near = n; }
+    u.bead.style.transform = 'translate(' + N3(R[2] + R[3] * k.x + R[4] * ly) + 'px,' + N3(R[5] + R[6] * ly) + 'px)'; u.box.style.transform = 'translateY(' + N3(k.column ? 0 : k.b * S) + 'px)';
+    if (k.column) { t = 'rotate(' + N3(k.y + k.qy) + 'deg) scale(' + N3(1 + k.h * .012) + ')'; u.shadow.style.transform = 'translateY(' + N3(h * 2) + 'px) rotate(' + N3(k.y) + 'deg)'; }
+    else if (u.boot) { const X = x + qx, Y = y + qy - h; t = 'translate(' + N3(X) + 'px,' + N3(Y) + 'px) rotate(' + N3(k.x * .55 + k.qx * 1.6) + 'deg) scale(1,' + N3(1 - (k.y + k.qy * 2) * .005) + ')'; u.boot.style.transform = 'matrix(1,0,' + N3(-X / k.boot) + ',' + N3(1 - Y / k.boot) + ',0,0)'; u.shadow.style.transform = 'translate(' + N3(X * .8) + 'px,' + N3(y * .5) + 'px)'; }
+    else { t = 'matrix(1,0,' + N3(-qx / k.tall) + ',' + N3(1 - (qy + y * .2) / k.tall) + ',' + N3(x) + ',' + N3(y - h) + ')'; u.shadow.style.transform = 'translate(' + N3(x + qx * .5 + h) + 'px,' + N3(y + h * 1.6) + 'px)'; }
+    u.head.style.transform = u.ballLit.style.transform = t;
+  }
+  // dt later. gear is what the race says; k.gear may be ahead of it for a moment, because the lever starts with the touch
+  function moveLever(p, dt, gear, back) {
+    const k = p.knob, u = p.ui; if (!u.head) return; gear = clamp(gear, 0, k.G.foot.length - 1);
+    if (k.gear < 0) { steer(k, gear); k.x = k.G.foot[gear][0]; k.y = k.G.foot[gear][1]; k.vx = k.vy = k.qx = k.qy = k.ux = k.uy = k.h = k.vh = k.b = k.vb = 0; k.i = k.n - 1; k.home = true; }
+    if (gear === k.gear) k.wait = 0; else if (gear > k.gear || (k.wait -= dt) <= 0) steer(k, gear, !back && gear > k.gear); if (k.still) return;
+    for (let n = Math.max(1, Math.ceil(dt / .004)), h = dt / n; n > 0; n--) glide(k, h); const f = k.G.foot[k.gear];
+    if (k.i === k.n - 1 && Math.abs(k.x - f[0]) + Math.abs(k.y - f[1]) + Math.abs(k.qx) + Math.abs(k.qy) + Math.abs(k.h) + Math.abs(k.b) < .06 && Math.abs(k.vx) + Math.abs(k.vy) + Math.abs(k.ux) + Math.abs(k.uy) + Math.abs(k.vh) + Math.abs(k.vb) < 3) { k.x = f[0]; k.y = f[1]; k.vx = k.vy = k.qx = k.qy = k.ux = k.uy = k.h = k.vh = k.b = k.vb = 0; k.still = true; }
+    pose(k, u);
   }
 
   /* ---- the tree ---- black housings on a painted post */
@@ -293,18 +370,25 @@
   const place = (src, cls, to, x, y) => { const c = sheet(src.w, src.h, 1); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); c.className = 'dk-a ' + cls; to.append(c); return at(c, x, y); };
   const say = (e, s) => { if (e.said !== s) { e.said = s; e.textContent = s; } };
   const flag = (e, cls, on) => { on = !!on; if (e['f_' + cls] !== on) { e['f_' + cls] = on; e.classList.toggle(cls, on); } };
+  const N3 = v => Math.round(v * 1000) / 1000;
   const show = (e, v) => { if (e && e.shown !== v) { e.shown = v; e.style.opacity = v; } };
   let grainUrl = ''; const grain = () => { if (!grainUrl) { const c = sheet(96, 96, 1), x = c.getContext('2d'), im = x.createImageData(96, 96); for (let i = 0; i < 9216; i++) { const v = NOISE[(i * 7 + (i / 96 | 0) * 31) & 4095]; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v > 0 ? 255 : 0; im.data[i * 4 + 3] = Math.abs(v) * 15; } x.putImageData(im, 0, 0); grainUrl = 'url(' + c.toDataURL() + ')'; } return grainUrl; };
 
-  function shifter(p, to, cx, cy, D) { p.ui.seat = at(el('dk-seat', to), Math.round(cx - D / 2), Math.round(cy - D / 2), D, D); p.knob.D = D; }     // the seat; lever() fills it once the car is known
+  function shifter(p, to, cx, cy, D) {                                    // the seat; lever() fills it once the car is known
+    p.ui.seat = at(el('dk-seat', to), Math.round(cx - D / 2), Math.round(cy - D / 2), D, D); Object.assign(p.knob, { D, cx, cy });
+    if (st.n > 1) { const b = p.ui.brake = at(el('dk-brake ' + p.hue, to), Math.round(cx) - 28, Math.round(cy - D / 2) - 6, 56, 17); b.textContent = 'BRAKE'; }      // one player has the word on the key above it
+  }
   function gas(p, to, x, y, w, h, k) {
     const u = p.ui, e = 5; place(art('well', w, h, k, 21), '', to, x, y); u.glow = place(art('wellLit', w, h, k, 21, p.hue), 'dk-lit', to, x, y);
     u.plate = at(el('dk-plate dk-move', to), x + e, y + e, w - e * 2, h - e * 2); place(art('pedal', w - e * 2, h - e * 2, k, 'GAS'), '', u.plate, 0, 0); u.shade = el('dk-shade', u.plate); Object.assign(p.pedal, { h, still: false });
   }
   function light(p, to, x, y, w, h, k, small) {
     const u = p.ui, L = small ? 26 : 34; place(art('lens', w, h, k, p.hue, 0), '', to, x, y); u.flare = place(art('flare', w, h, L, p.hue, .75), 'dk-lit', to, x - L, y - L); u.lit = place(art('lens', w, h, k, p.hue, 1), 'dk-lit', to, x, y);
-    u.legend = at(el('dk-legend' + (small ? ' small' : ''), to), x, y, w, h); if (!small) { u.word = el('dk-word', u.legend, 'span'); u.lw = w; u.lh = h; } u.next = el('dk-next', u.legend, 'b'); u.next.style.fontSize = Math.round(small ? h * .64 : Math.min(h * .70, w * .36)) + 'px';
+    u.legend = at(el('dk-legend' + (small ? ' small' : ''), to), x, y, w, h); if (!small) { u.word = el('dk-word', u.legend, 'span'); u.lw = w; u.lh = h; } u.next = el('dk-next', u.legend, 'b'); u.reel = el('dk-reel', u.next, 'span'); u.size = Math.round(small ? h * .64 : Math.min(h * .70, w * .36)); if (!small) el('dk-top', u.legend, 'b').textContent = 'TOP';
   }
+  // the gears to come on a little drum: 2, 3, 4 and nothing (one player), or OUT for the burnout, 2, 3, 4 and a dash
+  function drum(u, n, two) { const h = u.rh = Math.round(u.size * 1.16); u.reel.textContent = ''; u.next.style.fontSize = u.size + 'px'; u.next.style.height = h + 'px'; u.row = 0; u.reel.style.transform = 'none'; for (let i = two ? 0 : 1; i <= n; i++) { const e = el('', u.reel, 'i'); e.textContent = !i ? 'OUT' : i < n ? i + 1 : two ? '-' : ''; e.style.height = e.style.lineHeight = h + 'px'; if (!i) e.style.fontSize = '11px'; } }
+  const roll = (u, row) => { if (u.row !== row) { u.row = row; u.reel.style.transform = 'translateY(' + -row * u.rh + 'px)'; } };
   function chevrons(p, to, cx, y, h, k) {
     const w = 38, q = 15, n = clamp(Math.floor((h - 8) / q), 1, 4), y0 = y + (h - n * q) / 2; p.ui.chev = [];
     for (let i = n - 1; i >= 0; i--) { const t = y0 + i * q; place(art('chev', w, q, k, p.hue, 0), '', to, cx - w / 2 - 10, t - 10); p.ui.chev.push(place(art('chev', w, q, k, p.hue, 1), 'dk-lit', to, cx - w / 2 - 10, t - 10)); }
@@ -341,59 +425,59 @@
   const buzz = ms => { if (!VIB || !st || !st.o.buzz) return; const u = navigator.userActivation; if (u && !u.hasBeenActive) return; try { navigator.vibrate(ms); } catch (e) { /* not allowed */ } };
   function setGas(p, ts) {                                             // held by a finger or by a key
     const d = p.finger !== null || p.key; if (d === p.down) return; p.down = d; p.pedal.still = false; show(p.ui.glow, d ? 1 : 0); if (d) buzz(8); if (st.o.on.gas) st.o.on.gas(p.lane, d, ts);
-    const L = d && st && st.race && st.race.lanes[p.lane]; if (L && L.step === 'set' && !L.amber && !L.green) p.m.early = 1.7;      // too soon: the race took no notice, so say why
   }
-  function setShift(p, ts) { const k = p.knob; k.still = false; k.ask = true; k.vy -= 230 * (k.S || 1); buzz(16); if (st.o.on.shift) st.o.on.shift(p.lane, ts); }
-  // the lever leans along with the finger, but only a shift takes it to the next gear
-  function lean(k, e, first) { if (first) { k.px = e.clientX; k.py = e.clientY; } const S = k.S || 1; k.dx = clamp((e.clientX - k.px) * .12, -3, 3) * S; k.dy = clamp((e.clientY - k.py) * .3, -7, 7) * S; k.still = false; }
-  function finger(z, own, down, move, up) {                            // one finger per control; it keeps the control until it lifts, wherever it goes
+  const gearOf = s => s.pend >= 0 ? s.pend : s.gear, gearNow = (p, s) => p.knob.wait > 0 ? Math.max(gearOf(s), p.knob.gear) : gearOf(s);      // the second counts a touch the race has not come round to yet
+  function setBrake(p, ts) { const d = p.grip.size > 0; if (d === p.brake) return; p.brake = d; if (st.o.on.button) st.o.on.button(p.lane, d, ts); }      // somebody is on the shifter: any finger, or its key
+  /* One touch, one shift, at the moment of the touch: the race gets it right away with the time of the touch, and the lever sets off without waiting for the race to answer.
+     How long the finger stays, where it slides and when it lifts makes no difference, and a second finger is a second touch. */
+  function setShift(p, ts, x, y) {
+    const k = p.knob, L = st.race && st.race.lanes[p.lane], s = L && L.s, was = s ? gearOf(s) : 0; buzz(16); if (st.o.on.shift) st.o.on.shift(p.lane, ts); if (!st || !L || !k.G) return;
+    const to = Math.max(was, k.gear) + 1; let down = 95; if (L.step !== 'go' || L.burn || s.blown || L.auto || st.o.autoshift) { nudge(k, L.burn && !L.burn.out ? 'burn' : 'early'); down = 20; } else if (to >= L.car.gears.length) { nudge(k, 'top'); down = 20; } else { steer(k, to, true); k.wait = .25; p.sweep = 0; }
+    if (x === undefined || !k.way.kick) return; const b = st.box || (st.box = st.root.getBoundingClientRect()), dx = x - b.left - k.cx, dy = y - b.top - k.cy, d = Math.max(24, hyp(dx, dy)); k.ux += dx / d * 95; k.uy += dy / d * down;      // the handle leans a touch toward the finger
+  }
+  function finger(z, own, down, up) {                                  // the pedal: one finger, and it keeps the pedal until it lifts, wherever it goes
     z.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button) return; e.preventDefault(); if (own.id !== null || !st) return; own.id = e.pointerId; try { z.setPointerCapture(e.pointerId); } catch (x) { /* already gone */ } down(e); });
-    if (move) z.addEventListener('pointermove', e => { if (e.pointerId === own.id && st) move(e); });
     const end = e => { if (e.pointerId !== own.id) return; own.id = null; if (st) up(e.timeStamp); }; for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) z.addEventListener(t, end);
     own.drop = ts => { if (own.id === null) return; const i = own.id; own.id = null; try { z.releasePointerCapture(i); } catch (x) { /* already gone */ } up(ts); };
   }
   function hands(p) {
-    p.gasF = { id: null }; p.shiftF = { id: null };
-    finger(p.zg, p.gasF, e => { p.finger = e.pointerId; setGas(p, e.timeStamp); }, null, ts => { p.finger = null; setGas(p, ts); });
-    finger(p.zs, p.shiftF, e => { p.knob.held = true; lean(p.knob, e, true); setShift(p, e.timeStamp); }, e => lean(p.knob, e), () => { const k = p.knob; k.held = false; k.dx = k.dy = 0; k.still = false; });
+    p.gasF = { id: null };
+    finger(p.zg, p.gasF, e => { p.finger = e.pointerId; setGas(p, e.timeStamp); }, ts => { p.finger = null; setGas(p, ts); });
+    // the shifter: every finger is a touch of its own, and as long as one of them stays the brake is on
+    const off = e => { if (p.grip.delete(e.pointerId) && st) setBrake(p, e.timeStamp); }, late = e => { setTimeout(off, 0, e); };
+    p.zs.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button) return; e.preventDefault(); if (!st) return; try { p.zs.setPointerCapture(e.pointerId); } catch (x) { /* already gone */ } p.grip.add(e.pointerId); setShift(p, e.timeStamp, e.clientX, e.clientY); setBrake(p, e.timeStamp); });
+    p.zs.addEventListener('pointerup', off); for (const t of ['pointercancel', 'lostpointercapture']) p.zs.addEventListener(t, late);      // when the phone takes all fingers away at once the gas has to go first, or the car would leave
   }
-  const lift = ts => { if (!st) return; ts = typeof ts === 'number' ? ts : performance.now(); for (const p of st.pl) { p.key = false; p.gasF.drop(ts); p.shiftF.drop(ts); setGas(p, ts); } };
+  const lift = ts => { if (!st) return; ts = typeof ts === 'number' ? ts : performance.now(); for (const p of st.pl) { p.key = false; p.gasF.drop(ts); setGas(p, ts); p.grip.clear(); setBrake(p, ts); } };
   const KEYS = { Space: [0, 'gas'], ShiftLeft: [0, 'shift'], ShiftRight: [0, 'shift'], ArrowUp: [0, 'shift'], Enter: [1, 'gas'], NumpadEnter: [1, 'gas'], ArrowRight: [1, 'shift'] };
   const NAMES = { ' ': 'Space', Shift: 'ShiftLeft' };
   function onKey(e) {
-    if (!st || !st.o.keys || e.ctrlKey || e.altKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target && e.target.tagName) || (e.target && e.target.isContentEditable)) return;
+    if (!st || !st.o.keys || (e.type === 'keydown' && (e.ctrlKey || e.altKey || e.metaKey)) || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target && e.target.tagName) || (e.target && e.target.isContentEditable)) return;
     const down = e.type === 'keydown', a = KEYS[e.code] || KEYS[NAMES[e.key] || e.key]; if (!a) { if (down && !e.repeat && e.key === 'Escape' && st.o.on.quit) st.o.on.quit(); return; }
     const p = st.pl[a[0]]; if (!p) return; e.preventDefault(); if (e.repeat) return;
-    if (a[1] === 'gas') { p.key = down; setGas(p, e.timeStamp); } else if (down) setShift(p, e.timeStamp);
+    if (a[1] === 'gas') { p.key = down; setGas(p, e.timeStamp); return; } const id = /^Shift/.test(e.code || e.key) ? 'Shift' : e.code || e.key;      // both Shift keys are one: browsers lose track of the second
+    if (down) { p.grip.add(id); setShift(p, e.timeStamp); } else p.grip.delete(id); setBrake(p, e.timeStamp);
   }
   const onHide = e => { if (e.type !== 'visibilitychange' || document.hidden) lift(e.timeStamp); };
   const block = e => { if (e.cancelable) e.preventDefault(); };        // no zoom, no text loupe, no swipe back from the edge
   const onSize = () => { if (st) { st.box = null; st.dirty = true; } };
 
-  /* ---- things that move ---- */
-  const N3 = v => Math.round(v * 1000) / 1000;
-  function moveLever(p, dt, gear) {
-    const k = p.knob, u = p.ui; if (!u.head) return; const foot = k.G.foot; gear = clamp(gear, 0, foot.length - 1);
-    if (k.ask) { k.ask = false; if (gear === k.gear) k.vy -= 420 * (k.S || 1); }       // no gear to go to: a harder knock, then back
-    if (gear !== k.gear) { if (k.gear < 0) { k.x = foot[gear][0]; k.y = foot[gear][1]; } k.gear = gear; k.still = false; u.marks.forEach((m, i) => flag(m, 'on', i === gear)); } if (k.still) return;
-    const f = foot[gear], tx = f[0] + (k.dx || 0), ty = f[1] + (k.dy || 0), w = 58, z = .48, n = Math.max(1, Math.ceil(dt / .004)), h = dt / n; for (let i = 0; i < n; i++) { k.vx += ((tx - k.x) * w * w - 2 * z * w * k.vx) * h; k.vy += ((ty - k.y) * w * w - 2 * z * w * k.vy) * h; k.x += k.vx * h; k.y += k.vy * h; }
-    if (!k.held && Math.abs(k.x - tx) + Math.abs(k.y - ty) < .03 && Math.abs(k.vx) + Math.abs(k.vy) < 1.5) { k.x = tx; k.y = ty; k.vx = k.vy = 0; k.still = true; }
-    const x = N3(k.x), y = N3(k.y); if (k.column) { u.head.style.transform = u.ballLit.style.transform = u.shadow.style.transform = 'rotate(' + y + 'deg)'; return; }
-    u.head.style.transform = u.ballLit.style.transform = 'translate(' + x + 'px,' + y + 'px)'; u.shadow.style.transform = 'translate(' + N3(k.x * .8) + 'px,' + N3(k.y * (u.boot ? .5 : 1)) + 'px)'; if (u.boot) u.boot.style.transform = 'matrix(1,0,' + N3(-k.x / k.boot) + ',' + N3(1 - k.y / k.boot) + ',0,0)';
-  }
+  /* ---- the pedal ---- */
   function movePedal(p, dt) {
     const k = p.pedal, u = p.ui; if (k.still || !u.plate) return; const to = p.down ? 1 : 0, w = p.down ? 82 : 46, z = p.down ? .8 : .5, n = Math.max(1, Math.ceil(dt / .004)), h = dt / n;
     for (let i = 0; i < n; i++) { k.v += ((to - k.x) * w * w - 2 * z * w * k.v) * h; k.x += k.v * h; } if (Math.abs(k.x - to) < .002 && Math.abs(k.v) < .05) { k.x = to; k.v = 0; k.still = true; }
     u.plate.style.transform = k.x === 0 ? 'none' : 'perspective(' + Math.round(k.h * 2.1 + 90) + 'px) rotateX(' + N3(k.x * 15) + 'deg) scale(' + N3(1 - k.x * .018) + ')'; u.shade.style.opacity = N3(clamp(k.x, 0, 1));
   }
 
-  /* ---- words ---- [one player, two players, colour, shown even with the guide off] */
+  /* ---- words ---- [one player, two players, colour, shown even with the guide off, the gas wants to be pressed] */
   const SAY = {
     light: ['Hold GAS, light the tires', 'HOLD GAS'], tap: ['Tap GAS to balance', 'TAP GAS'], tapBad: ['Tap GAS to balance', 'TAP GAS', 'bad'], risk: ['Roll out or risk it', 'ROLL OUT?', 'hot'], riskBad: ['Roll out or risk it', 'ROLL OUT?', 'bad'], burn: ['Burnout', 'BURNOUT'],
     roll: ['Hold gas to roll in', 'HOLD GAS'], rolling: ['Keep holding, rolling in', 'HOLD IT'], bulb: ['One more bulb, keep holding', 'HOLD IT'], auto: ['Rolling in', 'ROLLING IN'],
-    rev: ['Let go in the green', 'REV TO GREEN'], now: ['Let go now', 'LET GO', 'go'], over: ['Too high. Let go, tap again', 'TOO HIGH', 'hot'], again: ['Hold gas, let go in the green', 'HOLD GAS'], miss: ['Tap gas to try again', 'TAP GAS'], lock: ['Good. Locking it in', 'LOCKING IN', 'go'],
-    wait: ['Hands off. Wait for it', 'WAIT FOR IT'], first: ['You go first. Wait for it', 'YOU FIRST'], later: ['They go first. Wait', 'RIVAL FIRST'], early: ['Wait for the last amber', 'NOT YET', 'hot', 1], earlyPro: ['Wait for the ambers', 'NOT YET', 'hot', 1], last: ['Go on the last amber', 'LAST AMBER'], pro: ['Go when the ambers light', 'GO ON AMBER'], go: ['Go', 'GO', 'go'],
-    boost: ['Good launch. Stay on it', '', 'go'], perfect: ['Perfect light', 'PERFECT', 'go'], bog: ['Bogged. More revs next time', 'BOGGED'], spin: ['Spinning. Fewer revs next time', 'SPINNING'],
+    others: ['Wait for the other car', 'WAITING'], rev: ['Hold GAS, let go on the mark', 'GAS TO MARK', '', 0, 1], off: ['LET GO', 'LET GO', 'go'], over: ['Too high, let go', 'TOO HIGH', 'hot'], more: ['A little more GAS', 'MORE GAS', '', 0, 1],
+    wait: ['GAS again on the last amber', 'LAST AMBER'], pro: ['GAS when the ambers light', 'GAS ON AMBER'], later: ['They go first. Wait', 'RIVAL FIRST'], go: ['GAS NOW', 'GAS NOW', 'go', 0, 1], again: ['Lift, then GAS again', 'LIFT, GAS', 'hot'],
+    brake: ['Brake on. GAS to the mark', 'GAS TO MARK', '', 0, 1], keep: ['Tap GAS to balance', 'TAP GAS'], ease: ['Too high, off the gas', 'TOO HIGH', 'hot'], last: ['Brake off on the last amber', 'LAST AMBER'], lastPro: ['Brake off when they light', 'OFF ON AMBER'], free: ['BRAKE OFF', 'BRAKE OFF', 'go'], both: ['GAS, then brake off', 'GAS FIRST', 'hot', 0, 1],
+    early: ['Too soon. Brake on again', 'TOO SOON', 'hot', 1],
+    mark: ['Right on the mark. Stay on it', '', 'go'], boost: ['Good launch. Stay on it', '', 'go'], sag: ['It sagged. The brake helps', '', 'go'], dry: ['No boost yet. Rev up sooner', 'NO BOOST'], perfect: ['Perfect light', 'PERFECT', 'go'], bog: ['Bogged. More revs next time', 'BOGGED'], spin: ['Spinning. Fewer revs next time', 'SPINNING'],
     hold: ['Hold it. Shift on the light', ''], top: ['Top gear. Hold it to the end', ''], gas: ['Back on the gas', 'ON THE GAS', 'hot'], shift: ['SHIFT', 'SHIFT', 'hot'], late: ['SHIFT NOW', 'SHIFT NOW', 'bad'], lift: ['Lift, then shift', 'LIFT FIRST', 'hot', 1],
     red: ['Red light. Too early', 'RED LIGHT', 'bad', 1], blown: ['Engine let go', 'ENGINE GONE', 'bad', 1], end: ['Through the lights', ''], win: ['Win light. That one is yours', 'WINNER', 'go', 1], lose: ['They got there first', ''], tie: ['Dead even', 'DEAD EVEN', '', 1], out: ['Too quick for the dial. Broke out', 'BROKE OUT', 'bad', 1], none: ['', '']
   };
@@ -401,6 +485,11 @@
   const TIRES = { sticky: ['Sticky tires, ', 'STICKY ', 'go'], hot: ['Hot tires, ', 'HOT ', 'go'], warm: ['Warm tires, ', 'WARM ', 'hot'], cold: ['Cold tires, easy on the launch', 'COLD ', 'bad'] };
   const warmth = h => h >= .92 ? 3 : h >= .68 ? 2 : h >= .36 ? 1 : 0, KINDS = ['cold', 'warm', 'hot', 'sticky'], pct = h => Math.round(clamp(h || 0, 0, 1) * 100) + '%';
   function verdict(h, fell) { const k = FT.heatKind ? FT.heatKind(h) : KINDS[warmth(h)], t = TIRES[k], p = pct(h); if (fell) return [(fell < 0 ? 'Bogged out. ' : 'Too much gas. ') + p + ' grip left', fell < 0 ? 'BOGGED OUT' : 'TOO MUCH GAS', 'bad', 1]; return [t[0] + (k === 'cold' ? '' : p + ' grip'), t[1] + p, t[2], 1]; }
+  // how the launch went: two short lines in the place of the gauge, the colour, and a sentence for whoever is still learning. brake = done the real way
+  function shot(L, brake) {
+    const s = L.s, d = Math.round((L.set - L.band.best) / 10) * 10, lag = L.spool === null || L.spool === undefined ? 0 : .25 * (1 - L.spool), miss = 1 - s.q / (1 - lag); if (lag > .06 && lag > miss) return ['NO BOOST', 'YET', 0, SAY.dry];
+    if (s.exact) return ['ON THE', 'MARK', 3, SAY.mark]; return [String(Math.abs(d)), d < 0 ? 'UNDER' : 'OVER', s.kind === 'boost' ? 2 : 1, s.kind !== 'boost' ? SAY[s.kind] || SAY.none : d < 0 && !brake ? SAY.sag : SAY.boost];
+  }
   function words(p, L, race) {
     const s = L.s, c = L.car, o = st.o, m = p.m, r = race.result, pro = race.cfg && race.cfg.tree === 'pro', u = L.burn;
     if (L.blown || s.blown) return SAY.blown; if (L.red && m.redT < 2.6) return SAY.red;
@@ -408,36 +497,44 @@
     if (L.step === 'go') {
       if (L.lift) return SAY.lift; const self = o.autoshift || L.auto; if (L.shiftNow && !self) return s.rpm > c.red ? SAY.late : SAY.shift;
       if (!s.gas && s.pend < 0 && m.t > .35) return SAY.gas;
-      if (m.t < 1.7) return L.rt != null && !L.red && FT.isPerfect && FT.isPerfect(race.cfg, L.rt) && m.t > .3 ? SAY.perfect : SAY[s.kind] || SAY.none; return s.gear >= c.gears.length - 1 ? SAY.top : self ? SAY.none : SAY.hold;
+      if (m.t < 1.7) return L.rt != null && !L.red && FT.isPerfect && FT.isPerfect(race.cfg, L.rt) && m.t > .3 ? SAY.perfect : m.shot ? m.shot[3] : SAY.none; return s.gear >= c.gears.length - 1 ? SAY.top : self ? SAY.none : SAY.hold;
     }
-    if (L.step === 'set') { if (L.green) return SAY.go; if (L.amber) return pro || L.amber > 2 ? SAY.go : SAY.last; if (m.early > 0) return pro ? SAY.earlyPro : SAY.early; const h = m.gap; return pro ? SAY.pro : h > 0 ? SAY.later : h < 0 ? SAY.first : SAY.wait; }
-    if (L.step === 'staged') { const b = L.band, lo = b ? b.lo : 0, hi = b ? b.hi : 1e9; if (p.down) return s.rpm > hi ? SAY.over : s.rpm >= lo ? SAY.now : SAY.rev; return !m.revved ? SAY.again : m.rel >= lo && m.rel <= hi ? SAY.lock : SAY.miss; }
+    if (L.step === 'set') {                                            // the simple way with the gas alone, or the real way with the brake held
+      const v = L.set, n = L.green ? 3 : L.amber | 0, last = n > 2 || (pro && n), first = m.gap > 0 && !n; if (L.early && race.now - L.early < 1.7) return SAY.early;
+      if (L.button) return last ? m.up < .4 ? SAY.free : SAY.both : m.in ? first ? SAY.later : n || m.inT > 1.3 ? pro ? SAY.lastPro : SAY.last : SAY.keep : v > L.band.best ? SAY.ease : SAY.brake;
+      if (p.down) return last ? SAY.again : v > L.band.hi ? SAY.over : v >= L.band.lo ? SAY.off : SAY.rev;
+      return last ? SAY.go : m.in || v > L.band.best ? first ? SAY.later : pro ? SAY.pro : SAY.wait : v > L.band.lo * .75 ? SAY.more : SAY.rev;
+    }
+    if (L.step === 'staged') return p.down && L.set > L.band.hi ? SAY.ease : SAY.others;      // time to play with it: nothing counts yet
     if (u) return u.out ? m.verdict || SAY.none : u.tip === undefined ? SAY.burn : !u.on ? SAY.light : u.time - u.left >= 3 ? m.edge ? SAY.riskBad : SAY.risk : m.edge ? SAY.tapBad : SAY.tap;
     if (m.verdict && m.overT < 2.4) return m.verdict;
     return o.autostage || L.autostage ? SAY.auto : L.pre && p.down ? SAY.bulb : p.down ? SAY.rolling : SAY.roll;
   }
-  const comma = n => n > 999 ? (n / 1000 | 0) + ',' + String(n % 1000).padStart(3, '0') : String(n), rtx = v => v == null ? '.---' : (v < 0 ? '-' : '') + Math.abs(v).toFixed(3).replace(/^0/, '');
+  const rtx = (L, race) => L.rt == null ? '.---' : FT.lightText(L.rt, race.cfg && race.cfg.tree);
   // the text grows to fill its window
   function tell(u, s) { if (u.text.said === s) return; say(u.text, s); const f = Math.round(Math.min(u.fit[0], u.fit[1] / Math.max(1, s.length) / .605) * 2) / 2; if (f !== u.fs) { u.fs = f; u.msg.style.fontSize = f + 'px'; } }
 
   /* ---- every frame ---- */
   function fresh(race) {                                               // a new race or a new size: forget what is on show and look again
-    st.race = race; const c = race.cfg || {}, L = race.lanes, tree = c.tree === 'pro' ? 'PRO .400' : 'FULL .500';
+    st.race = race; const c = race.cfg || {}, L = race.lanes, tree = c.tree === 'pro' ? 'PRO' : 'FULL';
     for (const p of st.pl) {
       const who = 'p' + (p.i + 1), i = L.findIndex(l => ((l.cfg || {}).who) === who); p.lane = st.o.lanes ? st.o.lanes[p.i] : i >= 0 ? i : Math.min(p.i, L.length - 1);
-      const k = L[p.lane] || {}; if (k.car) lever(p, k.car.id, k.car.gears.length, Math.min(2.25, st.art.k)); if (p.of !== race) { p.of = race; p.m = { step: '', t: 0, revved: false, rel: 0, was: false, redT: 9, red: false, tick: 1, rpm: 0, gap: 0, early: 0, blown: false, edge: false, grip: 0, ten: 0, pop: 0, verdict: null, overT: 9 }; }
+      const k = L[p.lane] || {}; if (k.car) { lever(p, k.car.id, k.car.gears.length, Math.min(2.25, st.art.k)); if (p.ui.reel) drum(p.ui, k.car.gears.length, st.n > 1); } p.sweep = 9; p.after = 0; if (p.of !== race) { p.of = race; p.m = { step: '', t: 0, redT: 9, red: false, rpm: 0, gap: 0, blown: false, edge: false, grip: 0, ten: 0, pop: 0, verdict: null, overT: 9, in: false, inT: 0, near: 0, felt: 0, brake: false, up: 0, shot: null, shotT: 9 }; }
       if (FT.handicap && c.type === 'bracket' && L.length > 1) p.m.gap = FT.handicap(c, p.lane) - FT.handicap(c, 1 - p.lane); p.chev = -1; p.barN = -1; p.bars = null;
     }
     const mine = st.pl[0].lane, dial = c.type === 'bracket' && L[mine] && (L[mine].cfg || {}).dial;
-    st.label.innerHTML = st.n > 1 ? '<b>' + tree.replace(' ', '<br>') + '</b>' : dial ? tree.replace(' .', ' <b>.') + '</b> · DIAL <b>' + dial.toFixed(2) + '</b>' : 'TREE · <b>' + tree + '</b>';
+    st.label.innerHTML = st.n > 1 ? '<b>' + tree + '<br>TREE</b>' : '<b>' + tree + ' TREE</b>' + (dial ? ' · DIAL <b>' + dial.toFixed(2) + '</b>' : '');
     const T = st.tree; T.bits = -1; [0, 1].forEach(i => { const p = st.pl.find(p => p.lane === i); T.own[i].className = 'dk-own ' + (p ? 'on ' + p.hue : ''); T.dim[i] = p ? 1 : .7; }); gauges(race);
   }
   function key(u, s, two) { const w = u.word; if (!w || w.said === s) return; say(w, s); w.style.fontSize = Math.round(Math.min(u.lh * .40, (u.lw - (s === 'SHIFT' ? u.lw * .42 : 18)) / (s.length * .66))) + 'px'; }
   function side(p, L, race, dt) {
-    const u = p.ui, s = L.s, c = L.car, m = p.m, o = st.o, last = c.gears.length - 1, two = st.n > 1, auto = o.autostage || L.autostage, live = L.step === 'go' && !L.blown && !s.blown, b = L.burn;
-    if (L.step !== m.step) { m.step = L.step; m.t = 0; m.revved = false; } m.t += dt; m.redT += dt; m.early -= dt; m.overT += dt;
+    const u = p.ui, s = L.s, c = L.car, m = p.m, o = st.o, last = c.gears.length - 1, two = st.n > 1, auto = o.autostage || L.autostage, live = L.step === 'go' && !L.blown && !s.blown, b = L.burn, line = !b && (L.step === 'creep' || L.step === 'staged' || L.step === 'set'), held = line && p.brake;
+    if (L.step !== m.step) { if (L.step === 'go' && m.step === 'set') { m.shot = shot(L, m.brake); m.shotT = 0; if (s.exact) buzz([18, 30, 18]); } m.step = L.step; m.t = 0; } m.t += dt; m.redT += dt; m.overT += dt; m.shotT += dt;
     if (L.red && !m.red) { m.red = true; m.redT = 0; buzz([40, 40, 70]); } if (s.blown && !m.blown) { m.blown = true; buzz([90, 30, 160]); }
-    if (L.step === 'staged') { if (p.down) m.revved = true; else if (m.was) m.rel = s.rpm; } m.was = p.down;
+    if (L.step === 'staged' || L.step === 'set') {                     // how close to the mark: 1 = exactly on it, .55 about half way out of the green, then quickly nothing
+      const z = L.band, w = (z.hi - z.lo) / 2, n = Math.abs(L.set - z.best) / w, on = FT.launchQuality(c, L.set, L.heat).exact, slack = m.in ? w * .5 : 0; m.near = on ? 1 : n < .6 ? .93 - .63 * n : Math.max(0, .55 - .78 * (n - .6));
+      if (on && !m.on && race.now - m.felt > .35) { m.felt = race.now; buzz(7); } m.on = on; m.in = L.step === 'set' && L.set >= z.lo - slack && L.set <= z.hi + slack; m.inT = m.in ? m.inT + dt : 0; m.brake = !!L.button; m.up = p.down ? 0 : m.up + dt;      // m.up = how long the gas has been up: little taps must not make the line flicker
+    }
     if (b && b.tip !== undefined) {                                    // the balance: near the edge, ten more percent, over
       if (b.out) { if (!m.verdict) { m.verdict = verdict(b.heat, b.fell); m.overT = 0; m.pop = 1; buzz(b.fell ? [70, 40, 120] : b.heat >= .92 ? [20, 40, 20] : 14); } }
       else { const a = Math.abs(b.tip) / b.safe, e = b.on && a > (m.edge ? .70 : .84); m.verdict = null; if (e && !m.edge) buzz(12); m.edge = e; if (Math.floor(b.heat * 10) > m.ten) { m.ten = Math.floor(b.heat * 10); m.pop = 1; } }
@@ -445,23 +542,24 @@
     }
     // the shift light, the ring and the arrows. In the burnout the same key says when to roll out
     const late = b && b.on && !b.out && b.time - b.left >= 3, now = live && !!L.shiftNow, hot = now && s.rpm > c.red, blink = hot && !st.calm && (race.now * 14 & 1), v = now ? blink ? .35 : 1 : 0, v2 = late ? st.calm ? 1 : Math.round((.8 + .2 * Math.sin(race.now * 11)) * 20) / 20 : v;
-    show(u.lit, v2); show(u.flare, v2); show(u.ring, v2); show(u.ballLit, v2); flag(u.legend, 'on', late || (now && !blink)); flag(u.legend, 'burn', !!b); key(u, b ? b.out ? 'ROLLING UP' : 'ROLL OUT' : 'SHIFT', two); say(u.next, b ? two ? 'OUT' : '' : s.gear >= last ? two ? '-' : 'TOP' : String(s.gear + 2)); flag(u.legend, 'top', !b && s.gear >= last);
-    if (u.chev) { const n = u.chev.length, f = now || late ? st.calm ? 99 : (race.now * 11 | 0) % (n + 1) : -1; if (f !== p.chev) { p.chev = f; for (let i = 0; i < n; i++) show(u.chev[i], f < 0 ? 0 : f === 99 || i <= f ? 1 : .22); } }
-    if (!p.down) show(u.glow, o.guide && L.step === 'creep' && (b ? !b.on : !auto && m.overT > 1) ? st.calm ? .4 : Math.round((.5 - .5 * Math.cos(race.now * 5)) * 12) / 20 : 0);           // the gas asks to be pressed
+    if (now) p.after = v; else if (p.after > 0) p.after = Math.max(0, p.after - dt / .2); const v3 = v2 || Math.round(p.after * 20) / 20; show(u.lit, v2 || (held && !two ? .4 : 0)); show(u.flare, v2 || (held && !two ? .22 : 0)); show(u.ring, v3 || (held ? .5 : 0)); show(u.ballLit, v3 || (held ? .7 : 0)); flag(u.legend, 'on', late || (now && !blink)); flag(u.legend, 'burn', !!b || (line && !two)); flag(u.legend, 'held', held && !two); flag(u.seat, 'held', held); if (u.brake) { flag(u.brake, 'on', line); flag(u.brake, 'held', held); } key(u, b ? b.out ? 'ROLLING UP' : 'ROLL OUT' : line ? 'BRAKE' : 'SHIFT', two); const g = gearNow(p, s); roll(u, two ? b ? 0 : g + 1 : g); flag(u.legend, 'top', !b && !two && g >= last); p.sweep += dt;
+    if (u.chev) {                                                      // after a touch a light runs up the arrows, from the shifter to the number
+      const n = u.chev.length, f = now || late ? st.calm ? 99 : (race.now * 11 | 0) % (n + 1) : p.sweep < .5 && !st.calm ? -2 : -1; if (f === -2) for (let i = 0; i < n; i++) { const q = (p.sweep - i * .055) / .24; show(u.chev[i], q <= 0 || q >= 1 ? 0 : Math.round((q < .15 ? q / .15 : (1 - q) / .85) * 20) / 20); } else if (f !== p.chev) for (let i = 0; i < n; i++) show(u.chev[i], f < 0 ? 0 : f === 99 || i <= f ? 1 : .22); p.chev = f;
+    }
     // words and numbers
-    const w = words(p, L, race), on = o.guide || w[3]; let text = w[two ? 1 : 0], tone = w[2] || '', cap = '', val = ''; m.tick += dt; if (m.tick > .08 || L.step !== 'staged') { m.tick = 0; m.rpm = Math.round(s.rpm / 10) * 10; }
-    if (L.step === 'go' || L.step === 'done') { if (L.rt != null && m.t < 2.4 && L.step === 'go') { cap = L.red ? 'RED' : 'RT'; val = rtx(L.rt); } else { cap = 'ET'; val = L.blown || s.blown ? '-.--' : (L.clock || 0).toFixed(L.step === 'done' ? 3 : 2); } } else if (L.step === 'set') { cap = 'SET'; val = comma(Math.round(L.set || s.rpm)); } else if (b && b.tip !== undefined) { cap = 'GRIP'; val = pct(m.grip); } else { cap = 'RPM'; val = comma(m.rpm); }
-    if (two) { if (!text || !on) { text = cap + ' ' + val; tone = L.red && cap === 'RED' ? 'bad' : ''; } tell(u, text); } else { say(u.unit, cap); say(u.num, val); flag(u.chip, 'warn', cap === 'RED' || (cap === 'RPM' && s.rpm > c.red)); if (on) tell(u, text); show(u.text, on ? 1 : 0); }
+    const w = words(p, L, race), on = o.guide || w[3]; let text = w[two ? 1 : 0], tone = w[2] || '', cap = '', val = ''; m.rpm = Math.round(s.rpm / 10) * 10;
+    if (!p.down) show(u.glow, o.guide && (w[4] || L.step === 'creep' && (b ? !b.on : !auto && m.overT > 1)) ? st.calm ? .4 : w === SAY.go ? 1 : Math.round((.5 - .5 * Math.cos(race.now * 5)) * 12) / 20 : 0);           // the gas asks to be pressed
+    if (L.step === 'go' || L.step === 'done') { if (L.rt != null && m.t < 2.4 && L.step === 'go') { cap = L.red ? 'RED' : 'RT'; val = rtx(L, race); } else { cap = 'ET'; val = L.blown || s.blown ? '-.--' : (L.clock || 0).toFixed(L.step === 'done' ? 3 : 2); } } else { cap = 'GRIP'; val = pct(b ? m.grip : L.heat); }
+    if (two) { if (!text || !on) { text = cap + ' ' + val; tone = L.red && cap === 'RED' ? 'bad' : ''; } tell(u, text); } else { say(u.unit, cap); say(u.num, val); flag(u.chip, 'warn', cap === 'RED'); if (on) tell(u, text); show(u.text, on ? 1 : 0); }
     if (u.tone !== tone && (two || on)) { u.tone = tone; u.msg.dataset.tone = tone; }
     if (u.bar) revBar(p, L);
-    moveLever(p, dt, s.pend >= 0 ? s.pend : s.gear); movePedal(p, dt);
+    const back = L.step === 'done' && m.t > .7; moveLever(p, dt, back ? 0 : gearOf(s), back); movePedal(p, dt);      // after the run it wanders back to first
   }
   const topRpm = c => Math.ceil((c.red + 350) / 500) * 500;
-  const zoneOf = L => L.burn || L.step === 'go' || L.step === 'done' ? null : L.band;                    // the green part of the gauge right now
-  function revBar(p, L) {                                              // slices of four ready pictures: lamps off, on, green off, green on
-    const u = p.ui, c = L.car, n = u.barN, top = topRpm(c), at = r => clamp(Math.floor(r / top * n), 0, n), z = zoneOf(L), lo = z ? at(z.lo) : 0, hi = z ? Math.max(lo + 1, at(z.hi) + 1) : 0, v = clamp(Math.round(L.s.rpm / top * n), 0, n), key = v * 1e4 + lo * 100 + hi; if (key === p.barN) return; p.barN = key;
-    const a = p.bars || (p.bars = [[0, 0], [1, 0], [0, 1], [1, 1]].map(q => art('bar', u.bar.w, u.bar.h, u.barK, n, q[0], q[1], at(c.red), p.hue))), W = u.bar.width, H = u.bar.height, x = u.barC, Y = j => j <= 0 ? H : j >= n ? 0 : Math.round((u.bar.h - 3.5 - j * (u.bar.h - 7) / n) * H / u.bar.h);
-    const cut = (src, i, j) => { const y = Y(j), h = Y(i) - y; if (j > i && h > 0) x.drawImage(src, 0, y, W, h, 0, y, W, h); }; x.clearRect(0, 0, W, H); x.drawImage(a[0], 0, 0); cut(a[1], 0, v); cut(a[2], lo, hi); cut(a[3], lo, Math.min(hi, v));
+  function revBar(p, L) {                                              // slices of two ready pictures: lamps off, lamps on. Dark on the line: there the gauge over the car has the word
+    const u = p.ui, c = L.car, n = u.barN, top = topRpm(c), v = L.burn || L.step === 'go' || L.step === 'done' ? clamp(Math.round(L.s.rpm / top * n), 0, n) : 0; if (v === p.barN) return; p.barN = v;
+    const a = p.bars || (p.bars = [0, 1].map(on => art('bar', u.bar.w, u.bar.h, u.barK, n, on, clamp(Math.floor(c.red / top * n), 0, n), p.hue))), W = u.bar.width, H = u.bar.height, y = v <= 0 ? H : v >= n ? 0 : Math.round((u.bar.h - 3.5 - v * (u.bar.h - 7) / n) * H / u.bar.h);
+    u.barC.clearRect(0, 0, W, H); u.barC.drawImage(a[0], 0, 0); if (y < H) u.barC.drawImage(a[1], 0, y, W, H - y, 0, y, W, H - y);
   }
   function lights(race, dt) {
     const T = st.tree; let bits = 0, busy = false; for (let i = 0; i < 2; i++) { const L = race.lanes[i]; if (!L) continue; const pro = race.cfg && race.cfg.tree === 'pro', a = L.green || L.red ? 0 : L.amber | 0, b = (L.pre ? 1 : 0) | (L.stg ? 2 : 0) | (a ? pro ? 28 : 2 << a : 0) | (L.green ? 32 : 0) | (L.red ? 64 : 0); bits |= b << i * 7; }
@@ -469,6 +567,7 @@
   }
   function update(race, dt) {
     if (!st || !race || !race.lanes) return; if (st.dirty || !st.art) { st.dirty = false; layout(); if (!st.art) return; if (st.U) hudSize(); } if (race !== st.race) fresh(race); dt = clamp(dt || 0, 0, .05);
+    if (race.paused) st.slept = true; else if (st.slept) { st.slept = false; for (const p of st.pl) { if (st.o.on.gas) st.o.on.gas(p.lane, p.down); if (st.o.on.button) st.o.on.button(p.lane, p.brake); } }      // a race that stood still has heard nothing: tell it what the hands do now
     lights(race, dt); for (const p of st.pl) { const L = race.lanes[p.lane]; if (L) side(p, L, race, dt); } drawHud(race, dt);
   }
 
@@ -483,7 +582,7 @@
       for (let y = -1; y <= h + 1; y++) for (let x = -1; x <= W; x++) if (near(x, y, 1) || (slope && near(x, y - 1, 1))) P.px(x + 1, y + 1, edge);
       for (let y = 0; y < h; y++) for (let x = 0; x < W; x++) if (on(x, y)) { const q = y / (h - 1) * (cols.length - 1), b = Math.min(cols.length - 2, Math.floor(q)); P.px(x + 1, y + 1, FT.Px.mix(x, y, q - b, cols[b], cols[b + 1])); } return { cv: P.cv, w };
     }, get = ch => G[ch] || (G[ch] = make(ch)), f = (c, x, y, s, al) => { s = String(s); if (al) { const w = f.width(s); x -= al === 'r' ? w : w >> 1; } for (let i = 0; i < s.length; i++) { const q = get(s[i]); c.drawImage(q.cv, x - 1, y - 1); x += q.w + 1; } return x; };
-    f.width = s => { let w = -1; for (let i = 0; i < s.length; i++) w += get(s[i]).w + 1; return w; }; return f;
+    f.width = s => { let w = -1; for (let i = 0; i < s.length; i++) w += get(s[i]).w + 1; return w; }; f.has = ch => !!G[ch]; return f;
   }
   const bigRows = ch => { if (ch === '.') return [...Array(9).fill('000'), '111', '111', '111']; if (ch === '-') return [...Array(5).fill('00000'), '11111', '11111', ...Array(5).fill('00000')]; if (!DIG[ch]) return Array(12).fill('000'); return DIG[ch].match(/../g).map(r => parseInt(r, 16).toString(2).padStart(7, '0')); };
   const smallRows = (f, bold) => ch => { const w = f === 5 ? 5 : 3, h = f === 5 ? 7 : 5, P = new FT.Px(w, h); P.text(0, 0, ch, '#fff', { font: f }); const d = P.c.getImageData(0, 0, w, h).data, R = []; for (let y = 0; y < h; y++) { let s = ''; for (let x = 0; x < w; x++) s += d[(y * w + x) * 4 + 3] ? '1' : '0'; R.push(s); } if (ch === '.' || ch === ':') return R.map(r => r.slice(f === 5 ? 1 : 0, f === 5 ? 3 : 2)); return bold ? R.map(r => { let q = ''; for (let i = 0; i <= w; i++) q += r[i] === '1' || r[i - 1] === '1' ? '1' : '0'; return q; }) : R; };
@@ -491,33 +590,30 @@
   const twice = R => { const h = R.length, w = R[0].length, q = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? '0' : R[y][x], o = []; for (let y = 0; y < h; y++) { let a = '', b = ''; for (let x = 0; x < w; x++) { const p = q(x, y), A = q(x, y - 1), B = q(x + 1, y), C = q(x - 1, y), D = q(x, y + 1); a += (C === A && C !== D && A !== B ? A : p) + (A === B && A !== C && B !== D ? B : p); b += (D === C && D !== B && C !== A ? C : p) + (B === D && B !== A && D !== C ? D : p); } o.push(a, b); } return o; };
   const COLD = '#020c1c', RED = ['#ffe0d4', '#ff7a5c', '#f02818'], INKS = [[SKY, COLD], [HOT, DARK], [YEL, DARK], [GRN, '#04200a'], [RED, '#240404']], wide2 = ch => ch === ' ' ? Array(14).fill('00000') : twice(smallRows(5)(ch));
   let F = null; const fonts = () => F || (F = { num1: INKS.map(q => font(bigRows, 12, 4, q[0], q[1])), num2: INKS.map(q => font(ch => twice(bigRows(ch)), 24, 4, q[0], q[1])), end1: INKS.map(q => font(smallRows(5, 1), 7, 0, q[0], q[1])), end2: INKS.map(q => font(wide2, 14, 0, q[0], q[1])), yel: font(bigRows, 12, 4, YEL, DARK), sky: font(bigRows, 12, 4, SKY, '#020c1c'), hot: font(bigRows, 12, 4, HOT, DARK), whtS: font(smallRows(5, 1), 7, 0, WHT, '#0c0f14'), grnS: font(smallRows(5, 1), 7, 0, GRN, '#04200a'), redS: font(smallRows(5, 1), 7, 0, ['#ffd0c0', '#ff6a50', '#f02818'], '#240404'), tiny: font(smallRows(3), 5, 0, ['#ffffff', '#d8dee6'], '#0c0f14') });
+  // letters are painted when they are first needed. The ones for the launch are done in the menu (warm), or else one a frame during the burnout: at the launch no frame may be late
+  const letters = two => { const f = fonts(), E = two ? f.end1 : f.end2, revs = '0123456789UNDERO V', light = 'RT .0123456789'; return [[f.redS, 'RED -.0123456789'], [f.whtS, light], [f.grnS, light], [E[0], 'NO BOOST YET'], [E[1], revs], [E[2], revs], [E[3], 'ON THE MARK']].flatMap(([q, s]) => [...new Set(s)].map(ch => [q, ch])).filter(([q, ch]) => !q.has(ch)); };
 
   /* A curved bar. side 1 = hugs the left edge, -1 = the right. Every pixel knows its value, so filling it is a matter of repainting a few. */
   function dial(o) {
     const { h, side, R, w0, w1, top, step, sub, div } = o, A = Math.asin(Math.min(.95, (h / 2 - 3) / R)), W = Math.ceil(R * (1 - Math.cos(A)) + w1 + 6), im = new ImageData(W, h), px = new Uint32Array(im.data.buffer), P = [], E = [], cx = R + 2, cy = h / 2, arc = R * 2 * A / top, inside = new Uint8Array(W * h);
     const lab = new FT.Px(W, h); for (let v = step; v < top - step * .3; v += step) { const a = -A + (v / top) * 2 * A + 4.6 / R, w = mix(w0, w1, v / top), rr = R - w * .5, x = cx - Math.cos(a) * rr, y = cy - Math.sin(a) * rr, s = String(v / div); if (w > 6.5) lab.text(Math.round((side > 0 ? x : W - x) - (s.length * 4 - 1) / 2), Math.round(y - 2.5), s, '#fff'); }
-    const T = lab.c.getImageData(0, 0, W, h).data, ramps = { y: [o.ramp, ['#6b5a1c', '#54451a', '#443714', '#342a0e']], r: [['#ffc0a4', '#ff5a3c', '#f03020', '#b81812'], ['#8a2c22', '#6e1e18', '#5a1612', '#46100e']], g: [['#f0ffd8', '#8cff70', '#2ee84a', '#12a034'], ['#74e070', '#3cc04c', '#28a03e', '#1a7a30']] };
-    for (const q in ramps) ramps[q] = ramps[q].map(r => r.map(u32)); const HR = HOT.map(u32), BLK = u32('#1c1204'), BL2 = u32('#0c0a04'), PALE = u32('#e8d48a'), WH = u32('#ffffff');
+    const T = lab.c.getImageData(0, 0, W, h).data, ramps = { y: [o.ramp, ['#6b5a1c', '#54451a', '#443714', '#342a0e']], r: [['#ffc0a4', '#ff5a3c', '#f03020', '#b81812'], ['#8a2c22', '#6e1e18', '#5a1612', '#46100e']] };
+    for (const q in ramps) ramps[q] = ramps[q].map(r => r.map(u32)); const HR = HOT.map(u32), BLK = u32('#1c1204'), BL2 = u32('#0c0a04'), PALE = u32('#e8d48a');
     for (let y = 0; y < h; y++) for (let x = 0; x < W; x++) {
       const X = side > 0 ? x : W - 1 - x, dx = cx - X - .5, dy = cy - y - .5, r = hyp(dx, dy), t = (Math.atan2(dy, dx) + A) / (2 * A); if (t < 0 || t > 1) continue; const w = mix(w0, w1, t); if (r > R || r < R - w) continue;
       const v = t * top, q = (R - r) / w, z = ramps[v >= o.red ? 'r' : 'y'], b = clamp(Math.floor(q * 3.2 + (FT.Px.mix(x, y, .5, 0, 1) ? .30 : -.05)), 0, 3), i = y * W + x; inside[i] = 1;
-      const big = Math.abs(v - Math.round(v / step) * step) * arc < .52 && t > .01, small = Math.abs(v - Math.round(v / sub) * sub) * arc < .52 && q > .62, ink = T[i * 4 + 3] > 0, line = big || small || ink; P.push({ i, t, on: line ? BLK : z[0][b], off: ink ? PALE : line ? BL2 : z[1][b], hot: line ? BLK : HR[b], gon: line ? BLK : ramps.g[0][b], goff: ink ? WH : line ? BL2 : ramps.g[1][b] });
+      const big = Math.abs(v - Math.round(v / step) * step) * arc < .52 && t > .01, small = Math.abs(v - Math.round(v / sub) * sub) * arc < .52 && q > .62, ink = T[i * 4 + 3] > 0, line = big || small || ink; P.push({ i, t, on: line ? BLK : z[0][b], off: ink ? PALE : line ? BL2 : z[1][b], hot: line ? BLK : HR[b] });
     }
     for (let y = 0; y < h; y++) for (let x = 0; x < W; x++) if (!inside[y * W + x]) { let e = false; for (let j = -1; j <= 1 && !e; j++) for (let i = -1; i <= 1; i++) { const a = x + i, b = y + j; if (a >= 0 && b >= 0 && a < W && b < h && inside[b * W + a]) { e = true; break; } } if (e) { px[y * W + x] = BL2; E.push(y * W + x); } }
-    P.sort((a, b) => a.t - b.t); for (const q of P) px[q.i] = q.off; return { im, px, P, E, n: 0, z0: 0, z1: 0, hot: false, alarm: false, W, h, R, A, cx, cy, w0, w1, side, top };
+    P.sort((a, b) => a.t - b.t); for (const q of P) px[q.i] = q.off; return { im, px, P, E, n: 0, hot: false, alarm: false, W, h, R, A, cx, cy, w0, w1, side, top };
   }
   function fill(d, t, hot) {
     const P = d.P, px = d.px; if (hot !== d.hot) { d.hot = hot; for (let i = 0; i < d.n; i++) px[P[i].i] = hot ? P[i].hot : P[i].on; }
     while (d.n < P.length && P[d.n].t <= t) { const q = P[d.n++]; px[q.i] = hot ? q.hot : q.on; } while (d.n > 0 && P[d.n - 1].t > t) { const q = P[--d.n]; px[q.i] = q.off; }
   }
-  // the green part moves: put back what it covered last time, then lay it over the bar where it is now
-  function green(d, z) {
-    const P = d.P, px = d.px, at = t => { let a = 0, b = P.length; while (a < b) { const m = a + b >> 1; if (P[m].t < t) a = m + 1; else b = m; } return a; }, a = z ? at(z.lo / d.top) : 0, b = z ? at(z.hi / d.top) : 0;
-    for (let i = d.z0; i < d.z1; i++) { const q = P[i]; px[q.i] = i < d.n ? d.hot ? q.hot : q.on : q.off; } for (let i = a; i < b; i++) { const q = P[i]; px[q.i] = i < d.n ? q.gon : q.goff; } d.z0 = a; d.z1 = b;
-  }
   const alarm = (d, on) => { if (d.alarm === on) return; d.alarm = on; const c = u32(on ? '#ff3a20' : '#0c0a04'); for (const e of d.E) d.px[e] = c; };
   const spot = (d, x, y, t, r) => { const a = -d.A + t * 2 * d.A; return [x + (d.side > 0 ? d.cx - Math.cos(a) * r : d.W - d.cx + Math.cos(a) * r) - .5, y + d.cy - Math.sin(a) * r - .5]; };
-  function needle(U, d, x, y, t, col, from, to) { if (!(t >= 0)) return; const w = mix(d.w0, d.w1, t), p = spot(d, x, y, t, from === undefined ? d.R + 1 : d.R - w + from), q = spot(d, x, y, t, d.R - w - (to || 5)); for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) U.px.line(p[0] + i, p[1] + j, q[0] + i, q[1] + j, '#0c0a04'); U.px.line(p[0], p[1], q[0], q[1], col); }
+  function needle(U, d, x, y, t, col) { if (!(t >= 0)) return; const w = mix(d.w0, d.w1, t), p = spot(d, x, y, t, d.R + 1), q = spot(d, x, y, t, d.R - w - 5); for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) U.px.line(p[0] + i, p[1] + j, q[0] + i, q[1] + j, '#0c0a04'); U.px.line(p[0], p[1], q[0], q[1], col); }
   // gears along the inside of the curve, one picture per lit gear
   function gearStrip(n, d) {
     const R = d.R - d.w1 - 6, wg = 11, cell = 13, span = n * cell / (R - wg / 2), h = Math.ceil(2 * R * Math.sin(span / 2)) + 6, W = Math.ceil(R * (1 - Math.cos(span / 2)) + wg + 4), L = [], cy = h / 2, cx = R + 2;
@@ -541,7 +637,7 @@
     for (const q of a.fan) { const u = q[1] * sn + q[2] * cs, v = q[1] * cs - q[2] * sn, hw = u < neck ? a.shaft : (a.tip - u) / a.head * a.wide + .4, d = Math.max(Math.abs(v) - hw, a.tail - u, u - a.tip); px[q[0]] = d <= 0 ? !bad && Math.abs(v) < a.shaft * .42 && u < neck + a.head * .3 ? a.core : col[v < -hw * .35 ? 0 : v < hw * .4 ? 1 : 2] : d <= 1.35 ? a.ink : 0; }
     a.P.c.putImageData(a.im, 0, 0); return a.P.cv;
   }
-  const ENDS = { sticky: ['STICKY', 'TIRES'], hot: ['HOT', 'TIRES'], warm: ['WARM', 'TIRES'], cold: ['COLD', 'TIRES'], left: ['BOGGED', 'OUT'], right: ['TOO MUCH', 'GAS'] }, HEAT = ['#3c8cff', '#ff8a24', '#ffd21c', '#48ff5c'];
+  const ENDS = { sticky: ['STICKY', 'TIRES'], hot: ['HOT', 'TIRES'], warm: ['WARM', 'TIRES'], cold: ['COLD', 'TIRES'], left: ['BOGGED', 'OUT'], right: ['TOO MUCH', 'GAS'] };
   function meter(U, q, L, m, dt) {
     const b = L.burn, a = q.arc, two = st.n > 1, c = U.c, f = F, v = FT.app && FT.app.view, at = v && v.spot && v.spot(q.p.lane), H = two ? a.cy + 9 : a.H, sx = at ? (at[0] - U.ox) / HP : U.vw * (q.p.lane ? .72 : .25), sy = at ? (at[1] - U.oy) / HP : U.vh * .51, left = sx < U.vw / 2, half = U.vw / 2, side = 66;
     // over the roof of its car, between the strip and the gauges, never outside the picture
@@ -556,15 +652,36 @@
     c.setTransform(P, 0, 0, P, Math.round(nx), ny); big(c, -(sw >> 1), two ? -6 : -12, s); c.setTransform(1, 0, 0, 1, 0, 0); if (!two) f.whtS(c, bx, by - 1, 'GRIP');
     if (!b.out) { const n = Math.round((tw - 2) * clamp(b.left / (b.time || 5), 0, 1)); U.px.rect(tx, by, tw, 5, '#08090c').rect(tx + 1, by + 1, tw - 2, 3, '#343942'); if (n > 0) U.px.rect(tx + 1, by + 1, n, 3, low ? '#ff4a30' : b.left <= 2 ? '#ff8a1c' : '#ffd21c').rect(tx + 1, by + 1, n, 1, low ? '#ffb09c' : b.left <= 2 ? '#ffd8a0' : '#fff2a0'); }
   }
-  function symbol(h) { const k = warmth(h), L = st.U.minis; if (!L[k]) { const P = new FT.Px(11, 11), a = HEAT[k]; P.ell(5.5, 5.5, 5.5, 5.5, '#08090c').ell(5.5, 5.5, 4.6, 4.6, a).ell(5.5, 5.5, 2.7, 2.7, '#08090c').ell(5.5, 5.5, 1.8, 1.8, '#c4ccd6').rect(2, 2, 2, 1, '#ffffff'); L[k] = P.cv; } return L[k]; }
+
+  /* ---- the launch ---- the rev counter of this very car (gauges.js) in the place of the burnout meter: asleep while it rolls in, awake as soon as it is staged, through the whole tree until the car leaves. Then the last word */
+  const WORD = 1.5;
+  function launch(U, q, L, m, dt) {
+    const T = q.tach, on = L.step === 'staged' || L.step === 'set', said = m.shot && m.shotT < WORD && L.step !== 'set'; q.box = null; if (!T || (!said && !on && L.step !== 'creep')) { q.lx = undefined; return; }
+    // the middle of its lower edge belongs over the car, a little in front of the windshield. In the picture, below the strip, and for two players on their own half and clear of the tree
+    const c = U.c, two = st.n > 1, v = FT.app && FT.app.view, at = v && v.spot && v.spot(q.p.lane), sx = at ? (at[0] - U.ox) / HP : U.vw * (q.p.lane ? .69 : .31), sy = at ? (at[1] - U.oy) / HP : U.vh * .65, half = U.vw / 2, a = T.ax + 1, b = T.w - T.ax + 1, left = sx < half;
+    const x = two ? left ? clamp(sx, a, half - b - 8) : clamp(sx, half + a + 8, U.vw - b) : clamp(sx, a, U.vw - b), y = clamp(sy - 20, U.sy + (st.race.lanes.length > 1 ? 35 : 19) + T.h, U.vh - 2);
+    if (q.lx === undefined) { q.lx = x; q.ly = y; q.up = 0; } const e = Math.min(1, dt * 10); q.lx += (x - q.lx) * e; q.ly += (y - q.ly) * e; q.up += dt; let X = Math.round(q.lx), Y = Math.round(q.ly); const pop = t => st.calm ? 1 : 1 - .4 * clamp(1 - t / .12, 0, 1);
+    if (said) {
+      const [t0, t1, k] = m.shot, W = two ? F.end1[k] : F.end2[k], lh = two ? 9 : 17, wd = (Math.max(W.width(t0), W.width(t1)) >> 1) + 2, s = pop(m.shotT), gx = q.x + q.gears.dx, gw = q.gears.L[0].width; Y -= Math.min(T.h >> 1, lh + (two ? 6 : 8)); X = two ? q.right ? clamp(X, half + wd + 1, gx - wd - 1) : clamp(X, gx + gw + wd + 1, half - wd - 1) : clamp(X, gx + gw + wd + 1, U.vw - U.speed.W - wd + 9);      // clear of the gears, the speed dial (it curves away at this height) and the other half
+      q.box = [X - wd, Y - lh, wd * 2, lh * 2];
+      c.globalAlpha = clamp((WORD - m.shotT) / .16, 0, 1); c.setTransform(s, 0, 0, s, X, Y); W(c, 0, 1 - lh, t0, 'c'); W(c, 0, 1, t1, 'c');
+    } else {
+      const z = L.band, s = pop(q.up); GAUGE.rpm = on && L.set || L.s.rpm; GAUGE.lo = z.lo; GAUGE.hi = z.hi; GAUGE.best = z.best; GAUGE.spool = L.spool; GAUGE.near = on ? m.near : 0; GAUGE.on = on || st.calm; T.draw(GAUGE); q.box = [X - T.ax, Y - T.ay, T.w, T.h];
+      c.globalAlpha = on || !st.calm ? 1 : .5; c.setTransform(s, 0, 0, s, X, Y); c.drawImage(T.cv, -T.ax, -T.ay);
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; q.on = on && !said;
+  }
+  const GAUGE = { rpm: 0, lo: 0, hi: 0, best: 0, spool: null, near: 0, on: false };
 
   function gauges(race) {                                              // made for these cars and this screen size
-    const U = st.U; if (!U) return; fonts(); const two = st.n > 1, h = clamp(U.vh - 56 - 19, 60, 158), R = Math.max(h * .66, 60); U.y = U.vh - 18 - h; U.set = []; U.minis = [];
+    const U = st.U; if (!U) return; fonts(); const two = st.n > 1, h = clamp(U.vh - 56 - 19, 60, 158), R = Math.max(h * .66, 60); U.y = U.vh - 18 - h; U.set = [];
     for (const p of st.pl) {
       const L = race.lanes[p.lane]; if (!L) continue; const c = L.car, right = two && p.i === 1, d = dial({ h, side: right ? -1 : 1, R, w0: 6, w1: 11, top: topRpm(c), red: c.red, step: 1000, sub: c.red < 4500 ? 250 : 500, div: 1000, ramp: right ? ['#e4f6ff', '#8cd0ff', '#48a4f8', '#1c70d4'] : ['#fff6a8', '#ffdc2c', '#ffc000', '#d88c00'] });
-      U.set.push({ p, right, d, x: right ? U.vw - d.W - 1 : 1, gears: gearStrip(c.gears.length, d), arc: arch(two, p.hue) });
+      U.set.push({ p, right, d, x: right ? U.vw - d.W - 1 : 1, gears: gearStrip(c.gears.length, d), arc: arch(two, p.hue), tach: FT.tach ? FT.tach(c, { size: two ? 'small' : 'big' }) : null, away: !L.burn && L.step !== 'go' && L.step !== 'done' ? 1 : 0 });
+      const T = U.set[U.set.length - 1].tach; if (T) T.draw(Object.assign(GAUGE, { rpm: c.idle, lo: L.band.lo, hi: L.band.hi, best: L.band.best, spool: L.spool, near: 0, on: st.calm }));      // the first time takes longest, so not in front of everybody
     }
     if (!two && U.set.length) { const c = race.lanes[st.pl[0].lane].car, top = Math.ceil(((c.idealMph || c.mph) * 1.06 + 4) / 20) * 20; U.speed = dial({ h, side: -1, R, w0: 6, w1: 11, top, red: 1e9, step: 20, sub: 10, div: 1, ramp: ['#fff6a8', '#ffdc2c', '#ffc000', '#d88c00'] }); } else U.speed = null;
+    U.soon = letters(two);
     // the strip from start to finish: one road per lane, the left lane on top, each with its own car on it
     const w = U.vw - 30, P = new FT.Px(w, 33), x0 = U.x0 = 38, x1 = U.x1 = w - 6, mid = Math.round((x0 + x1) / 2); U.strip = P.cv; U.sx = 27; U.sy = 3;
     for (let i = 0; i < race.lanes.length; i++) { const y = 13 + i * 16, p = st.pl.find(q => q.lane === i), col = p ? p.i ? '#4aa8ff' : '#ff8c1f' : '#aab2be'; P.rect(0, y, w, p ? 4 : 3, '#08090c').rect(1, y + 1, w - 2, p ? 2 : 1, col).rect(x0, y, 1, 3, '#ffffff'); }
@@ -573,20 +690,22 @@
   }
   const speedOf = L => L.mph != null && (L.step === 'done' || L.mph) ? L.mph : L.s.v * FT.MPH;
   function drawHud(race, dt) {
-    const U = st.U; if (!U || !U.set) return; const c = U.c, f = F, two = st.n > 1, vw = U.vw, vh = U.vh, top = U.sy + 37; c.clearRect(0, 0, vw, vh); c.drawImage(U.strip, U.sx, U.sy);
+    const U = st.U; if (!U || !U.set) return; const c = U.c, f = F, two = st.n > 1, vw = U.vw, vh = U.vh, top = U.sy + 37, soon = U.soon.pop(); if (soon) soon[0].width(soon[1]); c.clearRect(0, 0, vw, vh); c.drawImage(U.strip, U.sx, U.sy);
     for (let i = race.lanes.length - 1; i >= 0; i--) { const L = race.lanes[i], p = st.pl.find(q => q.lane === i), a = L.icon || U.cars[p ? p.i : 2], x = U.x0 + clamp(L.s.x / FT.D.ft1320, -.03, 1.03) * (U.x1 - U.x0); c.drawImage(a, Math.round(U.sx + x - a.width + 1), U.sy + 14 + i * 16 - a.height); }
     for (const q of U.set) {
-      const p = q.p, L = race.lanes[p.lane], s = L.s, m = p.m, going = L.step === 'go' || L.step === 'done', d = q.d, t = clamp(s.rpm / d.top, 0, 1), hot = going && !!L.shiftNow && !s.blown, x = q.x, y = U.y, side = q.right ? 'r' : '', b = L.burn, z = zoneOf(L);
-      fill(d, t, hot && (st.calm || !(race.now * 12 & 1))); green(d, z); alarm(d, !!(b && m.edge && !b.out && b.tip > 0 && (st.calm || (race.now * 11 & 1)))); c.putImageData(d.im, x, y); c.drawImage(q.gears.L[Math.min(s.gear, q.gears.L.length - 1)], x + q.gears.dx, y + q.gears.dy);
-      if (z) for (const v of [z.lo, z.hi]) needle(U, d, x, y, clamp(v / d.top, 0, 1), '#8cff70', 0, 3); needle(U, d, x, y, t, going ? '#ff4428' : '#ffffff');
+      const p = q.p, L = race.lanes[p.lane], s = L.s, m = p.m, going = L.step === 'go' || L.step === 'done', d = q.d, t = clamp(s.rpm / d.top, 0, 1), hot = going && !!L.shiftNow && !s.blown, side = q.right ? 'r' : '', b = L.burn, e = U.speed;
+      // on the line there is one gauge to look at, the one over the car: the big ones slide out to the sides and come back when it leaves
+      const to = b || going || !q.tach ? 0 : 1; q.away = st.calm ? to : clamp(q.away + (to ? dt : -dt) / .22, 0, 1); const gone = sm(0, 1, q.away), out = Math.round(gone * (d.W + 24)), x = q.x + (q.right ? out : -out), y = U.y, low = vh - 15 + Math.round(gone * 18), tiny = low + 6;
+      if (q.away < 1) {
+        fill(d, t, hot && (st.calm || !(race.now * 12 & 1))); alarm(d, !!(b && m.edge && !b.out && b.tip > 0 && (st.calm || (race.now * 11 & 1)))); c.putImageData(d.im, x, y); c.drawImage(q.gears.L[Math.min(gearNow(p, s), q.gears.L.length - 1)], x + q.gears.dx, y + q.gears.dy); needle(U, d, x, y, t, going ? '#ff4428' : '#ffffff');
+      }
       const big = q.right ? f.sky : f.yel, v = Math.round(speedOf(L)), clock = (L.clock || 0).toFixed(L.step === 'done' ? 3 : 2), dead = L.blown || s.blown, X = two ? q.right ? vw - 6 : 28 : vw >> 1, al = two ? side : 'c';
-      if (!b && !going && L.heat != null) { const str = pct(L.heat), w = 14 + f.whtS.width(str), sx = two ? q.right ? vw - 6 - w : 28 : X - (w >> 1); c.drawImage(symbol(L.heat), sx, top - 1); (L.heat >= .92 ? f.grnS : f.whtS)(c, sx + 14, top + 1, str); }
-      if (going) { big(c, X, top, dead ? '-.--' : clock, al); if (L.rt != null) (L.red ? f.redS : FT.isPerfect && FT.isPerfect(race.cfg, L.rt) ? f.grnS : f.whtS)(c, X, top + 17, (L.red ? 'RED ' : 'RT ') + rtx(L.rt), al); }
-      if (two) { if (q.right) { f.tiny(c, vw - 6, vh - 9, 'MPH', 'r'); big(c, vw - 21, vh - 15, v, 'r'); } else f.tiny(c, big(c, 6, vh - 15, v) + 3, vh - 9, 'MPH'); continue; }
-      f.tiny(c, f[hot ? 'hot' : 'yel'](c, 5, vh - 15, m.rpm) + 3, vh - 9, 'RPM'); const e = U.speed, sp = clamp(s.v * FT.MPH / e.top, 0, 1), ex = vw - e.W - 1; fill(e, sp, false); c.putImageData(e.im, ex, y); needle(U, e, ex, y, sp, '#ff4428'); f.tiny(c, vw - 5, vh - 9, 'MPH', 'r'); big(c, vw - 20, vh - 15, v, 'r');
+      if (going) { big(c, X, top, dead ? '-.--' : clock, al); if (L.rt != null) (L.red ? f.redS : FT.isPerfect && FT.isPerfect(race.cfg, L.rt) ? f.grnS : f.whtS)(c, X, top + 17, (L.red ? 'RED ' : 'RT ') + rtx(L, race), al); }
+      if (q.away === 1) continue; if (two) { if (q.right) { f.tiny(c, vw - 6, tiny, 'MPH', 'r'); big(c, vw - 21, low, v, 'r'); } else f.tiny(c, big(c, 6, low, v) + 3, tiny, 'MPH'); continue; }
+      f.tiny(c, f[hot ? 'hot' : 'yel'](c, 5, low, m.rpm) + 3, tiny, 'RPM'); const sp = clamp(s.v * FT.MPH / e.top, 0, 1), ex = vw - e.W - 1 + out; fill(e, sp, false); c.putImageData(e.im, ex, y); needle(U, e, ex, y, sp, '#ff4428'); f.tiny(c, vw - 5, tiny, 'MPH', 'r'); big(c, vw - 20, low, v, 'r');
       const O = race.lanes[1 - p.lane]; if (O && (O.step === 'go' || O.step === 'done')) { f.whtS(c, vw - 5, top, O.blown || O.s.blown ? '-.--' : (O.clock || 0).toFixed(2), 'r'); f.whtS(c, vw - 5, top + 10, Math.round(speedOf(O)), 'r'); }
     }
-    for (const q of U.set) { const L = race.lanes[q.p.lane]; if (L.burn && L.burn.tip !== undefined) meter(U, q, L, q.p.m, dt); }
+    for (const q of U.set) { const L = race.lanes[q.p.lane]; if (L.burn && L.burn.tip !== undefined) { q.box = null; meter(U, q, L, q.p.m, dt); } else launch(U, q, L, q.p.m, dt); }
   }
 
   /* ---- buttons on the picture ---- */
@@ -609,7 +728,7 @@
   function mount(root, o) {
     unmount(); o = Object.assign({}, BASE, o); o.on = o.on || {}; const n = o.players === 2 ? 2 : 1; root.classList.add('dk'); root.classList.toggle('dk2', n > 1);
     st = { root, o, n, race: null, pl: [], dirty: true, calm: !!(g.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), hudEl: o.hud === false ? null : o.hud || document.getElementById('hud') }; st.probe = el('dk-probe', root);
-    for (let i = 0; i < n; i++) { const p = { i, lane: i, hue: i ? 'blue' : 'orange', down: false, finger: null, key: false, ui: {}, m: {}, knob: { x: 0, y: 0, vx: 0, vy: 0, dx: 0, dy: 0, held: false, still: false }, pedal: { x: 0, v: 0, still: false } }; p.zs = el('dk-zone', root); p.zg = el('dk-zone', root); const who = n > 1 ? ', player ' + (i + 1) : ''; for (const [z, s] of [[p.zs, 'Shift'], [p.zg, 'Gas']]) { z.setAttribute('role', 'button'); z.setAttribute('aria-label', s + who); z.dataset.c = s.toLowerCase() + (i + 1); } st.pl.push(p); hands(p); }
+    for (let i = 0; i < n; i++) { const p = { i, lane: i, hue: i ? 'blue' : 'orange', down: false, finger: null, key: false, brake: false, grip: new Set(), ui: {}, m: {}, knob: {}, pedal: { x: 0, v: 0, still: false } }; p.zs = el('dk-zone', root); p.zg = el('dk-zone', root); const who = n > 1 ? ', player ' + (i + 1) : ''; for (const [z, s] of [[p.zs, 'Shift'], [p.zg, 'Gas']]) { z.setAttribute('role', 'button'); z.setAttribute('aria-label', s + who); z.dataset.c = s.toLowerCase() + (i + 1); } st.pl.push(p); hands(p); }
     root.addEventListener('touchstart', block, { passive: false }); root.addEventListener('contextmenu', block); for (const [t, f] of WIN) g.addEventListener(t, f); document.addEventListener('visibilitychange', onHide);
     if (st.hudEl) { const b = el('dk-hud', st.hudEl); st.U = { box: b, vw: 0, vh: 0 }; b.append(button('dk-quit', 'Quit the race', crossArt(), () => st && st.o.on.quit && st.o.on.quit())); st.back = button('dk-back', 'Back to the car', backArt(), () => { FT.deck.away(false); if (st && st.o.on.recenter) st.o.on.recenter(); }); st.back.hidden = !away; b.append(st.back); }
     layout(); if (st.U) hudSize();
@@ -622,9 +741,12 @@
     mount, unmount, update, lift,
     set(o) { if (!st) return; const l = st.o.lefty; Object.assign(st.o, o, { on: Object.assign(st.o.on, o.on), players: st.o.players }); if (l !== st.o.lefty) { lift(); st.dirty = true; } },
     away(v) { away = !!v; if (st && st.back) st.back.hidden = !away; },
-    shifter(root, id, o) { o = o || {}; const p = { hue: o.hue || 'orange', ui: { seat: root }, knob: { D: o.size || 110, vx: 0, vy: 0, dx: 0, dy: 0, held: false, still: false } }, n = FT.CAR && FT.CAR[id] ? FT.CAR[id].gears.length : 3; root.classList.add('dk-seat'); lever(p, id, n, o.k || clamp(g.devicePixelRatio || 1, 1, 3)); moveLever(p, 0, o.gear || 0); if (o.lit) { show(p.ui.ring, 1); show(p.ui.ballLit, 1); } return p; },
-    warm(players, w, cars) {                                                 // paint the parts while a menu is up, one at a time, so the race starts without a hitch
-      if (st || list) return; list = []; const b = document.createElement('div'), q = document.getElementById('game'); b.style.cssText = 'position:fixed;left:-9999px;top:0;width:' + (w || (q && q.clientWidth) || Math.min(520, g.innerWidth)) + 'px'; document.body.append(b); try { mount(b, { players, hud: false }); for (const p of st.pl) for (const id of cars || []) if (st.art && FT.CAR[id]) lever(p, id, FT.CAR[id].gears.length, Math.min(2.25, st.art.k)); } finally { unmount(); b.remove(); const L = list; list = null; const next = () => { if (st || !L.length) return; const [n, a] = L.shift(); art(n, ...a); setTimeout(next, 25); }; setTimeout(next, 25); }
+    shifter(root, id, o) { o = o || {}; const p = { hue: o.hue || 'orange', ui: { seat: root }, knob: { D: o.size || 110 } }, n = FT.CAR && FT.CAR[id] ? FT.CAR[id].gears.length : 3; root.classList.add('dk-seat'); lever(p, id, n, o.k || clamp(g.devicePixelRatio || 1, 1, 3)); moveLever(p, 0, o.gear || 0); if (o.lit) { show(p.ui.ring, 1); show(p.ui.ballLit, 1); } p.go = (gear, push) => steer(p.knob, gear, push !== false); p.nudge = why => nudge(p.knob, why); p.step = dt => moveLever(p, dt, p.knob.gear); return p; },
+    kind: id => kindOf(leverOf(id)),
+    gauge(i) { const q = st && st.U && st.U.set && st.U.set[i || 0], b = q && q.box; return b ? { box: [b[0] * HP + st.U.ox, b[1] * HP + st.U.oy, b[2] * HP, b[3] * HP], on: q.on, word: q.on || !q.p.m.shot ? '' : q.p.m.shot[0] + ' ' + q.p.m.shot[1] } : null; },
+    warm(players, w, cars) {                                                 // paint the parts while a menu is up, one at a time, so the race starts without a hitch. The promise says: all painted, or a race began
+      if (st || list) return Promise.resolve(); let L; list = []; const b = document.createElement('div'), q = document.getElementById('game'); b.style.cssText = 'position:fixed;left:-9999px;top:0;width:' + (w || (q && q.clientWidth) || Math.min(520, g.innerWidth)) + 'px'; document.body.append(b); try { mount(b, { players, hud: false }); for (const p of st.pl) for (const id of cars || []) if (st.art && FT.CAR[id]) lever(p, id, FT.CAR[id].gears.length, Math.min(2.25, st.art.k)); } finally { unmount(); b.remove(); L = list; list = null; }
+      const soon = letters(players === 2); return new Promise(done => { const next = () => { if (st || !(L.length + soon.length)) return done(); try { if (L.length) { const [n, a] = L.shift(); art(n, ...a); } else for (const t = performance.now(); soon.length && performance.now() - t < 3;) { const q = soon.pop(); q[0].width(q[1]); } } catch (e) { console.error(e); } setTimeout(next, 12); }; setTimeout(next, 12); });
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

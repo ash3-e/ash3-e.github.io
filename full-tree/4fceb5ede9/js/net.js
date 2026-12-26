@@ -2,6 +2,8 @@
 
    ---- For the race code: `session`, handed over by the lobby as api.start(cfg, session) ----
    cfg.lanes[0] is always this phone's driver (who 'p1') and cfg.lanes[1] the other phone (who 'net'), on both phones. Every answer is turned to match.
+   Each lane has the tune its car runs with (null = stock), which is what this race goes by, not what is in the garage now. lane.old = the car as the version
+   before the garage had it: a rival's phone that still runs that one, or both lanes while the lobby itself does.
 
    session.now()             the shared clock, in seconds
    session.treeAt            null, then the moment on that clock when the tree starts. The server picks it as soon as BOTH phones have sent 'set'
@@ -24,14 +26,24 @@
    session.result            null until decided: { winner: 0 | 1 | -1, why, margin, lanes: [slip, slip], online: true }. why is one of FT.judge's.
                              Called off is { winner: -1, why: 'left', off: true, text }. A race lost because the signal was gone too long also has a text that says so. The stake is put aside in here when the tree starts (FT.eco.hold) and given back if the race is called off.
                              Call FT.eco.settle(cfg, result) once for every other result, best in finish().then(), so it is paid even if the screen has changed
-   session.rival { number, icon, car }    session.bet    session.ping (ms)    session.over
+   session.rival { number, icon, car, tune, old }    session.bet    session.ping (ms)    session.over
    Positions travel as time since the tree started, so the order at the stripe on the screen is the order the judge sees, whatever the clocks say. */
 (function (g) {
   const FT = g.FT = g.FT || {};
-  const V = 1, GRACE = 12, perf = () => g.performance.now(), clamp = (v, a, b) => v < a ? a : v > b ? b : v, ok = v => typeof v === 'number' && isFinite(v);
+  const V = 1, GAME = 2, GRACE = 12, perf = () => g.performance.now(), clamp = (v, a, b) => v < a ? a : v > b ? b : v, ok = v => typeof v === 'number' && isFinite(v);
   // state: 'off' | 'calling' | 'in' | 'taken' (pick another number) | 'lost' (trying again at retryAt) | 'shut' (see why: full, old, moved, kicked)
   // open: the lobby screen sets it while it is up. cover(bet): the lobby answers whether the wallet has that much
   const N = FT.net = { ready: true, state: 'off', why: '', open: false, me: 0, players: new Map(), chat: [], dares: new Map(), session: null, max: 5000, ping: 0, offset: 0, retryAt: 0, tries: 0, cover: () => true };
+
+  /* ---- tuned cars. Every car goes out with its tune as short text, '' = as it left the factory. The version before the garage sends none: it knows stock cars and
+     seven built ones, so those are what its drivers are in and what this phone shows. A lobby from back then drops the text and would not believe the time slip of a
+     tuned car, so in there (N.old) everybody drives the cars of that version. ---- */
+  const SHAPE = /^\d{1,10}(?:[a-z](?:\d+(?:\.\d+)?|\.\d+)?)*$/, LESS = { elcaminols: { boost: 16 }, chevelle: { spark: 29 } }, GEARS = { challenger: 4, magnum: 3 };      // LESS: with today's parts these two would beat their old times. GEARS: how many these had, the others have as many as ever
+  const fits = s => typeof s === 'string' && s.length <= 80 && (s === '' || SHAPE.test(s));
+  N.old = false;
+  N.text = id => { let s = ''; try { if (FT.tuneText && FT.eco && FT.eco.tuneOf) s = FT.tuneText(id, FT.eco.tuneOf(id)); } catch (e) { console.error(e); } if (!fits(s)) s = String(s).replace(/[a-z]-[\d.]*/g, ''); return fits(s) ? s : ''; };      // this player's own car as it is in the garage
+  N.tune = (id, s) => { if (typeof s === 'string') return fits(s) && FT.tuneRead ? FT.tuneRead(id, s) : null; const P = FT.PARTS && FT.PARTS[id]; return P && P.was && FT.tuneFix ? FT.tuneFix(id, { fit: P.was, set: LESS[id] || {} }) : null; };      // from the lobby: text, or nothing at all
+  N.spec = (id, s) => FT.spec ? FT.spec(id, N.tune(id, s)) : FT.CAR && FT.CAR[id];
 
   const L = g.location;                                                        // the dev server runs a lobby too: http://<computer>:8123/?online means that one, whatever config.js says. At home only
   if (L && /[?&]online\b/.test(L.search) && /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|[\w-]+\.local$)/.test(L.hostname)) FT.ONLINE = 'ws://' + L.host + '/lobby';
@@ -57,7 +69,7 @@
   try { const q = JSON.parse(g.localStorage.getItem('fulltree.bet')), age = q ? Math.max(0, Date.now() - q.at) : LATE; if (age < LATE && q.id && q.bet > 0) guess = Object.assign(q, { at: perf() - age }); } catch (e) { /* nothing there */ }
   const set = (s, why) => { N.state = s; N.why = why || ''; emit('state', s); };
   const post = o => { if (!ws || ws.readyState !== 1 || (N.state !== 'in' && o.t !== 'hi' && o.t !== 'clk')) return false; ws.send(JSON.stringify(o)); return true; };
-  const hi = () => post({ t: 'hi', v: V, n: String(who.number), icon: who.icon | 0, car: who.car, key: myKey(), here: N.open ? 1 : 0, race: cur ? cur.id : 0, last: guess && perf() - guess.at < LATE ? guess.id : 0 });
+  const hi = () => post({ t: 'hi', v: V, g: GAME, n: String(who.number), icon: who.icon | 0, car: who.car, tune: N.text(who.car), key: myKey(), here: N.open ? 1 : 0, race: cur ? cur.id : 0, last: guess && perf() - guess.at < LATE ? guess.id : 0 });
   const clk = () => { clkAt = perf(); if (post({ t: 'clk', c: clkAt }) && lastIn >= asked) asked = clkAt; };
   const sync = n => { for (let i = 0; i < n; i++) setTimeout(clk, i * 110); };
   function drop() { const s = ws; ws = null; clearInterval(pulse); if (s) { s.onopen = s.onmessage = s.onclose = s.onerror = null; try { s.close(); } catch (e) { /* closed */ } } }
@@ -93,13 +105,13 @@
 
   /* ---- what a player can do ---- */
   const quiet = new Set(), have = bet => { try { return !bet || N.cover(bet) ? 1 : 0; } catch (e) { return 0; } };
-  N.card = w => { who = Object.assign(who || {}, w); if (N.state === 'taken') return hi(); const m = { t: 'me' }; if (w.number !== undefined) m.n = String(w.number); if (w.icon !== undefined) m.icon = w.icon | 0; if (w.car !== undefined) m.car = w.car; return post(m); };
+  N.card = w => { who = Object.assign(who || {}, w); if (N.state === 'taken') return hi(); const m = { t: 'me' }; if (w.number !== undefined) m.n = String(w.number); if (w.icon !== undefined) m.icon = w.icon | 0; if (w.car !== undefined) { m.car = w.car; m.tune = N.text(w.car); } return post(m); };
   N.here = () => { rest = false; return post({ t: 'me', here: 1, away: 0 }); };      // back from the track, ready for the next one
   N.away = on => { rest = !!on; return post({ t: 'me', away: on ? 1 : 0 }); };       // still connected, but busy with something else
   N.say = text => post({ t: 'say', m: text });
-  N.dare = (to, terms, car, dial) => post({ t: 'dare', to: to || 0, terms, car, dial, have: have(terms.bet) });
-  N.take = (d, car, dial) => post({ t: 'take', id: d.id, rev: d.rev, bet: d.terms.bet, car, dial, have: have(d.terms.bet) });
-  N.counter = (d, terms, car, dial) => post({ t: 'back', id: d.id, rev: d.rev, terms, car, dial, have: have(terms.bet) });
+  N.dare = (to, terms, car, dial) => post({ t: 'dare', to: to || 0, terms, car, tune: N.text(car), dial, have: have(terms.bet) });
+  N.take = (d, car, dial) => post({ t: 'take', id: d.id, rev: d.rev, bet: d.terms.bet, car, tune: N.text(car), dial, have: have(d.terms.bet) });
+  N.counter = (d, terms, car, dial) => post({ t: 'back', id: d.id, rev: d.rev, terms, car, tune: N.text(car), dial, have: have(terms.bet) });
   N.nope = d => post({ t: 'nope', id: d.id });
   N.secs = d => Math.max(0, (d.until - perf() - N.offset) / 1000);             // how long a challenge has left
   N.muted = o => !!o && (quiet.has('p' + (o.who || o.p)) || quiet.has('n' + o.n));
@@ -112,7 +124,7 @@
   /* ---- what the lobby says ---- */
   const HEAR = {
     hi(m) {
-      N.me = m.you; N.max = m.max; if (!samples.length) N.offset = m.now - perf(); sync(4); N.tries = 0;
+      N.me = m.you; N.max = m.max; N.old = !m.g; if (!samples.length) N.offset = m.now - perf(); sync(4); N.tries = 0;
       N.players = new Map(m.people.map(p => [p.p, p])); N.dares = new Map(m.dares.map(d => [d.id, d]));
       const seen = new Map(); for (const l of N.chat.concat(m.chat)) seen.set(l.at + ':' + l.id, l); N.chat = Array.from(seen.values()).sort((a, b) => a.at - b.at).slice(-80);
       set('in'); if (rest) N.away(true); emit('people'); emit('chat', null); emit('dares', {});
@@ -145,7 +157,7 @@
     const S = FT.store, d = q.bet * ((w < 0 ? 0 : w === q.me ? 1 : -1) - q.won); if (!d || !S || !S.data) return; S.data.cash = Math.max(0, S.data.cash + d); if (S.save) S.save();
     N.note = q.shut ? w < 0 ? 'Nobody won that last race. Your $' + q.bet + ' is back.' : 'That last race went your way after all. You won the $' + q.bet + '.' : lost ? 'The lobby lost track of that race. Your $' + q.bet + ' is back.' : w < 0 ? 'You both lost the signal, so nobody won. Your $' + q.bet + ' is back.' : w === q.me ? (q.left ? 'They left before you did, so the $' + q.bet + ' is yours after all.' : 'The lobby had your time slip after all. You won the $' + q.bet + '.') : 'The other side finished that race. The $' + q.bet + ' went to them.'; emit('note', N.note);
   }
-  const local = (w, me) => { const f = (l, name) => ({ car: l.car, who: name, number: l.number, icon: l.icon, dial: l.dial }); return { mode: 'online', track: w.track, type: w.type, tree: w.tree, bet: w.bet, lanes: [f(w.lanes[me], 'p1'), f(w.lanes[1 - me], 'net')] }; };
+  const local = (w, me) => { const f = (l, name) => ({ car: l.car, tune: N.tune(l.car, l.tune), old: l.tune === undefined, who: name, number: l.number, icon: l.icon, dial: l.dial }); return { mode: 'online', track: w.track, type: w.type, tree: w.tree, bet: w.bet, lanes: [f(w.lanes[me], 'p1'), f(w.lanes[1 - me], 'net')] }; };
   const bare = o => Object.assign({ rt: null, et: null, mph: null, red: false, blown: false, left: false, x: 0 }, o);
   const make = (id, winner, why, margin, a, b) => ({ winner, why, margin: ok(margin) ? margin : null, lanes: [a, b], online: true, id });
   const GONE = { text: 'Your signal was gone too long, and that counts as leaving.' };
@@ -160,19 +172,21 @@
   const FIELDS = ['rt', 'ft60', 'ft330', 'ft660', 'mph8', 'ft1000', 'et', 'mph', 'x', 'heat', 'lrpm', 'shifts'];
   function makeSession(m) {
     const id = m.id, me = m.me, t0 = m.t0, cfg = local(m.cfg, me), did = {}, heard = {}, buf = [], early = [], P = { x: 0, v: 0, a: 0 };
+    const back = N.old ? 800 : 0, top = cfg.lanes[1].old && GEARS[cfg.lanes[0].car] ? GEARS[cfg.lanes[0].car] - 1 : 9;      // back: a lobby from before lights the tree 1.4 s after 'set', too soon for the rev game that opens with it. top: the last gear the other phone knows of in this car
     const view = { x: 0, v: 0, a: 0, rpm: 0, gear: 0, gas: false, spin: 0, burn: false, blown: false, step: 'creep', age: 0 };
     let fn = null, off = null, lastSnap = -1e9, slip = null, acked = false, theirs = null, wait = 0, gone = false, seen = 0, fix = 0, fixAt = 0, endIt, treeIt;
     const done = new Promise(r => { endIt = r; });
     const say = (type, data) => { if (!fn) return void early.push([type, data]); try { fn(type, data || {}); } catch (e) { console.error(e); } };
     const running = () => S.treeAt !== null && S.now() >= S.treeAt;
     const S = {
-      id, cfg, bet: cfg.bet, rival: { number: cfg.lanes[1].number, icon: cfg.lanes[1].icon, car: cfg.lanes[1].car }, treeAt: null, result: null, over: false, whenTree: new Promise(r => { treeIt = r; }),
+      id, cfg, bet: cfg.bet, rival: { number: cfg.lanes[1].number, icon: cfg.lanes[1].icon, car: cfg.lanes[1].car, tune: cfg.lanes[1].tune, old: cfg.lanes[1].old }, treeAt: null, result: null, over: false, whenTree: new Promise(r => { treeIt = r; }),
       get ping() { return N.ping; }, now: () => (perf() + (off === null ? N.offset : off) - t0) / 1000,
       get on() { return fn; }, set on(f) { fn = f; while (fn && early.length) { const q = early.shift(); say(q[0], q[1]); } },
       send(type, d) {
         if (S.over) return; if (type === 'snap') return snapOut(d); if (type === 'staged') type = 'stage'; if (PASS.indexOf(type) < 0) return;
         const q = {}; if (d && typeof d === 'object') { for (const f of ['t', 'rt', 'rpm', 'gear', 'heat', 'side', 'fell']) if (ok(d[f])) q[f] = d[f]; if (d.kind) q.kind = d.kind; if (type === 'gas') q.on = d.on ? 1 : 0; }
         if (ONCE.indexOf(type) >= 0) { if (did[type]) return; did[type] = q; } if (type === 'stage') did.stage = q; if (type === 'unstage') did.stage = null;
+        if (type === 'shift' && q.gear > top) q.gear = top; if (type === 'set' && back) return void setTimeout(() => { if (!S.over) post({ t: 'r', id, k: type, d: q }); }, back);
         post({ t: 'r', id, k: type, d: q });
       },
       remote() {
@@ -203,7 +217,7 @@
     }
     function snapOut(d) {
       const t = perf(), s = d && (d.s || d); if (t - lastSnap < 160 || !s || !ok(s.x)) return; lastSnap = t; const tree = S.treeAt !== null, n = S.now(), u = d.burn;
-      post({ t: 's', id, d: [Math.round((tree ? n - S.treeAt : n) * 1000), Math.round(clamp(s.x, -80, 990) * 100), Math.round(clamp(s.v || 0, 0, 149) * 100), Math.round(clamp(s.rpm || 0, 0, 14999)), clamp(s.gear | 0, 0, 9), Math.round(clamp(s.spin || 0, 0, 1) * 100),
+      post({ t: 's', id, d: [Math.round((tree ? n - S.treeAt : n) * 1000), Math.round(clamp(s.x, -80, 990) * 100), Math.round(clamp(s.v || 0, 0, 149) * 100), Math.round(clamp(s.rpm || 0, 0, 14999)), clamp(s.gear | 0, 0, top), Math.round(clamp(s.spin || 0, 0, 1) * 100),
         Math.max(0, STEPS.indexOf(d.step)) | (s.gas ? 8 : 0) | (s.blown ? 16 : 0) | (tree ? 32 : 0) | (u && u.on && !u.out ? 64 : 0)] });
     }
     // where the other car is at time t: between two reports, or past the last one the way it was going

@@ -37,5 +37,12 @@
     const w = end[0] < end[1] ? 0 : 1;
     return out(w, L[w].et > L[1 - w].et ? 'holeshot' : 'time', m);                       // slower car, quicker driver
   };
-  FT.isPerfect = (cfg, rt) => rt != null && rt >= FT.PERFECT[cfg.tree] && rt < FT.PERFECT[cfg.tree] + FT.SHARP;
+  FT.isPerfect = (cfg, rt) => rt != null && rt >= FT.PERFECT[cfg.tree] - 5e-4 && rt < FT.PERFECT[cfg.tree] + FT.SHARP;      // whatever reads .000 is a perfect light, not a red one
+
+  /* What people see. rt counts from the last amber (.500 or .400 is perfect), a light counts from the green: .000 is perfect, below that is red. */
+  FT.light = (rt, tree) => rt == null || !isFinite(rt) ? null : rt - FT.PERFECT[tree === 'pro' ? 'pro' : 'full'];
+  FT.lightText = (rt, tree) => lightText(FT.light(rt, tree));
+  FT.oldLight = rt => rt == null || !isFinite(rt) ? null : rt >= .5 ? rt - .5 : rt - .4;          // a saved best that does not say which tree it was
+  FT.lightStr = lightText;                                                                        // the same text for a light that is already worked out
+  function lightText(l) { if (l == null || !isFinite(l)) return ''; const n = Math.round(l * 1000 + 1e-6), t = (Math.abs(n) / 1000).toFixed(3); return (n < 0 ? '-' : '') + (t[0] === '0' ? t.slice(1) : t); }
 })(typeof window !== 'undefined' ? window : globalThis);

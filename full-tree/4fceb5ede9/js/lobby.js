@@ -98,8 +98,8 @@
   const ico = (name, k, c) => { const m = ICON[name], p = new FT.Px(m[0].length, m.length); p.map(0, 0, m, { x: c || '#e2e5ea' }); return pic(p.cv, k || 2); };
   const cat = (i, px) => { const c = face(document.createElement('canvas'), i | 0), r = g.devicePixelRatio || 1; return pic(c, Math.max(1, Math.floor(px * r / c.width)) / r); };
   const ride = (id, k) => FT.ui && FT.ui.carPic ? FT.ui.carPic(id, k) : h('span');
-  // a key: label, small second line, icon
-  function btn(label, fn, cls, o) { o = o || {}; const b = h('button.key' + (cls ? '.' + cls : ''), { type: 'button', 'aria-label': o.aria }, o.icon && ico(o.icon, o.k, o.ink), label != null && h('span.u-t', h('span', label), o.sub != null && h('small', o.sub))); return fn ? tap(b, fn, o.sound) : b; }
+  // a key: label, small second line, icon. race: the next thing after this tap may be the track, and main.js uses that very tap to wake the tilt sensor on an iPhone
+  function btn(label, fn, cls, o) { o = o || {}; const b = h('button.key' + (cls ? '.' + cls : ''), { type: 'button', 'aria-label': o.aria, 'data-race': o.race }, o.icon && ico(o.icon, o.k, o.ink), label != null && h('span.u-t', h('span', label), o.sub != null && h('small', o.sub))); return fn ? tap(b, fn, o.sound) : b; }
   const label = (b, t, sub) => { put(b.querySelector('.u-t > span'), t); const q = b.querySelector('small'); if (q) put(q, sub || ''); };
   // press and hold to repeat, quicker the longer it is held
   function hold(e, fn) {
@@ -111,18 +111,33 @@
   const line = (name, ctl, cls) => h('div.u-row' + (cls ? '.' + cls : ''), h('span.u-q', name), ctl);
   function stepper(name, L, text, fn) { const w = h('output.well.digits.u-num'), upd = () => put(w, text()), m = L.length >> 1, bs = L.map(q => hold(h('button.key.sm', { type: 'button', 'aria-label': name + ' ' + q[1] }, q[1]), () => { fn(q[0]); upd(); })), e = h('div.u-stepper', bs.slice(0, m), w, bs.slice(m)); upd(); e.upd = upd; return e; }
 
-  /* ---- dial-ins: the same ones the race setup keeps ---- */
-  const dials = () => { const d = D(), s = d.setup || (d.setup = {}); return s.dials || (s.dials = {}); }, guess = id => FT.eco && FT.eco.dial ? hund(FT.eco.dial(id)) : Math.ceil((C(id).et + .4) * 20) / 20, dialOf = id => clamp(dials()[id] || guess(id), 7, 30);
+  /* ---- what a car runs with the parts that are on it: { et, rating, leave }. u = its tune as the lobby has it, undefined = a phone from before the garage.
+     A tune this phone has not seen yet costs it some milliseconds. Whoever needs it at once says now, a long list gets its numbers one after the other ---- */
+  const facts = new Map(), wanted = []; let working = 0;
+  function runs(id, u, now) {
+    const k = id + '/' + (u === undefined ? '-' : u), q = facts.get(k); if (q) return q;
+    if (now) { const c = FT.net.spec(id, u) || C(id), p = FT.perf && FT.perf(c), r = { et: c.et, rating: p ? p.rating : 0, leave: c.leave || 0, built: !!c.parts }; if (facts.size > 400) facts.clear(); facts.set(k, r); return r; }
+    if (!wanted.some(w => w[2] === k)) wanted.push([id, u, k]); if (!working) working = setTimeout(next, 30); return null;
+  }
+  function next() { working = 0; const w = wanted.shift(); if (!w) return; runs(w[0], w[1], true); soonish(); if (wanted.length) working = setTimeout(next, 30); }
+  const own = id => FT.net.old ? undefined : FT.net.text(id), mineRuns = id => runs(id, own(id), true), rated = q => q.rating ? ', rating ' + q.rating : '';      // own = your car as it goes out: the way it is in the garage, or in a lobby from before the garage the way it used to be
+  const OLD = 'The garage has not reached this lobby yet. For now every car runs the way it used to.';
+  const rush = (tree, id) => { const v = tree === 'pro' ? mineRuns(id).leave : 0, p2 = n => n.toFixed(2).replace(/^0/, ''); return v > .24 && v < .4 ? 'This car needs ' + p2(v) + ' to get moving, so a pro tree leaves you ' + p2(.4 - v) + ' to react.' : ''; };
+
+  /* ---- dial-ins: the same ones the race setup keeps. One that was set by hand is for the car as it was then (dialAt), with other parts on the suggestion takes over ---- */
+  const setup = () => { const d = D(); return d.setup || (d.setup = {}); }, dials = () => { const s = setup(); s.dialAt = s.dialAt || {}; return s.dials || (s.dials = {}); };
+  const guess = id => FT.net.old || !(FT.eco && FT.eco.dial) ? hund(mineRuns(id).et + .15) : hund(FT.eco.dial(id)), held = id => { const v = dials()[id], at = setup().dialAt[id], et = mineRuns(id).et; return v && (at ? Math.abs(at - et) <= .05 : Math.abs(v - et) <= 1) ? v : 0; };
+  const range = (id, v) => clamp(v, Math.max(7, hund(mineRuns(id).et - .05)), 30), dialOf = id => range(id, held(id) || guess(id));      // nobody dials quicker than the car can go
   function dialRow(of, change) {
-    const st = stepper('Dial-in', [[-.1, '-.10'], [-.01, '-.01'], [.01, '+.01'], [.1, '+.10']], () => f2(dialOf(of())), q => { const id = of(), v = clamp(hund(dialOf(id) + q), 7, 30); if (Math.abs(v - guess(id)) < .005) delete dials()[id]; else dials()[id] = v; keep(); change(); });
-    const use = btn(' ', () => { delete dials()[of()]; keep(); change(); }, 'sm.u-use', { sound: 'pick' }), e = line('Dial', use, 'dl'); e.append(st); e.upd = () => { const id = of(); st.upd(); use.hidden = !dials()[id]; label(use, 'Suggested ' + f2(guess(id))); }; return e;
+    const st = stepper('Dial-in', [[-.1, '-.10'], [-.01, '-.01'], [.01, '+.01'], [.1, '+.10']], () => f2(dialOf(of())), q => { const id = of(), v = range(id, hund(dialOf(id) + q)); if (Math.abs(v - guess(id)) < .005) delete dials()[id]; else { dials()[id] = v; setup().dialAt[id] = mineRuns(id).et; } keep(); change(); });
+    const use = btn(' ', () => { delete dials()[of()]; keep(); change(); }, 'sm.u-use', { sound: 'pick' }), e = line('Dial', use, 'dl'); e.append(st); e.upd = () => { const id = of(); st.upd(); use.hidden = !held(id); label(use, 'Suggested ' + f2(guess(id))); }; return e;
   }
 
-  /* ---- one side of a line-up: who, in which car. pick(n) gives it arrows ---- */
+  /* ---- one side of a line-up: who, in which car, and what it runs with the parts on it. pick(n) gives it arrows ---- */
   function side(cls, who, pick) {
-    const nm = h('b'), yr = h('small'), pc = h('span.u-car'), et = h('span.digits'), un = h('small', '1/4 mile'), arrow = (n, w) => btn(null, () => pick(n), 'icon', { icon: n < 0 ? 'back' : 'next', aria: w + ' car', sound: 'pick' });
-    const e = h('div.u-side.' + cls, h('div.u-scn.well', h('div.u-tag', h('i', who), yr), nm, pc), h('div.u-step', pick && arrow(-1, 'Previous'), h('div.u-mid', et, un), pick && arrow(1, 'Next')));
-    e.upd = (id, dial) => { const c = C(id); if (e.id !== id) { e.id = id; put(nm, c.name); put(yr, String(c.year)); pc.replaceChildren(ride(id, 2)); } put(et, f2(dial || c.et)); put(un, dial ? 'dial-in' : '1/4 mile'); }; return e;
+    const nm = h('b'), yr = h('small'), pc = h('span.u-car'), et = h('span.digits'), un = h('small', '1/4 mile'), more = h('small.lb-runs'), arrow = (n, w) => btn(null, () => pick(n), 'icon', { icon: n < 0 ? 'back' : 'next', aria: w + ' car', sound: 'pick' });
+    const e = h('div.u-side.' + cls, h('div.u-scn.well', h('div.u-tag', h('i', who), yr), nm, pc), h('div.u-step', pick && arrow(-1, 'Previous'), h('div.u-mid', et, un), pick && arrow(1, 'Next')), more);
+    e.upd = (id, u, dial) => { const q = runs(id, u, true); const c = C(id); if (e.id !== id) { e.id = id; put(nm, c.name); put(yr, String(c.year)); pc.replaceChildren(ride(id, 2)); } put(et, f2(dial || q.et)); put(un, dial ? 'dial-in' : q.built ? 'built' : 'stock'); put(more, dial ? 'Runs ' + f2(q.et) + rated(q) : q.rating ? 'Rating ' + q.rating : ''); }; return e;
   }
 
   /* ---- panels that slide over the lobby. Fresh ones ignore the first half second, so a tap that was meant for something else does nothing ---- */
@@ -146,19 +161,19 @@
   const calls = () => [...FT.net.dares.values()], openOf = p => calls().find(d => !d.to && d.from === p), forMe = () => calls().find(d => d.to === FT.net.me && d.from !== FT.net.me), mineTo = p => calls().find(d => d.from === FT.net.me && d.to === p);
   function person(id) {
     const N = FT.net, p = N.players.get(id); if (!p) return toast('They are not in here any more.'); if (id === N.me) return mine();
-    const c = C(p.c), led = h('i.led'), what = h('span'), note = h('p.u-dim'), call = btn('Call them out', () => { const d = openOf(id); d ? offer(d) : form(N.players.get(id) || p); }, 'go.u-race'), hush = btn('Mute', () => { const on = !N.muted(p); N.mute(p, on); toast(on ? p.n + ' is muted. You will not see what they write, and their calls do not reach you.' : p.n + ' can talk to you again.'); s.tick(); }, '');
-    const s = sheet('Number ' + p.n, [h('div.lb-id2', h('span.well', cat(p.i, 72)), h('div', h('b.digits', p.n), h('p', c.year + ' ' + c.name), h('p.lb-state', led, what))), h('div.well.lb-show', ride(p.c, 3)), note], [call, hush], { who: id });
+    const c = C(p.c), does = runs(p.c, p.u, true), led = h('i.led'), what = h('span'), note = h('p.u-dim'), call = btn('Call them out', () => { const d = openOf(id); d ? offer(d) : form(N.players.get(id) || p); }, 'go.u-race'), hush = btn('Mute', () => { const on = !N.muted(p); N.mute(p, on); toast(on ? p.n + ' is muted. You will not see what they write, and their calls do not reach you.' : p.n + ' can talk to you again.'); s.tick(); }, '');
+    const s = sheet('Number ' + p.n, [h('div.lb-id2', h('span.well', cat(p.i, 72)), h('div', h('b.digits', p.n), h('p', c.year + ' ' + c.name), h('p.lb-runs', f2(does.et) + ' s' + rated(does)), h('p.lb-state', led, what))), h('div.well.lb-show', ride(p.c, 3)), note], [call, hush], { who: id });
     s.tick = () => { const q = N.players.get(id); if (!q) { shut(); return toast(p.n + ' just left.'); } const m = N.muted(q), L = LED[q.s] || LED.idle; led.className = 'led ' + L[0]; put(what, L[1]); label(call, openOf(id) ? 'See their call' : 'Call them out'); label(hush, m ? 'Unmute' : 'Mute'); call.classList.toggle('dead', q.s === 'race' || !!mineTo(id) || m); put(note, m ? 'You muted this number.' : mineTo(id) ? 'You already called them out. Waiting for the answer.' : q.s === 'race' ? 'They are on the track. Try again in a minute.' : q.s === 'slip' ? 'They are reading their time slip. Go ahead and ask, it shows up there too.' : q.s === 'away' ? 'They put the phone down for a moment. You can still ask.' : c.note || ''); }; s.tick();
   }
 
   /* ---- your own card: number, cat, car, and the house rules ---- */
   function mine() {
-    const N = FT.net, d = D(), num = h('b.digits'), car = h('div.lb-car', h('b'), h('span.digits')), show = h('span.u-car'); let t = 0;
+    const N = FT.net, d = D(), num = h('b.digits'), can = h('small'), car = h('div.lb-car', h('b'), can, h('span.digits')), show = h('span.u-car'); let t = 0;
     const tell = w => { keep(); clearTimeout(t); t = setTimeout(() => N.card(w), 500); }, n = cats() || 12, pets = Array.from({ length: n }, (_, i) => tap(h('button.u-pet.well', { type: 'button', role: 'radio', 'aria-label': 'Cat ' + (i + 1) }, cat(i, 48)), () => { d.icon = i; tell({ icon: i, car: d.car }); s.tick(); draw(); }, 'pick'));
     const step = k => { d.car = after(garage(), d.car, k); tell({ icon: d.icon, car: d.car }); s.tick(); }, one = garage().length < 2, arrow = (k, w) => btn(null, () => step(k), 'icon' + (one ? '.dead' : ''), { icon: k < 0 ? 'back' : 'next', aria: w + ' car', sound: 'pick' });
     const s = sheet('This is you', [h('div.lb-num2', h('div.well', h('small', 'Number'), num), btn('Change', () => numpad('Your number', myNo(), 'One to four digits. It goes on your windshield too.', q => { mine(); if (q !== myNo() && sent(N.card({ number: q }))) V.asked = q; }), '')),
       h('div.u-cats.line.scroll', { role: 'radiogroup', 'aria-label': 'Your cat' }, pets), h('div.lb-pick', arrow(-1, 'Previous'), h('div.well', show, car), arrow(1, 'Next')), h('h2.lb-h', 'House rules'), h('ul.lb-ul', RULES.map(r => h('li', r)))], null, {});
-    s.tick = () => { put(num, myNo()); pets.forEach((b, i) => b.setAttribute('aria-checked', String(i === d.icon % n))); if (s.car !== d.car) { s.car = d.car; const c = C(d.car); show.replaceChildren(ride(d.car, 1.5)); put(car.firstChild, c.name); put(car.lastChild, f2(c.et) + ' s'); } }; s.tick(); const on = pets[d.icon % n]; if (on) on.parentNode.scrollLeft = on.offsetLeft - 120;
+    s.tick = () => { put(num, myNo()); pets.forEach((b, i) => b.setAttribute('aria-checked', String(i === d.icon % n))); if (s.car !== d.car) { s.car = d.car; const c = C(d.car); show.replaceChildren(ride(d.car, 1.5)); put(car.firstChild, c.name); put(car.lastChild, f2(mineRuns(d.car).et) + ' s'); put(can, rated(mineRuns(d.car)).slice(2).replace(/^r/, 'R')); } }; s.tick(); const on = pets[d.icon % n]; if (on) on.parentNode.scrollLeft = on.offsetLeft - 120;
   }
   const myNo = () => { const p = FT.net.players.get(FT.net.me); return p ? p.n : alias || D().number; };
 
@@ -170,27 +185,27 @@
     const st = stepper('Bet', [[-1, '-'], [1, '+']], () => cash(o.bet), q => { const u = unit(q < 0 ? o.bet - 1 : o.bet); o.bet = fit(Math.round((o.bet + q * u) / u) * u); upd(); });
     const quick = h('div.u-quick', [[.1, 'Small'], [.25, 'Fair'], [.5, 'Brave'], [1, 'All in']].map(q => btn(q[1], () => { const v = cap * q[0], u = unit(v); o.bet = q[0] === 1 ? cap : fit(Math.round(v / u) * u); upd(); }, 'sm', { sound: 'pick' })));
     const bets = h('div.lb-bets', line('Each', st), quick, h('p.u-dim', 'Game cash, not real money.')), why = h('p.u-dim'), broke = cap < 1 && h('p.u-dim', 'You are out of game cash, so this one is for fun. The computer pays well when you beat it.');
-    const car = side('p1', 'You', n => { o.car = after(garage(), o.car, n); upd(); }), dial = dialRow(() => o.car, () => upd()), one = garage().length < 2, chip = d && h('span.chip.warn');
+    const past = N.old && h('p.u-dim', OLD), car = side('p1', 'You', n => { o.car = after(garage(), o.car, n); upd(); }), dial = dialRow(() => o.car, () => upd()), one = garage().length < 2, chip = d && h('span.chip.warn');
     const go = btn(d ? 'Send it back' : 'Call it out', () => {
       const m = { track: o.track, type: o.type, tree: o.tree, bet: o.money ? o.bet : 0 }, dl = o.type === 'bracket' ? dialOf(o.car) : undefined; Object.assign(s0, { netMoney: o.money, netBet: o.bet }); D().car = o.car; keep();
       const ok = d ? N.counter(d, m, o.car, dl) : N.dare(to ? to.p : 0, m, o.car, dl); if (!sent(ok)) return; if (o.car !== (N.players.get(N.me) || {}).c) N.card({ car: o.car }); shut(); toast(to ? 'Sent. ' + to.n + ' has 45 seconds to answer.' : 'Your call is up. First one to take it races you.');
-    }, 'go.u-race', { sub: ' ', sound: 'stage' });
+    }, 'go.u-race', { sub: ' ', sound: 'stage', race: true });
     function upd() {
-      cards.forEach((b, i) => b.setAttribute('aria-checked', String(ids[i] === o.track))); bets.hidden = !o.money; st.upd(); car.upd(o.car, o.type === 'bracket' ? dialOf(o.car) : 0); for (const b of car.querySelectorAll('.u-step .key')) b.classList.toggle('dead', one); dial.hidden = o.type !== 'bracket'; dial.upd();
-      put(why, HELP[o.type]); label(go, d ? 'Send it back' : to ? 'Call them out' : 'Call it out', deal(Object.assign({}, o, { bet: o.money ? o.bet : 0 })));
+      cards.forEach((b, i) => b.setAttribute('aria-checked', String(ids[i] === o.track))); bets.hidden = !o.money; st.upd(); car.upd(o.car, own(o.car), o.type === 'bracket' ? dialOf(o.car) : 0); for (const b of car.querySelectorAll('.u-step .key')) b.classList.toggle('dead', one); dial.hidden = o.type !== 'bracket'; dial.upd();
+      put(why, (HELP[o.type] + ' ' + rush(o.tree, o.car)).trim()); label(go, d ? 'Send it back' : to ? 'Call them out' : 'Call it out', deal(Object.assign({}, o, { bet: o.money ? o.bet : 0 })));
     }
     sheet(d ? 'Your terms' : to ? 'Call out ' + to.n : 'Call out anybody', [h('div.u-cards', { role: 'radiogroup', 'aria-label': 'Track' }, cards), line('Race', seg('Race type', [['heads', 'Heads-up'], ['bracket', 'Bracket']], o.type, v => { o.type = v; upd(); })), line('Tree', seg('Tree', [['full', 'Full .500'], ['pro', 'Pro .400']], o.tree, v => { o.tree = v; upd(); })), why,
-      broke || line('Bet', seg('Money match', [[false, 'For fun'], [true, 'Money match']], o.money, v => { o.money = v; upd(); })), bets, h('div.lb-solo', car), dial], go, { who: to ? to.p : 0, form: true, chip, dare: d ? d.id : 0, tick: d && (() => put(chip, clock(N.secs(d)))) }); upd();
+      broke || line('Bet', seg('Money match', [[false, 'For fun'], [true, 'Money match']], o.money, v => { o.money = v; upd(); })), bets, h('div.lb-solo', car), past, dial], go, { who: to ? to.p : 0, form: true, chip, dare: d ? d.id : 0, tick: d && (() => put(chip, clock(N.secs(d)))) }); upd();
   }
 
   /* ---- somebody's call: what, for how much, in which car. Take it, change it, or leave it ---- */
   function offer(d, fresh) {
     const N = FT.net, q = N.players.get(d.from); if (!q) return; const t = d.terms, br = t.type === 'bracket', priv = d.to === N.me, short = t.bet > wallet(), one = garage().length < 2; let car = D().car;
-    const chip = h('span.chip.warn'), fuse = h('b'), all = (d.to ? 45 : 300), them = side('p2', q.n), you = side('p1', 'You', n => { car = after(garage(), car, n); upd(); }), dial = br && dialRow(() => car, () => upd()), first = br && h('p.u-hint');
-    const yes = btn(t.bet ? 'Accept for ' + cash(t.bet) : 'Accept', () => { D().car = car; keep(); if (take(d, car)) { yes.classList.add('dead'); label(yes, 'Lining up'); } }, 'go.u-race' + (short ? '.dead' : ''), { sound: 'stage', sub: t.bet ? 'game cash, winner takes ' + cash(t.bet * 2) : 'for fun, nobody pays' });
+    const chip = h('span.chip.warn'), fuse = h('b'), all = (d.to ? 45 : 300), them = side('p2', q.n), you = side('p1', 'You', n => { car = after(garage(), car, n); upd(); }), dial = br && dialRow(() => car, () => upd()), first = br && h('p.u-hint'), hurry = t.tree === 'pro' && h('p.u-hint');
+    const yes = btn(t.bet ? 'Accept for ' + cash(t.bet) : 'Accept', () => { D().car = car; keep(); if (take(d, car)) { yes.classList.add('dead'); label(yes, 'Lining up'); } }, 'go.u-race' + (short ? '.dead' : ''), { sound: 'stage', race: true, sub: t.bet ? 'game cash, winner takes ' + cash(t.bet * 2) : 'for fun, nobody pays' });
     const pot = t.bet > 0 && h('div.well.u-potbox', h('small', 'The pot'), h('output.digits.u-pot', cash(t.bet * 2)), h('p.lb-pot', cash(t.bet) + ' from ' + q.n + ', ' + cash(t.bet) + ' from you'), h('small', 'In-game cash. Not real money.'));
-    const upd = () => { them.upd(d.car, br ? d.dial : 0); you.upd(car, br ? dialOf(car) : 0); for (const b of you.querySelectorAll('.key')) b.classList.toggle('dead', one); if (!br) return; dial.upd(); const a = dialOf(car), k = Math.abs(a - d.dial); put(first, k < .005 ? 'Same dial-in. You leave together.' : (a > d.dial ? 'You leave ' : q.n + ' leaves ') + k.toFixed(2).replace(/^0/, '') + ' seconds first.'); };
-    const s = sheet(d.round ? q.n + ' comes back with' : priv ? q.n + ' calls you out' : q.n + ' races anybody', [h('div.lb-vs', them, you), h('div.lb-terms', h('span.u-pic', FT.ui && FT.ui.trackPic ? FT.ui.trackPic(t.track, 1) : ''), h('p', h('b', TRACK[t.track]), big(RACE[t.type]) + ', ' + TREE[t.tree] + (t.bet ? '' : '. For fun, nobody pays') + '.')), dial, first, pot,
+    const upd = () => { them.upd(d.car, d.tune, br ? d.dial : 0); you.upd(car, own(car), br ? dialOf(car) : 0); for (const b of you.querySelectorAll('.key')) b.classList.toggle('dead', one); if (hurry) { put(hurry, rush(t.tree, car)); hurry.hidden = !hurry.textContent; } if (!br) return; dial.upd(); const a = dialOf(car), k = Math.abs(a - d.dial); put(first, k < .005 ? 'Same dial-in. You leave together.' : (a > d.dial ? 'You leave ' : q.n + ' leaves ') + k.toFixed(2).replace(/^0/, '') + ' seconds first.'); };
+    const s = sheet(d.round ? q.n + ' comes back with' : priv ? q.n + ' calls you out' : q.n + ' races anybody', [h('div.lb-vs', them, you), h('div.lb-terms', h('span.u-pic', FT.ui && FT.ui.trackPic ? FT.ui.trackPic(t.track, 1) : ''), h('p', h('b', TRACK[t.track]), big(RACE[t.type]) + ', ' + TREE[t.tree] + (t.bet ? '' : '. For fun, nobody pays') + '.')), dial, first, hurry, N.old && h('p.u-dim', OLD), pot,
       short && h('p.u-bad', 'You have ' + cash(wallet()) + ' and this one takes ' + cash(t.bet) + '. Send back a smaller bet, or race for fun.')], [yes, h('div.lb-two', btn(short ? 'Change the bet' : 'Counter', () => form(q, d), short ? 'go' : ''), btn(priv ? 'No thanks' : 'Not now', () => { if (priv) N.nope(d); shut(); }, ''))],
       { fresh, dare: d.id, rev: d.rev, who: d.from, chip, under: h('i.lb-fuse', fuse) });
     s.tick = () => { const left = N.secs(d); put(chip, clock(left)); fuse.style.transform = 'scaleX(' + clamp(left / all, 0, 1).toFixed(3) + ')'; }; upd(); s.tick();
@@ -228,9 +243,9 @@
     e.main = tap(h('button.lb-man', { type: 'button' }, e.icon, h('span.lb-who', h('span.lb-top2', e.no, e.tag), h('span.lb-state', e.led, e.what)), e.car), () => { const d = calls().find(q => q.from === id && (!q.to || q.to === FT.net.me)); d ? offer(d) : person(id); }); e.el = h('div.lb-one', { role: 'listitem' }, e.main, e.take); return e;
   }
   function fill(e, p) {
-    const N = FT.net, to = calls().find(d => d.from === p.p && d.to === N.me), my = mineTo(p.p), op = openOf(p.p), m = N.muted(p), L = LED[p.s] || LED.idle, d = !m && (to || op); if (e.i !== p.i) { e.i = p.i; e.icon.replaceChildren(cat(p.i, 48)); } if (e.c !== p.c) { e.c = p.c; e.car.replaceChildren(ride(p.c, 1)); }
-    put(e.no, p.n); e.led.className = 'led ' + (m ? '' : d ? 'o' : my ? 'o' : L[0]); e.led.hidden = !!d; put(e.tag, d ? to ? 'calls you out' : stake(op.terms) : ''); put(e.what, m ? 'Muted' : to ? clock(N.secs(to)) + ' left to answer' : my ? 'Thinking it over ' + clock(N.secs(my)) : op ? big(said(op.terms)) : L[1]);
-    e.el.classList.toggle('hot', !!d); e.el.classList.toggle('dim', m || p.s === 'away'); e.take.hidden = !d; e.car.hidden = !!d; if (d) put(e.take, !to && easy(op) ? 'Take it' : 'Look'); e.main.setAttribute('aria-label', 'Number ' + p.n + ', ' + C(p.c).name + ', ' + (d ? e.tag.textContent + ', ' : '') + e.what.textContent);
+    const N = FT.net, to = calls().find(d => d.from === p.p && d.to === N.me), my = mineTo(p.p), op = openOf(p.p), m = N.muted(p), L = LED[p.s] || LED.idle, d = !m && (to || op), q = d ? runs(d.car, d.tune) : runs(p.c, p.u); if (e.i !== p.i) { e.i = p.i; e.icon.replaceChildren(cat(p.i, 48)); } if (e.c !== p.c) { e.c = p.c; e.car.replaceChildren(ride(p.c, 1)); }
+    put(e.no, p.n); e.led.className = 'led ' + (m ? '' : d ? 'o' : my ? 'o' : L[0]); e.led.hidden = !!d; put(e.tag, d ? to ? 'calls you out' : stake(op.terms) : q ? f2(q.et) + (q.rating ? ' \u00b7 ' + q.rating : '') : ''); e.tag.classList.toggle('lb-can', !d); put(e.what, m ? 'Muted' : to ? clock(N.secs(to)) + ' left to answer' : my ? 'Thinking it over ' + clock(N.secs(my)) : op ? q ? f2(q.et) + ' s, ' + said(op.terms) : big(said(op.terms)) : L[1]);
+    e.el.classList.toggle('hot', !!d); e.el.classList.toggle('dim', m || p.s === 'away'); e.take.hidden = !d; e.car.hidden = !!d; if (d) { const now = !to && easy(op); put(e.take, now ? 'Take it' : 'Look'); e.take.toggleAttribute('data-race', now); } e.main.setAttribute('aria-label', 'Number ' + p.n + ', ' + C(d ? d.car : p.c).name + ', ' + (d ? e.tag.textContent + ', ' : q ? f2(q.et) + ' seconds' + rated(q) + ', ' : '') + e.what.textContent);
   }
   function people() {
     const N = FT.net, all = [...N.players.values()].filter(p => p.p !== N.me), ids = new Set(all.map(p => p.p)); let moved = false;
@@ -246,7 +261,7 @@
     const N = FT.net, L = calls().filter(d => d.from === N.me), d = L.find(q => q.to) || L[0], p = !d && rival(), kind = d ? d.id + '.' + d.rev : p ? 'again' + p.p : 'call';
     if (V.kind !== kind) {
       V.kind = kind; V.slot.replaceChildren(d ? h('div.well.lb-mine', h('i.led.o.lb-blink'), h('span.u-t', h('span'), h('small', deal(d.terms))), btn('Take back', () => N.nope(d), 'sm'))
-        : p ? h('div.lb-two', btn('Run it back', rerun, 'go', { sub: 'vs ' + p.n + ', ' + stake(again.terms), sound: 'stage' }), btn('Call out', () => form(0), '', { sub: 'anybody' })) : btn('Call out anybody', () => form(0), 'go.lb-call', { sub: 'first one to take it races you' }));
+        : p ? h('div.lb-two', btn('Run it back', rerun, 'go', { sub: 'vs ' + p.n + ', ' + stake(again.terms), sound: 'stage', race: true }), btn('Call out', () => form(0), '', { sub: 'anybody' })) : btn('Call out anybody', () => form(0), 'go.lb-call', { sub: 'first one to take it races you' }));
     }
     if (d) put(V.slot.querySelector('.u-t > span'), d.to ? 'Waiting for ' + ((N.players.get(d.to) || {}).n || '...') + ' ' + clock(N.secs(d)) : 'Your open call ' + clock(N.secs(d)));
   }
@@ -303,8 +318,8 @@
 
   /* ---- both said yes: a look at the pairing, then the track ---- */
   function lineup(c) {
-    shut(); V.input.blur(); if (V.line) V.line.remove(); const [a, b] = c.lanes, bd = board(b.number); V.lineAt = g.performance.now(); sound('stage'); buzz(20);
-    V.scr.append(V.line = h('div.lb-lineup', { role: 'status' }, h('div.mod.lb-panel', h('h2', 'Lining up'), bd.box, h('div.lb-vs', h('div.u-scn.well.p1', h('div.u-tag', h('i', 'You')), h('b', C(a.car).name), h('span.u-car', ride(a.car, 2))), h('div.u-scn.well.p2', h('div.u-tag', h('i', b.number)), h('b', C(b.car).name), h('span.u-car', ride(b.car, 2)))), h('p.lb-big', c.bet ? cash(c.bet) + ' each. Winner takes ' + cash(c.bet * 2) + '.' : 'For fun. Nobody pays.'), h('p', FT.TRACK && FT.TRACK[c.track] ? FT.TRACK[c.track].name : TRACK[c.track])))); draw();
+    shut(); V.input.blur(); if (V.line) V.line.remove(); const [a, b] = c.lanes, bd = board(b.number), does = l => h('small', f2(c.type === 'bracket' ? l.dial : (FT.spec ? FT.spec(l.car, l.tune) : C(l.car)).et)); V.lineAt = g.performance.now(); sound('stage'); buzz(20);
+    V.scr.append(V.line = h('div.lb-lineup', { role: 'status' }, h('div.mod.lb-panel', h('h2', 'Lining up'), bd.box, h('div.lb-vs', h('div.u-scn.well.p1', h('div.u-tag', h('i', 'You'), does(a)), h('b', C(a.car).name), h('span.u-car', ride(a.car, 2))), h('div.u-scn.well.p2', h('div.u-tag', h('i', b.number), does(b)), h('b', C(b.car).name), h('span.u-car', ride(b.car, 2)))), h('p.lb-big', c.bet ? cash(c.bet) + ' each. Winner takes ' + cash(c.bet * 2) + '.' : 'For fun. Nobody pays.'), h('p', FT.TRACK && FT.TRACK[c.track] ? FT.TRACK[c.track].name : TRACK[c.track])))); draw();
     clearTimeout(V.lineT); V.lineT = setTimeout(() => { if (V && V.line) { unline(); toast('That did not work out. Try again.'); } }, 12000);
   }
   function unline() { clearTimeout(V.lineT); if (V.line) V.line.remove(); V.line = null; soonish(); }
@@ -351,10 +366,11 @@
     V.log.addEventListener('scroll', () => { if (!V.log.clientHeight) return; V.pin = atEnd(); if (V.pin && V.news) { V.news = 0; more(); } }, { passive: true }); if (g.ResizeObserver) { const ro = new g.ResizeObserver(() => { if (V && V.pin) toEnd(); }); ro.observe(V.log); stops.push(() => ro.disconnect()); }
     listen(document, 'keydown', e => { if (!V) return; if (e.key === 'Escape') { if (V.sheet) shut(); else if (document.activeElement === V.input) V.input.blur(); else out(); } else if (V.sheet && V.sheet.key && V.sheet.key(e)) e.preventDefault(); }); listen(g, 'resize', lay); lay(); tab('pits');
 
-    on('state', () => { if (N.state === 'in' && V.was !== 'in') V.order = null; V.was = N.state; if (N.state !== 'in' && V.line) unline(); if (N.state !== 'taken') V.taken = null; soonish(); });
+    const past = () => { if (N.state === 'in' && N.old && !V.told2) { V.told2 = true; toast(OLD, true); } };
+    on('state', () => { if (N.state === 'in' && V.was !== 'in') V.order = null; V.was = N.state; past(); if (N.state !== 'in' && V.line) unline(); if (N.state !== 'taken') V.taken = null; soonish(); });
     on('taken', m => { if (!m.here) { V.taken = m; return draw(); } V.asked = ''; sheet(m.n + (m.why === 'bad' ? ' will not do' : ' is taken'), [h('p', m.why === 'bad' ? 'One to four digits, please. How about one of these?' : 'Somebody in here already runs that number. How about one of these?'), h('div.lb-nums', m.try.map(n => btn(n, () => { shut(); if (sent(N.card({ number: n }))) V.asked = n; }, 'lb-n', { sound: 'shift' })))], btn('Keep ' + myNo(), shut, ''), {}); });
-    on('people', soonish); on('dares', e => { if (e.d && !match() && e.d.to === N.me && e.d.from !== N.me) incoming(e.d); if (e.gone) gone(e.gone, e.why); soonish(); }); on('chat', chat); on('no', no); on('deal', e => { if (e.ok) lineup(e.cfg); }); on('race', go); on('off', e => { unline(); toast(e.text); }); const note = () => { if (N.note) { toast(N.note, true); N.note = ''; } }; on('note', note);
-    const t = setInterval(draw, 250); stops.push(() => { clearInterval(t); N.open = false; V = null; }); N.open = true; N.cover = b => wallet() >= b; if (N.session) N.session.leave(); const w = { number: alias || d.number, icon: d.icon, car: d.car }; if (N.state === 'in') { N.here(); const q = N.players.get(N.me); if (q && (q.i !== w.icon || q.c !== w.car)) N.card({ icon: w.icon, car: w.car }); } else N.connect(w); chat(null); draw(); note(); const c = N.state === 'in' && forMe(); if (c) offer(c, true);
+    on('people', soonish); on('dares', e => { if (e.d && !match() && e.d.to === N.me && e.d.from !== N.me) incoming(e.d); if (e.gone) gone(e.gone, e.why); if (!e.d && !e.gone && V.sheet && V.sheet.dare && !N.dares.has(V.sheet.dare)) { shut(); toast(NO.late); } soonish(); }); on('chat', chat); on('no', no); on('deal', e => { if (e.ok) lineup(e.cfg); }); on('race', go); on('off', e => { unline(); toast(e.text); }); const note = () => { if (N.note) { toast(N.note, true); N.note = ''; } }; on('note', note);
+    const t = setInterval(draw, 250); stops.push(() => { clearInterval(t); N.open = false; V = null; }); N.open = true; N.cover = b => wallet() >= b; if (N.session) N.session.leave(); const w = { number: alias || d.number, icon: d.icon, car: d.car }; if (N.state === 'in') { N.here(); const q = N.players.get(N.me); if (q && (q.i !== w.icon || q.c !== w.car || q.u !== own(w.car))) N.card({ icon: w.icon, car: w.car }); } else N.connect(w); chat(null); draw(); past(); note(); const c = N.state === 'in' && forMe(); if (c) offer(c, true);
   }
   function lay() { if (!V) return; V.two = g.innerHeight >= 700; V.scr.classList.toggle('two', V.two); if (V.two) { V.unread = 0; put(V.n2, ''); } }
 

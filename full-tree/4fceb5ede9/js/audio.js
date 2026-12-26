@@ -18,29 +18,66 @@
      pipe  metres: engine to muffler, inside it, tailpipe        wide  muffler width against the pipe
      deaf  how much the muffler soaks up, 0 open headers .. 1    lo/hi brightness in Hz off the gas / flat out
      rasp  tearing noise in the note            grit  distortion flat out
-     pop   crackle when the gas lifts           vol   trim, set from the measurements in tools/test-audio.mjs
+     pop   crackle when the gas lifts           db    how loud flat out, next to the other cars
+     vol   trim that makes it so, set by tools/test-audio.mjs trim; without one it is worked out here (sizeUp)
      air   what sings on top: na [-, intake level], sc [whines per crank turn, level, overtones],
            turbo [Hz at full boost, level, seconds to spool, blow-off 0 none 1 valve 2 flutter 3 both]              */
   const VOICE = {
-    nova:       { l: .72, p: 4.0, cam: .12, side: .62, lag: .5, hdr: .8, pipe: [2.5, .50, 1.3], wide: 5, deaf: .62, lo: 1300, hi: 4400, rasp: .25, grit: .7, pop: .15, vol: .487, air: ['na', 0, .22] },
-    elcamino:   { l: .81, p: 4.6, cam: .25, side: .55, lag: .6, hdr: .8, pipe: [2.2, .60, 1.0], wide: 5, deaf: .50, lo: 1200, hi: 4700, rasp: .28, grit: .8, pop: .3, vol: .581, air: ['na', 0, .34] },
-    mustang:    { l: .62, p: 4.6, cam: .16, side: .58, lag: .4, hdr: .5, pipe: [1.8, .38, .80], wide: 6, deaf: .28, lo: 1650, hi: 7400, rasp: .42, grit: .9, pop: .45, vol: .267, air: ['na', 0, .22] },
-    ttype:      { l: .63, p: 5.6, cam: .05, side: .66, lag: 1.3, hdr: .7, pipe: [3.0, .50, 1.5], wide: 5, deaf: .70, lo: 1150, hi: 4000, rasp: .22, grit: .6, pop: 0, vol: .551, air: ['turbo', 5200, .20, .40, 2] },
-    chevelle:   { l: .93, p: 5.6, cam: .85, side: .50, lag: .6, hdr: .6, pipe: [1.7, .45, .55], wide: 5, deaf: .20, lo: 1500, hi: 6800, rasp: .42, grit: 1.1, pop: .6, vol: .516, air: ['na', 0, .55] },
-    challenger: { l: .80, p: 5.4, cam: .08, side: .60, lag: .5, hdr: .4, pipe: [2.3, .60, 1.2], wide: 5, deaf: .32, lo: 1500, hi: 6800, rasp: .34, grit: .9, pop: .7, vol: .490, air: ['na', 0, .28] },
-    ctsv2:      { l: .77, p: 7.2, cam: .05, side: .72, lag: .3, hdr: .3, pipe: [2.4, .50, 1.2], wide: 5, deaf: .48, lo: 1400, hi: 5800, rasp: .30, grit: .8, pop: .35, vol: .511, air: ['sc', 8.4, .30, [1, .5, .22, .1]] },
-    callaway:   { l: .77, p: 7.4, cam: .04, side: .60, lag: .4, hdr: .4, pipe: [1.9, .42, .90], wide: 5, deaf: .30, lo: 1600, hi: 7400, rasp: .38, grit: 1, pop: .55, vol: .264, air: ['sc', 9.2, .46, [1, .7, .35, .15]] },
-    ram:        { l: .98, p: 7.0, cam: 0, side: .85, lag: .9, hdr: .7, pipe: [3.2, .30, 2.2], wide: 2, deaf: .30, lo: 1700, hi: 6200, rasp: .55, grit: .9, pop: 0, vol: .331, air: ['diesel', 3300, .60, .45, 2] },
-    ctsv3:      { l: .77, p: 7.6, cam: .05, side: .66, lag: .3, hdr: .3, pipe: [2.0, .36, .90], wide: 6, deaf: .24, lo: 1650, hi: 8600, rasp: .42, grit: 1.05, pop: 1, vol: .253, air: ['sc', 12.4, .36, [1, .5, .2]] },
-    charger:    { l: .77, p: 8.0, cam: .08, side: .60, lag: .5, hdr: .4, pipe: [2.3, .55, 1.1], wide: 5, deaf: .30, lo: 1500, hi: 7000, rasp: .36, grit: 1, pop: .8, vol: .351, air: ['sc', 7.1, .72, [.5, 1, .55, .3]] },
-    elcaminols: { l: .75, p: 7.6, cam: .32, side: .74, lag: 1.0, hdr: .6, pipe: [2.3, .45, .80], wide: 4, deaf: .42, lo: 1300, hi: 5400, rasp: .34, grit: .85, pop: .3, vol: .374, air: ['turbo', 4400, .40, .50, 1] },
-    impala:     { l: .72, p: 8.0, cam: .28, side: .70, lag: 1.2, hdr: .6, pipe: [2.7, .60, 1.2], wide: 5, deaf: .52, lo: 1200, hi: 4900, rasp: .30, grit: .85, pop: .3, vol: .396, air: ['turbo', 4800, .36, .48, 1] },
-    novals:     { l: .75, p: 8.2, cam: .75, side: .70, lag: .9, hdr: .6, pipe: [1.7, .35, .50], wide: 4, deaf: .22, lo: 1500, hi: 6500, rasp: .40, grit: 1, pop: .5, vol: .255, air: ['turbo', 3800, .50, .60, 1] },
-    dragpak:    { l: .80, p: 6.2, cam: 1, side: .52, lag: .3, hdr: .3, pipe: [.95, .05, .40], wide: 1.6, deaf: 0, lo: 1450, hi: 10800, rasp: .55, grit: 1.35, pop: .9, vol: .323, air: ['na', 0, .55] },
-    magnum:     { l: .77, p: 9.0, cam: .82, side: .66, lag: 1.0, hdr: .5, pipe: [2.2, .55, .90], wide: 5, deaf: .34, lo: 1400, hi: 6100, rasp: .38, grit: 1.05, pop: .6, vol: .273, air: ['turbo', 5000, .44, .45, 1] },
-    demon:      { l: .77, p: 8.8, cam: .07, side: .56, lag: .5, hdr: .3, pipe: [2.1, .50, .80], wide: 5, deaf: .20, lo: 1600, hi: 8000, rasp: .42, grit: 1.2, pop: 1, vol: .296, air: ['sc', 6.8, .95, [.55, 1, .75, .45]] },
-    gn:         { l: .64, p: 9.4, cam: .88, side: .52, lag: 1.7, hdr: .6, pipe: [1.9, .35, .60], wide: 4, deaf: .24, lo: 1500, hi: 6100, rasp: .46, grit: 1.1, pop: .35, vol: .342, air: ['turbo', 4100, .58, .55, 3] }
+    nova:       { l: .72, p: 4.0, cam: .12, side: .62, lag: .5, hdr: .8, pipe: [2.5, .50, 1.3], wide: 5, deaf: .62, lo: 1300, hi: 4400, rasp: .25, grit: .7, pop: .15, vol: .487, db: -2, air: ['na', 0, .22] },
+    elcamino:   { l: .81, p: 4.6, cam: .25, side: .55, lag: .6, hdr: .8, pipe: [2.2, .60, 1.0], wide: 5, deaf: .50, lo: 1200, hi: 4700, rasp: .28, grit: .8, pop: .3, vol: .581, db: -.5, air: ['na', 0, .34] },
+    mustang:    { l: .62, p: 4.6, cam: .16, side: .58, lag: .4, hdr: .5, pipe: [1.8, .38, .80], wide: 6, deaf: .28, lo: 1650, hi: 7400, rasp: .42, grit: .9, pop: .45, vol: .267, db: -.5, air: ['na', 0, .22] },
+    ttype:      { l: .63, p: 5.6, cam: .05, side: .66, lag: 1.3, hdr: .7, pipe: [3.0, .50, 1.5], wide: 5, deaf: .70, lo: 1150, hi: 4000, rasp: .22, grit: .6, pop: 0, vol: .551, db: -2.5, air: ['turbo', 5200, .20, .40, 2] },
+    chevelle:   { l: .93, p: 5.6, cam: .85, side: .50, lag: .6, hdr: .6, pipe: [1.7, .45, .55], wide: 5, deaf: .20, lo: 1500, hi: 6800, rasp: .42, grit: 1.1, pop: .6, vol: .516, db: .5, air: ['na', 0, .55] },
+    challenger: { l: .80, p: 5.4, cam: .08, side: .60, lag: .5, hdr: .4, pipe: [2.3, .60, 1.2], wide: 5, deaf: .32, lo: 1500, hi: 6800, rasp: .34, grit: .9, pop: .7, vol: .490, db: 0, air: ['na', 0, .28] },
+    ctsv2:      { l: .77, p: 7.2, cam: .05, side: .72, lag: .3, hdr: .3, pipe: [2.4, .50, 1.2], wide: 5, deaf: .48, lo: 1400, hi: 5800, rasp: .30, grit: .8, pop: .35, vol: .511, db: -1.5, air: ['sc', 8.4, .30, [1, .5, .22, .1]] },
+    callaway:   { l: .77, p: 7.4, cam: .04, side: .60, lag: .4, hdr: .4, pipe: [1.9, .42, .90], wide: 5, deaf: .30, lo: 1600, hi: 7400, rasp: .38, grit: 1, pop: .55, vol: .264, db: 0, air: ['sc', 9.2, .46, [1, .7, .35, .15]] },
+    ram:        { l: .98, p: 7.0, cam: 0, side: .85, lag: .9, hdr: .7, pipe: [3.2, .30, 2.2], wide: 2, deaf: .30, lo: 1700, hi: 6200, rasp: .55, grit: .9, pop: 0, vol: .331, db: 0, air: ['diesel', 3300, .60, .45, 2] },
+    ctsv3:      { l: .77, p: 7.6, cam: .05, side: .66, lag: .3, hdr: .3, pipe: [2.0, .36, .90], wide: 6, deaf: .24, lo: 1650, hi: 8600, rasp: .42, grit: 1.05, pop: 1, vol: .253, db: 0, air: ['sc', 12.4, .36, [1, .5, .2]] },
+    charger:    { l: .77, p: 8.0, cam: .08, side: .60, lag: .5, hdr: .4, pipe: [2.3, .55, 1.1], wide: 5, deaf: .30, lo: 1500, hi: 7000, rasp: .36, grit: 1, pop: .8, vol: .351, db: .5, air: ['sc', 7.1, .72, [.5, 1, .55, .3]] },
+    elcaminols: { l: .75, p: 7.6, cam: .32, side: .74, lag: 1.0, hdr: .6, pipe: [2.3, .45, .80], wide: 4, deaf: .42, lo: 1300, hi: 5400, rasp: .34, grit: .85, pop: .3, vol: .374, db: 0, air: ['turbo', 4400, .40, .50, 1] },
+    impala:     { l: .72, p: 8.0, cam: .28, side: .70, lag: 1.2, hdr: .6, pipe: [2.7, .60, 1.2], wide: 5, deaf: .52, lo: 1200, hi: 4900, rasp: .30, grit: .85, pop: .3, vol: .396, db: -1, air: ['turbo', 4800, .36, .48, 1] },
+    novals:     { l: .75, p: 8.2, cam: .75, side: .70, lag: .9, hdr: .6, pipe: [1.7, .35, .50], wide: 4, deaf: .22, lo: 1500, hi: 6500, rasp: .40, grit: 1, pop: .5, vol: .255, db: .5, air: ['turbo', 3800, .50, .60, 1] },
+    dragpak:    { l: .80, p: 6.2, cam: 1, side: .52, lag: .3, hdr: .3, pipe: [.95, .05, .40], wide: 1.6, deaf: 0, lo: 1450, hi: 10800, rasp: .55, grit: 1.35, pop: .9, vol: .323, db: 1.5, air: ['na', 0, .55] },
+    magnum:     { l: .77, p: 9.0, cam: .82, side: .66, lag: 1.0, hdr: .5, pipe: [2.2, .55, .90], wide: 5, deaf: .34, lo: 1400, hi: 6100, rasp: .38, grit: 1.05, pop: .6, vol: .273, db: .5, twin: 1, air: ['turbo', 5000, .44, .45, 1] },
+    demon:      { l: .77, p: 8.8, cam: .07, side: .56, lag: .5, hdr: .3, pipe: [2.1, .50, .80], wide: 5, deaf: .20, lo: 1600, hi: 8000, rasp: .42, grit: 1.2, pop: 1, vol: .296, db: 1.5, air: ['sc', 6.8, .95, [.55, 1, .75, .45]] },
+    gn:         { l: .64, p: 9.4, cam: .88, side: .52, lag: 1.7, hdr: .6, pipe: [1.9, .35, .60], wide: 4, deaf: .24, lo: 1500, hi: 6100, rasp: .46, grit: 1.1, pop: .35, vol: .342, db: 1, air: ['turbo', 4100, .58, .55, 3] }
   };
+  /* Seven of them are voiced above the way they sound when they are built. This is how they leave the factory. The more of the way from stock to `to` kilowatts at the wheels is done,
+     the closer they get to the voice above. hp: more than this in cars.js means the list has the car built already, and `from` is what it had before that. */
+  const STOCK = {
+    chevelle:   { hp: 360, from: 188, to: 253, l: .93, p: 4.3, cam: .14, side: .68, lag: .5, hdr: .6, pipe: [2.45, .65, 1.15], wide: 5.5, deaf: .56, lo: 1100, hi: 4300, rasp: .26, grit: .8, pop: .2, vol: .453, db: -1.5, air: ['na', 0, .34] },
+    ram:        { hp: 430, from: 124, to: 381, l: .98, p: 4.4, cam: 0, side: .9, lag: .6, hdr: .8, pipe: [3.5, .55, 2.7], wide: 4, deaf: .58, lo: 1350, hi: 4100, rasp: .42, grit: .7, pop: 0, vol: .295, db: -2, air: ['diesel', 2900, .40, .75, 0] },
+    elcaminols: { hp: 380, from: 88, to: 341, l: .63, p: 3.6, cam: .03, side: .74, lag: 1.3, hdr: .9, pipe: [3.1, .60, 1.7], wide: 5.5, deaf: .66, lo: 850, hi: 4200, rasp: .30, grit: .6, pop: 0, vol: .878, db: -2.5, air: ['na', 0, .18] },
+    impala:     { hp: 450, from: 165, to: 391, l: .72, p: 4.8, cam: .05, side: .68, lag: .6, hdr: .5, pipe: [2.9, .70, 1.45], wide: 5.5, deaf: .58, lo: 950, hi: 5400, rasp: .30, grit: .7, pop: .1, vol: .475, db: -2, air: ['na', 0, .24] },
+    novals:     { hp: 510, from: 205, to: 370, l: .72, p: 5.3, cam: .30, side: .60, lag: .4, hdr: .5, pipe: [1.95, .45, .85], wide: 5, deaf: .34, lo: 1450, hi: 6300, rasp: .36, grit: .9, pop: .4, vol: .489, db: -.5, air: ['na', 0, .38] },
+    magnum:     { hp: 650, from: 267, to: 532, l: .76, p: 5.2, cam: .07, side: .64, lag: .5, hdr: .4, pipe: [2.65, .65, 1.35], wide: 5.5, deaf: .42, lo: 1200, hi: 6800, rasp: .33, grit: .85, pop: .5, vol: .236, db: -1.5, air: ['na', 0, .28] },
+    gn:         { hp: 500, from: 177, to: 505, l: .63, p: 5.6, cam: .05, side: .58, lag: 1.5, hdr: .7, pipe: [2.65, .45, 1.2], wide: 5, deaf: .60, lo: 1250, hi: 4500, rasp: .26, grit: .65, pop: 0, vol: .431, db: -3.2, air: ['turbo', 4900, .26, .80, 2] }
+  };
+  /* Every other car with everything done to it: open exhaust, shorter pipes, a cam you can hear, more of whatever it breathes with. */
+  const wild = V => { const [kind, q, song, lag, blow] = V.air, blown = kind === 'na' ? 0 : 1; return { l: V.l, p: V.p * 1.7, cam: Math.min(1, V.cam + (blown ? .3 : .6)), side: V.side * .9, lag: V.lag, hdr: V.hdr * .6, pipe: [V.pipe[0] * .85, V.pipe[1] * .75, V.pipe[2] * .6], wide: V.wide * .9, deaf: V.deaf * .4, lo: V.lo * 1.15, hi: Math.max(V.hi, Math.min(V.hi * 1.4, 10500)), rasp: Math.min(.6, V.rasp + .16), grit: V.grit + .3, pop: Math.min(1, V.pop + .35), db: V.db + .75 * (2.5 - V.db), twin: V.twin,
+    air: !blown ? ['na', 0, song + .22] : kind === 'sc' ? ['sc', q * 1.12, Math.min(1, song * 1.4), lag] : [kind, q * .84, Math.min(.62, song * 2), lag * 1.35, blow | 1] }; };
+  /* A turbo or a blower on a car that never had one. The blower people bolt on is the kind with a small fast wheel: high and thin, not the deep howl of a factory one. */
+  const KIT = { turbo: ['turbo', 4500, .42, .60, 1], sc: ['sc', 17, .60, [1, .5, .15]], diesel: ['diesel', 3000, .45, .6, 0], na: ['na', 0, .3] };
+  const NAMES = Object.keys(VOICE), numberOf = c => NAMES.indexOf(c.id) + 1 || 1;             // every car keeps its own chance numbers, wherever it stands in the list
+  const idleOf = c => c.idle || (c.air === 'diesel' ? 800 : 900), kw = c => (c.P || (c.hp || 300) * 640) / 1000;
+  /* How far a car has been built up, each 0..1: k power, e engine, m camshaft, l exhaust, i intake, b turbo or blower.
+     A tuned car says what is fitted (tune.fit, with the list in parts.js; loud, 0..1, may say it for the exhaust), for any other car its power has to tell. */
+  function built(c) {
+    const s = FT.CAR && FT.CAR[c.id] || c, S = STOCK[c.id], done = !!S && s.hp > S.hp, from = done ? S.from : kw(s), to = S ? S.to : from * 2;
+    const k = done && c === s ? 1 : Math.round(25 * clamp(Math.log(kw(c) / from) / Math.log(Math.max(1.05, to / from)), 0, 1.16)) / 25, fit = c.tune && c.tune.fit, P = FT.PARTS && FT.PARTS[c.id] || {}, was = S && P.was || {};
+    // the share of a group that is fitted, counting only the stages that match. The seven cars above are there with the parts they used to have (was)
+    const part = (g, re) => { if (!fit) return Math.min(1, k); const L = Array.isArray(P[g]) ? P[g].map((x, i) => re.test(x.icon + ' ' + x.name) ? i + 1 : 99) : [1, 2, 3], all = L.filter(i => i <= (was[g] || 9)); return all.length ? all.filter(i => i <= (fit[g] || 0)).length / all.length : 0; };
+    return { k, e: part('engine', /./), m: part('engine', /\bcam\b/i), l: c.loud === undefined ? part('air', /^(exhaust|headers)/) : clamp(+c.loud || 0, 0, 1), i: part('air', /^(filter|intake|carb)/), b: part('boost', /./) };
+  }
+  function voiceOf(c) {
+    const V = VOICE[c.id] || VOICE.nova, S = STOCK[c.id], A = S || V, { k, e, m, l, i, b } = built(c), kind = c.air === 'turbo' || c.air === 'sc' || c.air === 'diesel' ? c.air : 'na', all = k + e + m + l + i + b;
+    if (all < .02 && A.air[0] === kind) return A; if (S && Math.min(k, e, m, l, b) > .98 && k < 1.02 && V.air[0] === kind) return V;
+    const B = S ? V : wild(V), at = (n, x) => mix(A[n], B[n], x), hz = (n, x) => A[n] * Math.pow(B[n] / A[n], x), a = A.air, z = B.air, big = (k + b) / 2; let air;
+    if (a[0] === kind && z[0] === kind) air = kind === 'na' ? ['na', 0, mix(a[2], z[2], Math.max(i, .6 * e))] : [kind, mix(a[1], z[1], b), mix(a[2], z[2], big) * (1 + .2 * i), kind === 'sc' ? a[3] : mix(a[3], z[3], big), (b > .3 ? z : a)[4]];
+    else if (z[0] === kind) { air = z.slice(); air[1] *= 1.15 - .15 * b; air[2] *= .8 + .2 * b; }                       // the first, smaller turbo sings a little higher
+    else if (a[0] === kind) { air = a.slice(); air[2] += .2 * Math.max(i, .6 * e); } else { air = KIT[kind].slice(); air[1] *= 1 + .08 * b; air[2] *= .75 + .35 * b; }
+    return { l: at('l', e), p: at('p', k), cam: at('cam', m), side: at('side', l), lag: at('lag', l), hdr: at('hdr', l), pipe: A.pipe.map((x, j) => mix(x, B.pipe[j], l)), wide: at('wide', l), deaf: at('deaf', l), lo: hz('lo', l), hi: hz('hi', l), rasp: at('rasp', (k + l) / 2), grit: at('grit', (k + l) / 2), pop: at('pop', l), db: at('db', (k + l) / 2), twin: B.twin && kind !== 'na', air };
+  }
   // which bank each cylinder in firing order is on: the uneven left-right order is what makes a V8 burble
   const BANKS = { 8: [0, 1, 1, 0, 1, 0, 0, 1], 6: [0, 1, 0, 1, 0, 1] };
 
@@ -68,7 +105,7 @@
   /* One seamless loop: a whole number of engine cycles at this rpm. */
   function loop(V, cyl, rpm, turns, p, cam, rasp, seed, rush) {
     const cyc = Math.round(SR * 120 / rpm), n = cyc * turns, fires = turns * cyl, r = rng(seed), fl = new Float32Array(n), out = new Float32Array(n);
-    const full = puff(p * 1.08, rpm, V, cam, rush), weak = puff(Math.min(.85, p * .75), rpm, V, cam), bank = BANKS[cyl];
+    const full = puff(p * 1.08, rpm, V, cam, rush), weak = puff(Math.min(.85, p * .75), rpm, V, cam), bank = BANKS[cyl] || Array.from({ length: cyl }, (_, i) => i & 1);
     // each cylinder is a little different, and stays that way
     const own = bank.map((b, j) => { const q = rng(seed * 31 + j * 7), u = q(), w = q(); return { g: (b ? V.side : 1) * (1 + .16 * V.hdr * u), d: (b * V.lag + (w + 1) * .45 * V.hdr) * SR / 1000 }; });
     // a big cam: the engine surges and sags a few times a second and now and then a cylinder hardly fires
@@ -152,6 +189,8 @@
       return P;
     };
     P.ring = (t, d, f, v, parts) => { for (const [k, l, e] of parts || METAL) P.tone(t, d * e, f * k, f * k * .998, v * l, null, { at: .0015 }); return P; };
+    // something solid is struck: a crowd of n notes from f to f2, all at once. tilt = how much weaker the high ones are, d = how long the lowest rings
+    P.hit = (t, v, f, f2, n, d, tilt, at) => { const M = []; let e = 0; for (let i = 0; i < n; i++) { const q = f * Math.pow(f2 / f, (i + .5 + .42 * r()) / n), a = Math.pow(f / q, tilt || 0) * (.72 + .28 * r()); M.push([q, a]); e += a * a; } for (const [q, a] of M) P.tone(t, d * Math.pow(f / q, .6), q, q * .988, v * a / Math.sqrt(e), null, { at: at || .0007 }); return P; };
     P.done = (peak, loop) => { let m = 0; const n = a.length, e = Math.min(n, .012 * sr | 0); if (!loop) for (let i = 0; i < e; i++) a[n - 1 - i] *= i / e; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(a[i])); m = peak / (m || 1); for (let i = 0; i < n; i++) a[i] *= m; return P; };
     return P;
   }
@@ -164,13 +203,60 @@
 
   /* ------------------------------------------------------------------ one-shots, loops and birds */
   const BRASS = [1, .8, .62, .46, .34, .24, .16, .1], BUZZ = [1, .8, .7, .55, .45, .35, .26, .2, .14, .1], SOFT = [1, .32, .12];
+  /* One shift is two sounds: the snick when the finger touches the lever, and the clunk when it lands in the next gear, `land` seconds later. The clunk's own clip starts LEAD early,
+     with the lever sliding through its gate, and ends with the driveline taking up. Every kind of handle has its own metal:
+     snick  [when, level, notes from, to, how long it rings] for every tick      tick  the scratch in it      snap  its level
+     body   what it lands on: [from, to, how long it rings, darkness]            thud, tock  the weight and the knock in it: [Hz, sliding to, seconds, level]
+     again  it bounces once or twice: [seconds later, level, from, to]           pull  the driveline: [seconds later, Hz, to, seconds, level]            slide [Hz, level] */
+  const LEAD = .08, GATES = {
+    plain: { land: .150, snap: .64, snick: [[0, 1, 950, 3800, .048], [0, .30, 420, 900, .030]], tick: .4, body: [175, 2600, .15, .10], thud: [232, 172, .10, .42], tock: [640, 520, .060, .80], again: [[.027, .38, 380, 2500]], pull: [.050, 146, 168, .11, .20], slide: [1000, .05] },
+    ratchet: { land: .135, snap: .43, snick: [[0, .62, 1300, 4300, .040], [.026, .85, 1100, 4000, .050], [.026, .30, 460, 900, .030]], tick: .2, body: [210, 3100, .12, .12], thud: [268, 208, .08, .38], tock: [840, 705, .050, .56], again: [[.020, .40, 720, 3300]], pull: [.042, 168, 190, .09, .17], slide: [1300, .05] },
+    column: { land: .165, snap: .62, snick: [[0, 1, 620, 2700, .055]], tick: .3, body: [155, 2000, .17, .12], thud: [206, 150, .12, .40], tock: [505, 462, .100, .86], again: [[.018, .50, 460, 2100], [.042, .28, 500, 2200]], pull: [.065, 124, 146, .13, .22], slide: [700, .06] },
+    console: { land: .155, snap: .53, snick: [[0, .80, 1150, 3300, .036], [.013, .55, 800, 2500, .034]], tick: .3, body: [165, 1900, .14, .12], thud: [216, 164, .11, .42], tock: [580, 480, .070, .90], again: [[.031, .30, 380, 1900]], pull: [.055, 136, 160, .13, .20], slide: [800, .04] },
+    stick: { land: .140, snap: .60, snick: [[0, 1, 850, 3600, .050], [.017, .45, 560, 2300, .040]], tick: .4, body: [190, 2900, .125, .12], thud: [284, 216, .085, .42], tock: [740, 610, .050, .62], again: [[.017, .38, 560, 2700]], pull: [.038, 158, 194, .085, .24], slide: [1150, .07] }
+  };
+  const snick = G => { const P = pad(.11, 51); for (const [t, v, f, f2, d] of G.snick) P.hit(t, v, f, f2, 9, d, 0, .0005); return P.hiss(0, .006, 2900, 2200, .9, G.tick, { at: .0004 }).done(G.snap); };
+  const clunk = G => {
+    const P = pad(LEAD + .31, 52), [f, f2, d, dark] = G.body, [t, p, p2, l, v] = G.pull, T = LEAD + t; P.hiss(.004, .03, G.slide[0] * .75, G.slide[0], 1.3, G.slide[1], { at: .06, hold: LEAD - .02 });
+    P.hit(LEAD, 1, f, f2, 15, d, dark, .0014).tone(LEAD, G.thud[2], G.thud[0], G.thud[1], G.thud[3], SOFT, { at: .002 }).tone(LEAD, G.tock[2], G.tock[0], G.tock[1], G.tock[3], null, { at: .0013 }).hiss(LEAD, .017, f2 * .62, f2 * .34, .7, .3, { at: .0008 });
+    for (const [t, v, f, f2] of G.again) P.hit(LEAD + t, v, f, f2, 8, .055, .2, .001);
+    return P.tone(T, l, p, p2, v, null, { at: .03, hold: .018 }).tone(T + .004, l * .9, p * 1.94, p2 * 1.6, v, null, { at: .03, hold: .018 }).hiss(T, l * .8, p * 2.9, p2 * 3, .9, v * 1.1, { at: .03 }).done(.8);
+  };
+  /* One squeeze of an air impact wrench. The valve opens and the motor spins up, its six vanes chopping the air that rushes out; after `spin` seconds the hammer starts to hit, n times,
+     g0 to g1 seconds apart because the nut gets tighter; the motor sags at every blow and runs down when the trigger is let go. f0, f1, f2: the note of the motor at the start, running free, working. */
+  const SQUEEZE = { a: [.050, 5, .0235, .027, 230, 800, 480], b: [.055, 5, .0225, .026, 210, 840, 500], c: [.021, 4, .0245, .028, 340, 700, 430], d: [.024, 4, .024, .029, 360, 730, 410], e: [.017, 3, .0265, .030, 350, 640, 380], f: [.020, 3, .026, .031, 330, 660, 400] };
+  const squeezed = k => { const [spin, n, g0, g1] = SQUEEZE[k]; return spin + n * (g0 + g1) / 2; };      // how long the trigger is held
+  function wrench(k) {
+    const [spin, n, g0, g1, f0, f1, f2] = SQUEEZE[k], end = squeezed(k), P = pad(end + .07, 70 + k.charCodeAt(0)), { a, sr, r } = P, blow = [], air = band(2100, .85, sr); let t = spin, ph = 0, lp = 0, hp = 0, j = -1;
+    for (let i = 0; i < n; i++) { blow.push(t); t += mix(g0, g1, i / (n - 1)) + .0008 * r(); }
+    for (let i = 0; i < a.length; i++) {
+      const s = i / sr, up = Math.min(1, s / spin), off = Math.max(0, s - end); while (j + 1 < n && blow[j + 1] <= s) j++;
+      const f = (up < 1 ? f0 * Math.pow(f1 / f0, up) : mix(f1, f2, Math.min(1, (s - spin) / (end - spin)))) * (j < 0 ? 1 : 1 - .3 * Math.exp((blow[j] - s) / .009)) * Math.exp(-off / .06); ph += f / sr; if (ph >= 1) ph -= 1;
+      const open = ph < .42; lp += ((open ? 1 : -.72) * (1 - .5 * ph) - lp) * .5; hp += (lp - hp) * .06; a[i] = (.22 * (lp - hp) * (.5 + .5 * up) + .24 * air(r() * (open ? 1 : .35))) * Math.min(1, s / .004) * Math.exp(-off / .014);
+    }
+    blow.forEach((q, i) => { const v = mix(.72, 1, i / (n - 1)) * (.92 + .08 * r()); P.hit(q, v, 1050, 4100, 9, .044, .12, .0005).hit(q, v * .58, 200, 820, 6, .05, .2, .0011).hiss(q, .006, 2700, 1900, .8, .45 * v, { at: .0004 }); }); return P.done(.46);
+  }
+  /* The electric motor and oil pump of a car lift: the hum of the mains stays where it is, the whine of the pump follows the motor, starting hard and climbing a little on the way up, sinking on the way down. */
+  function lift(up) {
+    const T = .96, P = pad(1.1, up ? 84 : 85, SR), { a, sr, r } = P, f0 = up ? 520 : 590, f1 = up ? 650 : 420, oil = band(up ? 1500 : 1150, .9, sr); let ph = 0;
+    for (let i = 0; i < a.length; i++) {
+      const s = i / sr, off = Math.max(0, s - T), run = (1 - Math.exp(-s / .04)) * Math.exp(-off / .05), q = TAU * 120 * s; ph += TAU * mix(f0, f1, Math.min(1, s / T)) * (.25 + .75 * run) * (1 + .006 * Math.sin(46 * s)) / sr;
+      const hum = .22 * Math.sin(q + 2) + .5 * Math.sin(2 * q) + .3 * Math.sin(3 * q + 1) + .12 * Math.sin(4 * q), whine = (Math.sin(ph) + .55 * Math.sin(2 * ph + 1) + .3 * Math.sin(3 * ph + 2) + .12 * Math.sin(4 * ph)) * (1 + .22 * Math.sin(ph / 11) + .1 * Math.sin(ph / 5.5 + 1));
+      a[i] = (.3 * hum + .26 * whine * run + (up ? .34 : .46) * oil(r()) * (.8 + .2 * Math.sin(ph))) * (1 + .5 * Math.exp(-s / .06)) * Math.min(1, s / .02) * Math.exp(-off / .035);
+    }
+    return P.hit(0, .34, 420, 1900, 7, .04, .3, .001).done(up ? .21 : .18);
+  }
   const CLIPS = {
     // controls and money
     tap: () => pad(.06, 1).hiss(0, .010, 3000, 2100, .9, .6).tone(0, .030, 560, 330, .8, SOFT).done(.34),
     pick: () => pad(.14, 2).hiss(0, .008, 3200, 2400, 1, .4).tone(0, .035, 698, 698, .6, SOFT).tone(.045, .07, 932, 932, .7, SOFT).done(.34),
+    detent: () => pad(.03, 81).hit(0, 1, 1250, 3700, 7, .017, .15, .0004).hit(0, .45, 560, 980, 3, .016, .2, .0006).hiss(0, .004, 3000, 2300, .9, .3, { at: .0003 }).done(.30),
     chat: () => pad(.27, 3).tone(0, .07, 600, 700, .7, SOFT, { at: .006 }).tone(.08, .13, 900, 980, .8, SOFT, { at: .006 }).done(.34),
     cash: () => { const P = pad(1, 4).hiss(0, .03, 2300, 1700, 1, .55).tone(0, .06, 250, 180, .6, SOFT).hiss(.065, .03, 2900, 2200, 1, .4).tone(.17, .1, 150, 104, .6, SOFT); P.ring(.1, .8, 1661, .6, [[1, 1, 1], [1.5, .4, .7], [2, .35, .5], [2.76, .2, .3]]); for (let i = 0; i < 6; i++) P.ring(.2 + i * .062 + .015 * P.r(), .11, 2700 + 500 * P.r() + i * 90, .13, [[1, 1, 1], [1.47, .6, .7]]); return P.done(.5); },
     buy: () => { const P = pad(1, 5).tone(0, .07, 170, 250, .3, BUZZ, { at: .04, hold: .4 }); for (let i = 0; i < 12; i++) P.hiss(i * .036, .028, 2500, 1500, 1.1, .6).tone(i * .036, .032, 330, 240, .6, SOFT).ring(i * .036, .05, 1380, .12); return P.ring(.55, .42, 1175, .45, [[1, 1, 1], [2.01, .4, .6], [3.02, .16, .4]]).done(.55); },
+    // the garage
+    'lift up': () => lift(true), 'lift down': () => lift(false),
+    lock: () => pad(.2, 86).hit(0, 1, 230, 2200, 13, .13, .45, .0014).tone(0, .11, 176, 138, .55, SOFT, { at: .002 }).hit(.022, .3, 420, 2400, 7, .05, .35, .001).done(.40),
     // the tree
     pre: () => pad(.09, 6).tone(0, .045, 1700, 1560, .5, SOFT).hiss(0, .013, 3600, 2800, 1.2, .35).done(.30),
     stage: () => pad(.12, 7).tone(0, .06, 1150, 1030, .6, SOFT).tone(0, .08, 575, 540, .45).hiss(0, .014, 2600, 2000, 1.2, .35).done(.38),
@@ -180,7 +266,6 @@
     // the car
     launch: () => pad(.8, 11).tone(0, .30, 122, 50, 1, SOFT).hiss(0, .34, 640, 230, .7, 1.1).hiss(0, .05, 2500, 1300, .8, .5).tone(.012, .3, 138, 190, .42, BRASS, { at: .012 }).tone(.03, .26, 900, 690, .16, [1, .6, .45, .25], { at: .012, shake: .03 }).hiss(.03, .34, 1250, 850, 3, .5, { at: .012 }).done(.9),
     burnout: () => { const h = [1, .6, .5, .25], P = pad(1.02, 20).tone(0, .24, 600, 840, .5, h, { at: .05, hold: .66, shake: .025 }).tone(.02, .24, 790, 1070, .32, h, { at: .06, hold: .64, shake: .035 }).hiss(0, .28, 1400, 1750, 1, .8, { at: .04, hold: .66 }).hiss(0, .3, 380, 520, .8, .7, { at: .03, hold: .66 }); return P.done(.62); },
-    shift: () => pad(.44, 12).tone(0, .065, 225, 145, .9, SOFT).hiss(0, .02, 2300, 1400, 1, .7).ring(.002, .11, 660, .28).tone(.04, .055, 180, 118, .7, SOFT).hiss(.085, .19, 720, 250, .7, 1).tone(.085, .19, 138, 58, 1, [1, .5, .25]).done(.85),
     lift: () => pad(.38, 13).tone(0, .11, 176, 138, 1, SOFT, { at: .006 }).hiss(0, .05, 430, 300, .8, .5).tone(.135, .15, 148, 114, 1, SOFT, { at: .006 }).hiss(.135, .05, 380, 260, .8, .5).done(.62),
     boom: () => { const P = pad(2.3, 14).hiss(0, 1.5, 2600, 110, .7, 1.3, { low: 1 }).tone(0, .9, 76, 30, 1.1, [1, .3]).hiss(0, .07, 4200, 2200, .7, .9).hiss(.04, 1.9, 900, 380, .8, .3); for (let i = 0; i < 9; i++) P.ring(.1 + i * .13 + .05 * P.r(), .28 + .12 * P.r(), 900 + 520 * P.r(), .22 - i * .014); return P.hiss(.45, 1.7, 4200, 3300, .9, .10, { at: .3 }).done(.97); },
     finish: () => pad(1.5, 15).hiss(0, 1.3, 1800, 320, .8, 1, { at: .17 }).hiss(0, 1.3, 520, 170, .8, .9, { at: .18 }).tone(.08, 1, 152, 94, .4, BRASS, { at: .13 }).ring(.17, .8, 1175, .12, [[1, 1, 1], [2, .3, .6]]).done(.72),
@@ -220,7 +305,18 @@
     crow: () => { const P = pad(1.3, 43, SR); for (let i = 0; i < 3; i++) P.tone(i * .4, .1, 520, 430, .5, [.5, .9, 1, .8, .5, .3], { at: .02, hold: .14, shake: .02 }).hiss(i * .4, .1, 1300, 1000, 1.4, .5, { at: .02, hold: .13 }); return P.done(.2); },
     gull: () => { const P = pad(1.7, 44, SR); for (let i = 0; i < 5; i++) { const t = i ? .42 + i * .22 : 0, d = i ? .1 : .3, f = i ? 1180 - i * 45 : 980; P.tone(t, d * .5, f * .8, f * 1.12, .7, [1, .7, .5, .25], { at: .02, hold: d * .25 }).tone(t + d * .32, d, f * 1.1, f * .74, .8, [1, .7, .5, .25], { at: .02, hold: d * .2 }); } return P.done(.22); }
   };
-  const SHOTS = ['tap', 'pick', 'pre', 'stage', 'amber', 'green', 'red', 'burnout', 'launch', 'shift', 'lift', 'chat', 'cash', 'buy', 'finish', 'boom', 'win', 'lose', 'horn', 'crowd'];
+  for (const k in GATES) { CLIPS['snick ' + k] = () => snick(GATES[k]); CLIPS['clunk ' + k] = () => clunk(GATES[k]); } for (const k in SQUEEZE) CLIPS['wrench ' + k] = () => wrench(k);
+  /* Sounds that are put together when they are played, a little differently every time: [clip, seconds later, level, speed, seconds in it before anything is hit]. r() is -1..1, or always 0 with { exact: 1 } */
+  const MADE = {
+    shift: (o, r) => { const k = GATES[o.kind] ? o.kind : 'plain'; return [['snick ' + k, 0, 1 + .12 * r(), 1 + .035 * r()], ['clunk ' + k, GATES[k].land - LEAD + .014 * r(), 1 + .10 * r(), 1 + .04 * r(), LEAD]]; },
+    // a long squeeze to run the nut down, a shorter one to set it, and often a last one to be sure.  { short: true } = just one
+    drill: (o, r) => { const L = []; let t = 0; for (const two of o.short ? ['cd'] : r() < .3 ? ['ab', 'cd', 'ef'] : ['ab', 'cd']) { const k = two[r() < 0 ? 0 : 1], v = 1 + .05 * r(); L.push(['wrench ' + k, t, 1 + .08 * r(), v]); t += squeezed(k) / v + .031 + .007 * r(); } return L; },
+    click: (o, r) => [['detent', 0, 1 + .15 * r(), 1 + .05 * r()]],
+    hoist: (o, r) => { const up = o.up !== false; return [[up ? 'lift up' : 'lift down', 0, 1, 1 + .012 * r()], ['lock', 1 + .01 * r(), up ? 1 : .75, (up ? 1 : .87) * (1 + .03 * r())]]; }
+  };
+  const PARTS = { shift: Object.keys(GATES).flatMap(k => ['snick ' + k, 'clunk ' + k]), drill: Object.keys(SQUEEZE).map(k => 'wrench ' + k), click: ['detent'], hoist: ['lift up', 'lift down', 'lock'] };      // the clips each of them needs
+  const AGAIN = { shift: 0, drill: .02, hoist: .08 };                       // played again too soon: 0 = what has not sounded yet never comes (the lever did not land), else the first one fades out in this many seconds
+  const SHOTS = ['tap', 'pick', 'pre', 'stage', 'amber', 'green', 'red', 'burnout', 'launch', 'shift', 'lift', 'chat', 'cash', 'buy', 'finish', 'boom', 'win', 'lose', 'horn', 'crowd', 'drill', 'click', 'hoist'];
   const SCENES = {      // loops with levels, then things that happen now and then: [least wait, most wait, which, level]
     keystone: [[['murmur', .55], ['breeze', .30]], [[4, 11, ['feebee', 'sparrow', 'sparrow'], .5], [16, 36, ['crow'], .4], [12, 26, ['pa'], .6]]],
     quaker: [[['crickets', .42], ['murmur', .60]], [[12, 28, ['pa'], .6]]],
@@ -240,7 +336,7 @@
       for (let i = 0; i < n; i++) { const k = i % cyc; a[i] = (gulp[k] - gulp[k ? k - 1 : cyc - 1]) * cyc * .05 + r() * gulp[k] * gulp[k] * .16; }
       round(a, x => lo(x) + .75 * hi(x) + .05 * x);
     } else {
-      n = Math.round(1.7 * SR); a = new Float32Array(n); const dies = kind === 'diesel', B = band(q * .85, 1.1, SR), C = band(dies ? 900 : 1500, .9, SR), T = [[1, 1], [.5, .16], [1.5, .10]]; if (dies) T.push([1.47, .55]); if (c.id === 'magnum') T.push([1.018, .7]);
+      n = Math.round(1.7 * SR); a = new Float32Array(n); const dies = kind === 'diesel', B = band(q * .85, 1.1, SR), C = band(dies ? 900 : 1500, .9, SR), T = [[1, 1], [.5, .16], [1.5, .10]]; if (dies) T.push([1.47, .55]); if (V.twin) T.push([1.018, .7]);
       for (let i = 0; i < n; i++) a[i] = r(); round(a, x => B(x) * 1.6 + C(x) * (dies ? 2.2 : 1));
       const per = T.map(t => Math.round(q * t[0] * n / SR)); for (let i = 0; i < n; i++) { const u = TAU * i / n, w = 1.6 * Math.sin(3 * u) + .8 * Math.sin(8 * u + 2) + .35 * Math.sin(21 * u), am = 1 + .22 * Math.sin(4 * u + 1) + .14 * Math.sin(11 * u); let y = 0; for (let j = 0; j < T.length; j++) y += T[j][1] * Math.sin(per[j] * u + w * T[j][0] + j); a[i] = y * am * .8 + a[i]; }
     }
@@ -251,21 +347,42 @@
   const buf = (ac, a, sr) => { const b = ac.createBuffer(1, a.length, sr); b.getChannelData(0).set(a); return b; };
   const clips = new Map(), banks = new Map(), KEEP = 3;
   function clip(ac, name) { let b = clips.get(name); if (!b) { const p = CLIPS[name](); clips.set(name, b = buf(ac, p.a, p.sr)); } return b; }
-  const carOf = id => (FT.CAR && FT.CAR[id]) || (FT.CARS && FT.CARS[0]);
+  const carOf = c => c && c.red > 0 ? c : FT.CAR && (FT.CAR[c && c.id || c] || FT.CAR.nova) || FT.CARS && FT.CARS[0];                 // an id, or a car as it is tuned now
+  const nameOf = c => { const q = built(c); return [c.id, c.air, c.cyl, Math.round(c.red / 100), idleOf(c), ...Object.values(q).map(x => x.toFixed(2))].join(); };      // cars with the same name share their buffers
   /* Everything one car needs, in small steps so a phone never stalls. */
-  function* make(ac, id) {
-    const c = carOf(id), V = VOICE[c.id] || VOICE.nova, k = (c.i || 0) + 1, idle = c.idle || (c.air === 'diesel' ? 800 : 900), dies = c.air === 'diesel', B = { id: c.id, c, V, idle, loops: [], rpm: [], gain: [] }, rush = mix(1.4, .55, V.deaf);
+  function* make(ac, car) {
+    const c = carOf(car), V = voiceOf(c), k = numberOf(c), idle = idleOf(c), dies = c.air === 'diesel', B = { id: nameOf(c), c, V, idle, loops: [], rpm: [], gain: [] }, rush = mix(1.4, .55, V.deaf), raw = [];
     B.pipe = pipeOf(ac, B); const ir = B.pipe.getChannelData(0); yield;
     for (const [rpm, turns, p, cam, rasp, knock, hot] of [[idle * 1.12, 16, 1.15 + .2 * V.cam, V.cam, .7, .34, 0], [c.red * .42, 32, V.p * .55, V.cam * .12, .85, .22, .75], [c.red * .82, 64, V.p, V.cam * .04, 1, .13, 1]]) {
-      const L = loop(V, c.cyl, rpm, turns, p, cam, V.rasp * rasp, k * 5 + turns, rush * hot); if (dies) clatter(L, c.cyl, knock, k); B.loops.push(buf(ac, L.a, SR)); B.rpm.push(L.rpm); B.gain.push(.2 / rmsOf(L.a, L.rpm, ir, ac.sampleRate)); yield;
+      const L = loop(V, c.cyl, rpm, Math.min(turns, Math.floor(62000 * rpm / SR / 120)), p, cam, V.rasp * rasp, k * 5 + turns, rush * hot); if (dies) clatter(L, c.cyl, knock, k); raw.push(L.a); B.loops.push(buf(ac, L.a, SR)); B.rpm.push(L.rpm); B.gain.push(.2 / rmsOf(L.a, L.rpm, ir, ac.sampleRate)); yield;
     }
-    const s = song(V, c, k); B.air = buf(ac, s.a, SR); B.airRpm = s.rpm; return B;
+    const s = song(V, c, k); B.air = buf(ac, s.a, SR); B.airRpm = s.rpm; B.vol = V.vol || Math.pow(10, (V.db - 19.3 - (yield* sizeUp(B, raw, s.a, ac.sampleRate))) / 20); return B;
   }
   // how loud a loop comes out of the pipe, from every seventh sample of two engine cycles
   function rmsOf(a, rpm, ir, sr) { const n = a.length, cyc = Math.round(SR * 120 / rpm), k = sr / SR, h = new Float32Array(Math.floor(ir.length / k)); for (let i = 0; i < h.length; i++) h[i] = ir[Math.round(i * k)] || 0; let e = 0, m = 0; for (let i = 0; i < cyc * 2; i += 7) { let y = 0; for (let j = 0; j < h.length; j++) { const q = i - j; y += h[j] * a[q < 0 ? q + n : q]; } e += y * y; m++; } return Math.sqrt(e / m) * k + 1e-6; }
-  const pipeOf = (ac, B) => { const n = Math.round(ac.sampleRate * .085); return buf(ac, exhaust(B.V, ac.sampleRate, n, B.c.i + 7), ac.sampleRate); };
+  /* How loud a bank comes out when it is driven hard: middle of four speeds, halfway between headphones and a phone speaker, in dB the way broadcasters measure it.
+     Every pipe favours other notes, so a car with new parts on it has to be weighed again to sit right next to the others. */
+  function fft(re, im) { const n = re.length; for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { let q = re[i]; re[i] = re[j]; re[j] = q; q = im[i]; im[i] = im[j]; im[j] = q; } } for (let h = 1; h < n; h *= 2) for (let k = 0; k < h; k++) { const c = Math.cos(Math.PI * k / h), s = -Math.sin(Math.PI * k / h); for (let p = k; p < n; p += 2 * h) { const q = p + h, x = re[q] * c - im[q] * s, y = re[q] * s + im[q] * c; re[q] = re[p] - x; im[q] = im[p] - y; re[p] += x; im[p] += y; } } }
+  function biquad(kind, f, q) {
+    const w = TAU * f / SR, c = Math.cos(w), al = Math.sin(w) / 2 / q, K = 1.2589, z = 2 * Math.sqrt(K) * al; let b, a = [1 + al, -2 * c, 1 - al], p = 0, r = 0, u = 0, v = 0; if (kind === 'low') b = [(1 - c) / 2, 1 - c, (1 - c) / 2]; else if (kind === 'high') b = [(1 + c) / 2, -1 - c, (1 + c) / 2];
+    else { b = [K * (K + 1 + (K - 1) * c + z), -2 * K * (K - 1 + (K + 1) * c), K * (K + 1 + (K - 1) * c - z)]; a = [K + 1 - (K - 1) * c + z, 2 * (K - 1 - (K + 1) * c), K + 1 - (K - 1) * c - z]; }
+    return x => { const y = (b[0] * x + b[1] * p + b[2] * r - a[1] * u - a[2] * v) / a[0]; r = p; p = x; v = u; u = y; return y; };
+  }
+  function* sizeUp(B, L, air, sr) {
+    const { V, c } = B, N = 4096, n = 2040, hr = new Float64Array(N), hi = new Float64Array(N), kind = V.air[0]; hr.set(exhaust(V, SR, n, numberOf(c) + 6).map(v => v * Math.sqrt(sr / SR))); fft(hr, hi); let sum = 0;
+    const read = (a, x) => { x %= a.length; const i = x | 0, u = x - i; return a[i] * (1 - u) + a[i + 1 < a.length ? i + 1 : 0] * u; };
+    for (const x of [.55, .68, .8, .93]) {
+      const rpm = c.red * x, h = ease(.46, .74, x), pre = V.grit * (.5 + .5 * x), re = new Float64Array(N), im = new Float64Array(N); for (let i = 0; i < N; i++) re[i] = pre * ((1 - h) * B.gain[1] * read(L[1], i * rpm / B.rpm[1]) + h * B.gain[2] * read(L[2], i * rpm / B.rpm[2]));
+      fft(re, im); for (let k = 0; k < N; k++) { const y = re[k] * hr[k] - im[k] * hi[k]; im[k] = -(re[k] * hi[k] + im[k] * hr[k]) / N; re[k] = y / N; } fft(re, im);
+      const spins = kind === 'turbo' || kind === 'diesel', g = V.air[2] * (spins ? 1 : kind === 'sc' ? ease(.04, .9, x) : .35 + .65 * x), rate = spins ? 1.04 : rpm / B.airRpm, tone = biquad('low', Math.min(V.hi * (.85 + .25 * x), 11000), .708), F = [biquad('shelf', 1682, .7071), biquad('high', 38, .5)], P = [biquad('high', 420, .7071), biquad('high', 420, .7071)]; let e = 0, m = 0;
+      for (let i = n; i < N; i++) { const q = re[i], y = F[1](F[0](tone(Math.tanh(2.2 * (q + .1 * q * q)) / .976) + g * read(air, i * rate))), o = P[1](P[0](y)); if (i > n + 200) { e += y * y; m += o * o; } }
+      sum += 10 * Math.log10(e / (N - n - 201)) + 10 * Math.log10(m / (N - n - 201)); yield;
+    }
+    return sum / 8 - .69;
+  }
+  const pipeOf = (ac, B) => { const n = Math.round(ac.sampleRate * .085); return buf(ac, exhaust(B.V, ac.sampleRate, n, numberOf(B.c) + 6), ac.sampleRate); };
   function keep(B) { banks.delete(B.id); banks.set(B.id, B); while (banks.size > KEEP) banks.delete(banks.keys().next().value); return B; }
-  function bank(ac, id) { const c = carOf(id); let B = banks.get(c.id); if (!B) { const it = make(ac, id); let r; do r = it.next(); while (!r.done); B = r.value; } return keep(B); }
+  function bank(ac, car) { const c = carOf(car); let B = banks.get(nameOf(c)); if (!B) { const it = make(ac, c); let r; do r = it.next(); while (!r.done); B = r.value; } return keep(B); }
 
   /* ------------------------------------------------------------------ the mixing desk */
   const curve = fn => { const a = new Float32Array(2049); for (let i = 0; i < 2049; i++) a[i] = fn(i / 1024 - 1); return a; };
@@ -281,8 +398,8 @@
   }
   const panner = (ac, pan) => { const n = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(); if (n.pan) n.pan.value = clamp(+pan || 0, -1, 1); return n; };
   /* One running engine: 13 nodes standing still, 15 moving, 17 while the tyres spin. set(state, time) is called every frame. */
-  function rig(ac, D, B, pan, vol) {
-    const { c, V } = B, G = v => { const n = ac.createGain(); n.gain.value = v; return n; }, t0 = ac.currentTime + .02, live = [];
+  function rig(ac, D, B, pan, vol, car) {
+    const c = car || B.c, { V } = B, G = v => { const n = ac.createGain(); n.gain.value = v; return n; }, t0 = ac.currentTime + .02, live = [];
     const pipe = ac.createConvolver(), tear = ac.createWaveShaper(), tone = ac.createBiquadFilter(), out = G(0), side = panner(ac, pan);
     if (B.pipe.sampleRate !== ac.sampleRate) B.pipe = pipeOf(ac, B);
     pipe.normalize = false; pipe.buffer = B.pipe; tear.curve = TEAR; tone.type = 'lowpass'; tone.Q.value = -3; tone.frequency.value = V.lo;
@@ -319,14 +436,17 @@
       if (v > 1 && !road) road = add(clip(ac, 'road'), out, .5, t); if (road) { go(road.g, .42 * Math.pow(v / 62, 1.4), t, .05); go(road.r, .5 + v / 85, t, .05); }
       if (sp > .02) { hot = t; if (!tyre) tyre = add(clip(ac, 'tyre'), out, .85, t); }
       if (tyre) { go(tyre.g, sp > .02 ? .62 * Math.pow(sp, .6) : 0, t, sp > .02 ? .03 : .08); go(tyre.r, .84 + .34 * sp, t, .05); if (t - hot > .7) { tyre.end(t); tyre = null; } }
-      go(main, V.vol * size * (.8 + .2 * load), t, t - born < .4 ? .1 : .025);
+      go(main, B.vol * size * (.8 + .2 * load), t, t - born < .4 ? .1 : .025);
     }
     function stop(fade, t) { fade = Math.max(.02, fade); out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(0, t, fade / 4); live.slice().forEach(o => o.end(t + fade + .05)); L[0].s.onended = () => { [pipe, tear, tone, out, side].forEach(n => n.disconnect()); }; }
     return { set, stop, get nodes() { return 5 + live.length * 2; } };
   }
+  /* Plays a sound once. What it returns takes the sound back again: what has not hit yet never will, the rest fades out within `fade` seconds (0 = may ring on). */
   function shot(ac, to, name, o, t) {
-    const s = ac.createBufferSource(), k = ac.createGain(), p = panner(ac, o.pan); s.buffer = clip(ac, name); s.playbackRate.value = (o.rate || 1) * (o.exact ? 1 : 1 + .02 * (Math.random() * 2 - 1)); k.gain.value = o.vol == null ? 1 : Math.max(0, +o.vol || 0);
-    s.connect(k); k.connect(p); p.connect(to); s.onended = () => { s.disconnect(); k.disconnect(); p.disconnect(); }; s.start(t);
+    const r = o.exact ? () => 0 : () => Math.random() * 2 - 1, parts = MADE[name] ? MADE[name](o, r) : [[name, 0, 1, 1 + .02 * r()]], p = panner(ac, o.pan), vol = o.vol == null ? 1 : Math.max(0, +o.vol || 0), on = []; let left = parts.length;
+    const off = q => { if (q.done) return; q.done = true; q.s.disconnect(); q.k.disconnect(); if (!--left) p.disconnect(); };
+    for (const [n, wait, v, rate, lead] of parts) { const s = ac.createBufferSource(), k = ac.createGain(), q = { s, k, t: t + wait, hit: t + wait + (lead || 0) }; s.buffer = clip(ac, n); s.playbackRate.value = (o.rate || 1) * rate; k.gain.value = vol * v; s.connect(k); k.connect(p); s.onended = () => off(q); s.start(q.t); on.push(q); }
+    p.connect(to); return (now, fade) => { for (const q of on) if (!q.done) { const f = q.hit > now ? .012 : fade; if (q.t > now) { try { q.s.stop(); } catch (e) { /* never started */ } off(q); } else if (f) { q.k.gain.setTargetAtTime(0, now, f / 4); try { q.s.stop(now + f); } catch (e) { /* over */ } } } };
   }
   /* The sound of a place: loops of different lengths, so the pattern never settles, and a bird or a loudspeaker now and then. */
   function place(ac, to, id) {
@@ -344,11 +464,11 @@
   function work() { const j = jobs[0]; if (!j) { busy = false; return; } let r; try { r = j.it.next(); } catch (e) { r = { done: true }; if (g.console) console.error(e); } if (r.done) { jobs.splice(jobs.indexOf(j), 1); if (r.value) j.done(r.value); } setTimeout(work, jobs[0] && jobs[0].late ? 30 : 0); }
   function later(it, done, late) { const j = { it, done, late }; late ? jobs.push(j) : jobs.unshift(j); if (!busy) { busy = true; setTimeout(work, 0); } }
   const waiting = new Map();
-  function withBank(id, fn) { const k = carOf(id).id, B = banks.get(k); if (B) return fn(keep(B)); const w = waiting.get(k); if (w) { w.push(fn); return; } waiting.set(k, [fn]); later(make(ctx, k), B => { keep(B); const L = waiting.get(k) || []; waiting.delete(k); L.forEach(f => f(B)); }); }
+  function withBank(car, fn) { const c = carOf(car), k = nameOf(c), B = banks.get(k); if (B) return fn(keep(B)); const w = waiting.get(k); if (w) { w.push(fn); return; } waiting.set(k, [fn]); later(make(ctx, c), B => { keep(B); const L = waiting.get(k) || []; waiting.delete(k); L.forEach(f => f(B)); }); }
   function* names(ac, list) { for (const n of list) if (!clips.has(n)) { clip(ac, n); yield; } return true; }
 
   /* ------------------------------------------------------------------ the phone */
-  const cfg = { sound: true, beeps: true, vol: 1 }, engines = new Set(), said = {};
+  const cfg = { sound: true, beeps: true, vol: 1 }, engines = new Set(), said = {}, going = {};
   let ctx = null, D = null, quiet = null, asked = false, none = false, away = false, woke = 0, nap = 0, scene = null, where = null, seen = { c: -1, t: 0 }, heard = false;
   const hush = p => { if (p && p.catch) p.catch(() => {}); };
   const now = () => Date.now();
@@ -357,7 +477,7 @@
     try { ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { try { ctx = new AC(); } catch (f) { none = true; ctx = null; return; } }
     quiet = ctx.createBuffer(1, 1, 24000); D = desk(ctx); D.main.gain.value = cfg.vol * LEVEL; seen = { c: -1, t: 0 };
     engines.forEach(e => e.up()); if (where) begin(where);
-    later(names(ctx, ['tap', 'road', 'tyre', 'crackle', 'valve', 'flutter', 'rattle'].concat(SHOTS)), () => {}, true);
+    later(names(ctx, ['tap', 'road', 'tyre', 'crackle', 'valve', 'flutter', 'rattle'].concat(...SHOTS.map(n => PARTS[n] || n))), () => {}, true);
   }
   function wake() {
     if (!ctx || !cfg.sound || away) return; woke = now();
@@ -391,25 +511,25 @@
     },
     play(name, o) {
       if (!ready() || SHOTS.indexOf(name) < 0 || (!cfg.beeps && (name === 'amber' || name === 'green' || name === 'red'))) return;
-      const t = ctx.currentTime; o = o || {}; const k = name + (o.pan || 0); if (Math.abs(t - (said[k] === undefined ? -9 : said[k])) < .03) return; said[k] = t; shot(ctx, D.fx, name, o, t);
+      const t = ctx.currentTime; o = o || {}; const k = name + (o.pan || 0); if (Math.abs(t - (said[k] === undefined ? -9 : said[k])) < .03) return; said[k] = t; if (going[k] && AGAIN[name] !== undefined) going[k](t, AGAIN[name]); const back = shot(ctx, D.fx, name, o, t); if (AGAIN[name] !== undefined) going[k] = back;
     },
-    /* pan: -1 left .. 1 right.  vol: optional, 1 = the player's own car */
-    engine(id, pan, vol) {
+    /* car: an id, or a car object from FT.spec with whatever is fitted to it.  pan: -1 left .. 1 right.  vol: optional, 1 = the player's own car */
+    engine(car, pan, vol) {
       let r = null, gone = false;
       const e = {
         set(s) { if (r && s && ctx && ctx.state === 'running') r.set(s, ctx.currentTime); },
         stop(fade) { if (gone) return; gone = true; engines.delete(e); if (r && ctx) r.stop(fade == null ? .25 : +fade || 0, ctx.currentTime); r = null; },
-        up() { r = null; if (gone || !ctx) return; const own = ctx; withBank(id, B => { if (!gone && ctx === own) r = rig(ctx, D, B, pan, vol); }); }
+        up() { r = null; if (gone || !ctx) return; const own = ctx; withBank(car, B => { if (!gone && ctx === own) r = rig(ctx, D, B, pan, vol, carOf(car)); }); }
       };
       while (engines.size > 3) engines.values().next().value.stop(.05); engines.add(e); e.up(); return e;
     },
     ambient(id) { id = SCENES[id] ? id : null; if (id === where) return; where = id; if (scene) { scene.stop(ctx.currentTime); scene = null; } if (id && ctx) begin(id); },
     /* true when the page goes away, false when it is back. The page's own events are watched too. */
     suspend(on) { hide(!!on); },
-    /* Extras: get a car ready early, or blip its throttle once (for the garage). */
-    prep(id) { if (ctx && !none) withBank(id, () => {}); },
-    rev(id, pan) { if (!ready()) return; withBank(id, B => { if (!ready()) return; const r = rig(ctx, D, B, pan, 1), t = ctx.currentTime + .03, top = Math.min(B.c.boost * 1.5, B.c.red * .62); let rpm = B.idle; for (let i = 0; i < 130; i++) { const s = i / 60, gas = (s > .45 && s < .72) || (s > 1.02 && s < 1.3); rpm += ((gas ? top * 1.25 : B.idle) - rpm) * (gas ? .085 : .06); r.set({ rpm, gas, load: .7, spin: 0, v: 0, gear: 0 }, t + s); } setTimeout(() => { if (ctx) r.stop(.5, ctx.currentTime); }, 2150); }); },
+    /* Extras: get a car ready early, or blip its throttle once (for the garage). Both take an id or a car object too. */
+    prep(car) { if (ctx && !none) withBank(car, () => {}); },
+    rev(car, pan) { if (!ready()) return; withBank(car, B => { if (!ready()) return; const c = carOf(car), r = rig(ctx, D, B, pan, 1, c), t = ctx.currentTime + .03, top = Math.min(c.boost * 1.5, c.red * .62); let rpm = B.idle; for (let i = 0; i < 130; i++) { const s = i / 60, gas = (s > .45 && s < .72) || (s > 1.02 && s < 1.3); rpm += ((gas ? top * 1.25 : B.idle) - rpm) * (gas ? .085 : .06); r.set({ rpm, gas, load: .7, spin: 0, v: 0, gear: 0 }, t + s); } setTimeout(() => { if (ctx) r.stop(.5, ctx.currentTime); }, 2150); }); },
     get state() { return none ? 'none' : !cfg.sound ? 'off' : !ctx ? 'locked' : ctx.state; },
-    _: { VOICE, CLIPS, SHOTS, SCENES, SR, HR, bank, banks, clips, clip, rig, desk, shot, place, loop, exhaust, puff, make, get ctx() { return ctx; }, get desk0() { return D; } }
+    _: { VOICE, STOCK, KIT, built, voiceOf, sizeUp, nameOf, carOf, CLIPS, SHOTS, SCENES, GATES, MADE, PARTS, pad, SR, HR, bank, banks, clips, clip, rig, desk, shot, place, loop, exhaust, puff, make, get ctx() { return ctx; }, get desk0() { return D; } }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

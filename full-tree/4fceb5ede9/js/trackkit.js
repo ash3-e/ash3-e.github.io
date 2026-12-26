@@ -549,11 +549,12 @@
   }
 
   /* ---- scene: geometry sorted into slices along the track so only what is in view gets drawn ---- */
+  const LOWLY = { grass: 1, field: 1, gravel: 1, road: 1, mid: 1, decals: 1, shade: 1, qd: 1 };                  // lies on the ground: never in front of a car
   class Scene {
     constructor() { this.L = {}; this.meshes = {}; }
     on(layer, z) { const k = clamp(Math.floor((z - Z0) / CH), 0, NC - 1), l = this.L[layer] || (this.L[layer] = []); return l[k] || (l[k] = new Build()); }
     upload(R, lit) { this.verts = 0; if (lit) for (const n in this.L) if (lit.on[n]) for (const b of this.L[n]) if (b) for (let i = 0, d = b.d; i < d.length; i += 12) { const k = lit(d[i], d[i + 2]); d[i + 8] *= k; d[i + 9] *= k; d[i + 10] *= k; } for (const n in this.L) { const o = [0], all = new Build(); let c = 0; for (let k = 0; k < NC; k++) { const b = this.L[n][k]; c += b ? b.count : 0; o.push(c); } const arr = new Float32Array(c * 12); for (let k = 0, at = 0; k < NC; k++) { const b = this.L[n][k]; if (b) { arr.set(b.d, at); at += b.d.length; } } all.d = arr; this.meshes[n] = { m: R.mesh(all), o }; this.verts += c; } this.L = null; }
-    draw(R, layer, tex, o, a, b) { const s = this.meshes[layer]; if (!s) return; const k0 = clamp(Math.floor((a - Z0) / CH), 0, NC - 1), k1 = clamp(Math.floor((b - Z0) / CH), 0, NC - 1), f = s.o[k0], n = s.o[k1 + 1] - f; if (n > 0) { o = o || {}; o.first = f; o.count = n; R.draw(s.m, tex, o); } }
+    draw(R, layer, tex, o, a, b) { const s = this.meshes[layer]; if (!s) return; const k0 = clamp(Math.floor((a - Z0) / CH), 0, NC - 1), k1 = clamp(Math.floor((b - Z0) / CH), 0, NC - 1), f = s.o[k0], n = s.o[k1 + 1] - f; if (n > 0) { o = o || {}; o.first = f; o.count = n; o.see = !LOWLY[layer]; R.draw(s.m, tex, o); } }
   }
 
   /* ---- kit of parts ---- */
@@ -731,7 +732,7 @@
     for (let i = 0; i < (o.clouds === undefined ? (t.night ? 7 : 13) : o.clouds); i++) { const cx = r() * W, cy = 46 + r() * 116, w = (18 + r() * 40) * (.6 + cy / 200), n = 5 + r() * 5 | 0, P = [...Array(n)].map(() => { const u = r() * 2 - 1; return [u * w, (1 - u * u) * (7 + r() * 12), 7 + r() * 9]; }); each(cx, X => { for (let l = 0; l < 3; l++) for (const [u, v, R] of P) a.ell(X + u - l, cy - v * .7 - l * 2, R * 1.5 * (1 - l * .12), R * (1 - l * .14), (x, y) => y > cy + 2 ? 0 : l === 2 && bay(x, y) > .85 ? 0 : C[l]); }); }
     const f1 = field(W, 1, 9, 1, t.seed), f2 = field(W, 1, 44, 1, t.seed + 1), f3 = field(W, 1, 150, 1, t.seed + 2), g = t.ground.grass && !t.ground.grass.call ? t.ground.grass[0] : ['#4d7426', '#729c36', '#a5ba4e'], hill = o.hills || blend(g[0], low, t.florida ? .8 : .5), tr = o.trees || (t.night ? ['#0d1524', '#111c2a', '#16242e'] : t.florida ? ['#2f7a3a', '#3f9244', '#2a6a3c'] : ['#a8481c', '#d08a2a', '#4f7a30', '#7a3a1a', '#c8661e']);
     // hills and woods at the edge of the world, nearly swallowed by the haze like everything else that far away
-    const haze = t.night ? .45 : .66; for (let x = 0; x < W; x++) { const h1 = t.florida ? 3 + f2[x] * 3 : 9 + f1[x] * 24 + f2[x] * 4, c = blend(hill, low, .55), e = tone(c, 1.06); for (let y = Math.round(HZ - h1); y < HZ + 2; y++) a.px(x, y, y < HZ - h1 + 2 ? e : c); for (let y = HZ; y < H; y++) a.px(x, y, blend(g[g.length >> 1], low, clamp(1 - (y - HZ) / 90, .4, 1))); }
+    const haze = t.night ? .45 : .66; for (let x = 0; x < W; x++) { const h1 = t.florida ? 3 + f2[x] * 3 : 9 + f1[x] * 24 + f2[x] * 4, c = blend(hill, low, .55), e = tone(c, 1.06); for (let y = Math.round(HZ - h1); y < HZ + 2; y++) a.px(x, y, y < HZ - h1 + 2 ? e : c); for (let y = HZ; y < H; y++) a.px(x, y, blend(t.night ? '#0d1a1e' : g[g.length >> 1], low, clamp(1 - (y - HZ) / 90, .4, 1))); }
     const wood = []; for (let i = 0; i < 520; i++) wood.push([r() * W, 2 + r() * 3 + f3[r() * W | 0] * 3, 3.5 + r() * 5, pickc(tr, r)]); wood.sort((p, q) => q[1] - p[1]);
     for (const [cx, h, w, k] of wood) { const c = blend(k, low, haze), d = tone(c, .9), l = tone(c, 1.12); each(cx, X => { if (X > -12 && X < W + 12) a.ell(X, HZ + 1 - h * .45, w, h * .8, (x, y, u, v) => v > .45 ? d : v < -.35 && u < .3 ? l : c); }); }
     if (t.night) for (let x = 0; x < W; x++) if (hash(x, 7, 7) < .02) a.px(x, HZ - 1, '#ffd98a').px(x + 1, HZ - 1, '#ffb84a');
@@ -749,7 +750,7 @@
      T.env light and fog, T.tree middle of the bulbs, T.lamps, T.parked [x, z, yaw] */
   FT.track = function (R, id) {
     R.tracks = R.tracks || {}; if (R.tracks[id]) return R.tracks[id];
-    const t = Object.assign({}, FT.TRACK[id]); t.lamps = (t.lamps || []).slice(); const e = t.env = Object.assign({}, t.env), sy = FT.V.norm(e.sun)[1], hi = Math.max(...[0, 1, 2].map(i => e.sky[i] + e.sunC[i] * sy));
+    const t = Object.assign({}, FT.TRACK[id]); t.lamps = (t.lamps || []).slice(); const e = t.env = Object.assign({}, t.env, { fog: t.env.fog.slice() }), haze = e.fog.slice(), sy = FT.V.norm(e.sun)[1], hi = Math.max(...[0, 1, 2].map(i => e.sky[i] + e.sunC[i] * sy));
     if (hi > 1.05) for (const k of ['sky', 'sunC', 'gnd']) e[k] = e[k].map(v => v * 1.03 / hi);                    // flat ground shows its painted colours, no brighter
     const S = new Scene(), sh = props(t), K = kit(t, S, sh.U, sh), tx = {}, art = {}, G = t.ground; K.parked = [];
     K.rvAt = (x, z, H) => { const y = H(x, z) - .25, k = ['rv', 'trailer'][K.r() * 2 | 0], f = k === 'rv' ? 'rvface' : 'trailerdoor'; K.box(k, x - 1.3, y + .35, z - 3.3, x + 1.3, y + 3, z + 3.3, { t: 'rvtop', f, b: f, sh: 0 }); K.box('black', x - 1.1, y - .4, z - 3, x + 1.1, y + .4, z + 3, { sh: 0 }); if (K.r() < .6) K.man(x + (x > 0 ? -2.4 : 2.4), z, { y: H(x + (x > 0 ? -2.4 : 2.4), z) }); };
@@ -765,10 +766,12 @@
     tx.glow = R.tex((() => { const a = new Art(64, 64); for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const k = 1 - Math.hypot(x - 31.5, y - 31.5) / 32, v = k <= 0 ? 0 : Math.floor(Math.pow(k, 1.6) * 7 + bay(x, y) * .9) / 7; a.d[y * 64 + x] = (Math.min(255, v * 255) << 24 | 0xffffff) >>> 0; } return a.image(); })(), { flat: 1 });
     // light that is added on top. Discs are tipped to face the race camera
     const disc = (b, x, y, z, s, c, al) => { b.color(c, al); b.up = true; b.quad([x + s, y - s * .62, z - s * .79], [x - s, y - s * .62, z - s * .79], [x - s, y + s * .62, z + s * .79], [x + s, y + s * .62, z + s * .79]); b.up = false; };
-    let pools = null; if (t.night && lamps.length) { const b = new Build(); for (const l of lamps) { const c = [l.r === undefined ? 1 : l.r, l.g === undefined ? .88 : l.g, l.b === undefined ? .68 : l.b], q = l.range || 12, px = Math.abs(l.x) < 14 ? l.x * .5 : l.x; b.color(c, .17); b.flat(px - q * .8, l.z - q, px + q * .8, l.z + q, .034); disc(b, l.x, l.y - .1, l.z - .3, Math.min(1.7, q * .15), c, .85); } pools = R.mesh(b); }
+    // the lamps at night: pools on the ground, and a glow for each lamp in four sets, one toward each side, so there is always one that faces the camera
+    let pools = null, faces = []; const glowing = (b, x, y, z, s, c, al, k) => { const a = k * 1.5708, cs = Math.cos(a), sn = Math.sin(a), u = k ? .85 : .62, v = k ? .53 : .79, p = (i, j) => [x + (cs * i - sn * v * j) * s, y + u * j * s, z + (sn * i + cs * v * j) * s]; b.color(c, al); b.up = true; b.quad(p(1, -1), p(-1, -1), p(-1, 1), p(1, 1)); b.up = false; };
+    if (t.night && lamps.length) { const b = new Build(), f = [0, 1, 2, 3].map(() => new Build()); for (const l of lamps) { const c = [l.r === undefined ? 1 : l.r, l.g === undefined ? .88 : l.g, l.b === undefined ? .68 : l.b], q = l.range || 12, px = Math.abs(l.x) < 14 ? l.x * .5 : l.x; b.color(c, .17); b.flat(px - q * .8, l.z - q, px + q * .8, l.z + q, .034); f.forEach((b, k) => glowing(b, l.x + [0, .3, 0, -.3][k], l.y - .1, l.z + [-.3, 0, .3, 0][k], Math.min(1.7, q * .15), c, .85, k)); } pools = R.mesh(b); faces = f.map(b => R.mesh(b)); }
     const bulbs = R.stream(400), wins = R.stream(60); let key = '', won = -1;
     const lane = i => i ? -1 : 1, score = [0, 1].map(() => ({ t: null, k: null })), sb = [0, 1].map(i => { const b = new Build(), x = lane(i) * SBX; b.color([1, 1, 1]); b.quad([x + 1.07, 2.18, 407.96], [x - 1.07, 2.18, 407.96], [x - 1.07, 5.13, 407.96], [x + 1.07, 5.13, 407.96]); return R.mesh(b); });
-    let sky = null;
+    let sky = null, far = 0;
     const T = {
       t, env: t.env, tex: tx, lamps: t.lamps, parked: K.parked, scene: S, art, tree: [0, 2.2, TZ], info: Math.round(sh.used() * 100) + '% of the picture sheet used',
       score(i, a, b, win) {
@@ -789,14 +792,19 @@
         gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); d('shade', tx.glow, { blend: 'mix', unlit: 1, flat: 1, alpha: t.env.shade, bias: 2 }); gl.disable(gl.STENCIL_TEST);
         d('props', tx.props, { cut: .4 }); if (z1 > 380 && z0 < 412) for (let i = 0; i < 2; i++) if (score[i].t) R.draw(sb[i], score[i].t, { unlit: 1 });
       },
+      // paints the sky before it is seen
+      ready() { if (sky) return; const p = paintSky(t), b = new Build(), n = 24, Q = 400, y1 = 245, y0 = -69; b.color([1, 1, 1]); for (let i = 0; i < n; i++) { const c = i / n * 6.28318, d = (i + 1) / n * 6.28318, C = q => [Math.cos(q) * Q, Math.sin(q) * Q], [ax, az] = C(c), [bx, bz] = C(d), u = i / n * 2, v = (i + 1) / n * 2; b.quad([ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], [[u, .999], [v, .999], [v, .001], [u, .001]]); b.tri([ax, y1, az], [bx, y1, bz], [0, 420, 0], [u, .001], [v, .001], [u, .001]); b.tri([ax, y0, az], [bx, y0, bz], [0, y0 - 20, 0], [u, .999], [v, .999], [u, .999]); } sky = { m: R.mesh(b), t: R.tex(p.image(), { repeat: 1, flat: 1 }) }; if (FT.KEEPART) art.sky = p.image(); },
+      // 0..1: the haze opens up for the long look back after the finish
+      reach(k) { if (k === far) return; far = k; const q = k * k * (3 - 2 * k); e.fog[0] = mix(haze[0], 330, q); e.fog[1] = mix(haze[1], 900, q); },
       sky(vp, eye) {
-        // the race view looks down and never sees the horizon: nothing to draw, and the picture is only painted when it is first needed
+        // the race view looks down and never sees the horizon: nothing to draw
         let see = 0; for (let i = 0; i < 12 && !see; i++) { const a = i * .5236, x = eye[0] + Math.cos(a) * 400, y = eye[1] - 92, z = eye[2] + Math.sin(a) * 400, w = vp[3] * x + vp[7] * y + vp[11] * z + vp[15]; if (w > 0 && vp[1] * x + vp[5] * y + vp[9] * z + vp[13] < w * 1.02) see = 1; } if (!see) return;
-        if (!sky) { const p = paintSky(t), b = new Build(), n = 24, Q = 400, y1 = 245, y0 = -69; b.color([1, 1, 1]); for (let i = 0; i < n; i++) { const c = i / n * 6.28318, d = (i + 1) / n * 6.28318, C = q => [Math.cos(q) * Q, Math.sin(q) * Q], [ax, az] = C(c), [bx, bz] = C(d), u = i / n * 2, v = (i + 1) / n * 2; b.quad([ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az], [[u, .999], [v, .999], [v, .001], [u, .001]]); b.tri([ax, y1, az], [bx, y1, bz], [0, 420, 0], [u, .001], [v, .001], [u, .001]); b.tri([ax, y0, az], [bx, y0, bz], [0, y0 - 20, 0], [u, .999], [v, .999], [u, .999]); } sky = { m: R.mesh(b), t: R.tex(p.image(), { repeat: 1, flat: 1 }) }; if (FT.KEEPART) art.sky = p.image(); }
+        T.ready();
         R.gl.uniform2f(R.U.uFog, 1e6, 2e6); R.draw(sky.m, sky.t, { unlit: 1, blend: 'mix', m: FT.M.move(eye[0], eye[1], eye[2]) }); R.gl.uniform2fv(R.U.uFog, t.env.fog);
       },
-      glow() { const o = { blend: 'add', unlit: 1 }; if (pools) R.draw(pools, tx.glow, o); if (bulbs.n) R.draw(bulbs, tx.glow, o); if (won >= 0 && wins.n) R.draw(wins, tx.glow, { blend: 'add', unlit: 1, alpha: performance.now() % 500 < 330 ? 1 : .4 }); },
-      free() { for (const n in S.meshes) R.free(S.meshes[n].m); [bulbs, wins, ...sb].forEach(R.free); if (pools) R.free(pools); if (sky) { R.free(sky.m); R.gl.deleteTexture(sky.t); } for (const n in tx) R.gl.deleteTexture(tx[n]); for (const s of score) if (s.t) R.gl.deleteTexture(s.t); }
+      // c: the camera, its Y says from which side it looks (nothing = from behind the cars)
+      glow(vp, eye, c) { const o = { blend: 'add', unlit: 1 }; if (pools) R.draw(pools, tx.glow, o); faces.forEach((m, k) => { const q = Math.max(0, Math.cos((c ? c.Y : 0) - k * 1.5708)), w = q * q; if (w > .03) R.draw(m, tx.glow, { blend: 'add', unlit: 1, alpha: w > .97 ? 1 : w }); }); if (bulbs.n) R.draw(bulbs, tx.glow, o); if (won >= 0 && wins.n) R.draw(wins, tx.glow, { blend: 'add', unlit: 1, alpha: performance.now() % 500 < 330 ? 1 : .4 }); },
+      free() { for (const n in S.meshes) R.free(S.meshes[n].m); [bulbs, wins, ...sb, ...faces].forEach(R.free); if (pools) R.free(pools); if (sky) { R.free(sky.m); R.gl.deleteTexture(sky.t); } for (const n in tx) R.gl.deleteTexture(tx[n]); for (const s of score) if (s.t) R.gl.deleteTexture(s.t); }
     };
     if (FT.KEEPART) Object.assign(art, { sheet: sh.cv, strip: strip.A.image(), blur: strip.Q.image() });
     T.score(0, '', '', 0); T.score(1, '', '', 0);

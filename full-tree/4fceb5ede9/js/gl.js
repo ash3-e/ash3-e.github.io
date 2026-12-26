@@ -100,21 +100,27 @@ if(uCut>0.&&t.a*vC.a<uCut)discard;
 vec3 c=mix(t.rgb*vC.rgb+vS,vC.rgb,uFlat);c=mix(c,uFogC,vF*vF);
 if(uDither>0.)c=floor(c*uDither+bay(gl_FragCoord.xy)*.9)/uDither;
 gl_FragColor=vec4(c,mix(t.a*vC.a,vC.a,uFlat)*uAlpha);}`;
+  /* The same with holes: things that stand between the camera and a car (uSee, from about a metre up) go away around it, with a dithered rim. uH = middle in pixels, 1 / radius, 1 / distance of the car.
+     A program of its own, so the normal race picture pays nothing for it. */
+  const VX = VS.replace('varying float vF;', 'varying float vF;varying float vY;').replace('gl_Position=', 'vY=w.y;gl_Position='), FX = FS.replace('uniform sampler2D', 'varying float vY;uniform vec4 uH[2];uniform float uSee;uniform sampler2D').replace('void main(){', `void main(){if(uSee>0.&&vY>1.1){vec2 p=gl_FragCoord.xy,d=(p-uH[0].xy)*uH[0].z,e=(p-uH[1].xy)*uH[1].z;float a=gl_FragCoord.w>uH[0].w?1.-dot(d,d):0.,b=gl_FragCoord.w>uH[1].w?1.-dot(e,e):0.;if(max(a,b)*2.4*min(vY-1.1,1.)>bay(p)+.04)discard;}
+`);
 
   FT.makeRenderer = function (canvas) {
     const opt = { alpha: false, antialias: false, stencil: true, depth: true, powerPreference: 'high-performance', preserveDrawingBuffer: false };
     const gl = canvas.getContext('webgl', opt) || canvas.getContext('experimental-webgl', opt);
     if (!gl) return null;
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
-    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS));
-    ['aP', 'aN', 'aU', 'aC'].forEach((n, i) => gl.bindAttribLocation(pr, i, n));
-    gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
-    gl.useProgram(pr);
-    const U = {}; for (let i = 0, n = gl.getProgramParameter(pr, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(pr, i).name; U[a] = gl.getUniformLocation(pr, a); }
+    const make = (v, f) => {
+      const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, v)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, f));
+      ['aP', 'aN', 'aU', 'aC'].forEach((n, i) => gl.bindAttribLocation(pr, i, n));
+      gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+      gl.useProgram(pr); const U = {}; for (let i = 0, n = gl.getProgramParameter(pr, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(pr, i).name; U[a] = gl.getUniformLocation(pr, a); }
+      gl.uniform1i(U.uT, 0); gl.uniform1i(U.uT2, 1); return { pr, U };
+    };
+    const plain = make(VS, FS); let open = null, U = plain.U, see = false;                       // open: the program with the holes, made when the menus are up (R.ready) or when it is first needed
     for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i);
-    gl.uniform1i(U.uT, 0); gl.uniform1i(U.uT2, 1);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
-    const R = { gl, U, dither: 40, draws: 0 };
+    const R = { gl, U, dither: 40, draws: 0, xray: null, ready() { if (!open) try { open = make(VX, FX); } catch (_) { open = plain; } } };
 
     R.mesh = function (b) {
       const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(b.d), gl.STATIC_DRAW);
@@ -142,13 +148,14 @@ gl_FragColor=vec4(c,mix(t.a*vC.a,vC.a,uFlat)*uAlpha);}`;
       R.draws = 0; const v = view || [0, 0, canvas.width, canvas.height];
       gl.viewport(v[0], v[1], v[2], v[3]); gl.enable(gl.SCISSOR_TEST); gl.scissor(v[0], v[1], v[2], v[3]);
       const f = env.fogC; gl.clearColor(f[0], f[1], f[2], 1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
-      gl.useProgram(pr); gl.uniformMatrix4fv(U.uVP, false, vp); gl.uniform3fv(U.uEye, eye);
+      const x = R.xray; if (x) R.ready(); const q = x ? open : plain; see = !!x && open !== plain; U = R.U = q.U;            // R.xray = 8 numbers: the holes for this picture, see above
+      gl.useProgram(q.pr); if (see) { gl.uniform4fv(U['uH[0]'], x); gl.uniform1f(U.uSee, 0); } gl.uniformMatrix4fv(U.uVP, false, vp); gl.uniform3fv(U.uEye, eye);
       gl.uniform3fv(U.uSun, norm(env.sun)); gl.uniform3fv(U.uSunC, env.sunC); gl.uniform3fv(U.uSky, env.sky); gl.uniform3fv(U.uGnd, env.gnd);
       gl.uniform2fv(U.uFog, env.fog); gl.uniform3fv(U.uFogC, env.fogC); gl.uniform1f(U.uDither, R.dither);
       gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
     };
     const ID = M.id();
-    /* o: m matrix, gloss, unlit, cut (alpha test), alpha, blend ('mix' | 'add'), tex2 + blur, off (uv scroll), bias, flat */
+    /* o: m matrix, gloss, unlit, cut (alpha test), alpha, blend ('mix' | 'add'), tex2 + blur, off (uv scroll), bias, flat, see (may get a hole when it hides a car) */
     R.draw = function (mesh, tex, o) {
       if (!mesh || !mesh.n) return; o = o || {};
       gl.bindBuffer(gl.ARRAY_BUFFER, mesh.buf);
@@ -157,7 +164,7 @@ gl_FragColor=vec4(c,mix(t.a*vC.a,vC.a,uFlat)*uAlpha);}`;
       if (o.tex2) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, o.tex2); gl.activeTexture(gl.TEXTURE0); }
       gl.uniformMatrix4fv(U.uM, false, o.m || ID); gl.uniform1f(U.uGloss, o.gloss || 0); gl.uniform1f(U.uLit, o.unlit ? 0 : 1);
       gl.uniform1f(U.uCut, o.cut || 0); gl.uniform1f(U.uAlpha, o.alpha === undefined ? 1 : o.alpha); gl.uniform1f(U.uBlur, o.tex2 ? o.blur || 0 : 0);
-      gl.uniform1f(U.uFlat, o.flat ? 1 : 0); gl.uniform2f(U.uOff, o.off ? o.off[0] : 0, o.off ? o.off[1] : 0);
+      if (see) gl.uniform1f(U.uSee, o.see ? 1 : 0); gl.uniform1f(U.uFlat, o.flat ? 1 : 0); gl.uniform2f(U.uOff, o.off ? o.off[0] : 0, o.off ? o.off[1] : 0);
       if (o.blend) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, o.blend === 'add' ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); } else { gl.disable(gl.BLEND); gl.depthMask(true); }
       if (o.bias) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-o.bias, -o.bias * 2); }
       /* R.marking = true while the racing cars are drawn: their pixels are remembered. Things drawn with clear: 1 (smoke, fireballs) stay off those pixels, so nothing makes a car flicker or vanish */

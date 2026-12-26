@@ -1,6 +1,8 @@
 /* Menus: every screen outside the race, built like a hardware control panel. All pictures are painted in code.
-   FT.ui.mount(root, { start(cfg), online(), sound(name), preview(carId, el, number), changed() });   FT.ui.show(name, opts);   FT.ui.hide();
-   preview(null) means no car is on show. api.changed() is called after any setting changes.
+   FT.ui.mount(root, { start(cfg), online(), garage(carId, door), sound(name), preview(carId, el, number), changed() });   FT.ui.show(name, opts);   FT.ui.hide();
+   Screens: home, cars { car } (yours and for sale), setup { mode: 'bot' | 'duo' | 'solo', foe: { car, tune } }, slip { cfg, result, pay, session }, stats, settings, help { page }.
+   garage() opens the tuning garage (garage.js). When it is left, show('home') brings back the screen it was opened from.
+   preview(null) means no car is on show. api.changed() is called after any setting changes. Every key that starts a race carries data-race.
    Order of this file: helpers, pictures, parts, race setup, screens, how to race, plumbing. */
 (function (g) {
   const FT = g.FT = g.FT || {}, doc = g.document;
@@ -12,7 +14,13 @@
   const money = n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n || 0)).toLocaleString('en-US');
   const known = v => v != null && isFinite(v);
   const f2 = v => known(v) ? v.toFixed(2) : '--.--', f3 = v => known(v) ? v.toFixed(3).replace(/^(-?)0\./, '$1.') : '-----';
-  const C = id => FT.CAR[id] || FT.CARS[0], title = c => c.year + ' ' + c.name;
+  const C = id => FT.CAR[id] || FT.CAR.nova, title = c => c.year + ' ' + c.name, p2 = v => f2(v).replace(/^0(?=\.)/, '');
+  /* a car as it really is: yours with the parts that are on it, one in a race with the tune in its lane */
+  const tuneOf = id => (FT.eco && FT.eco.tuneOf && FT.eco.tuneOf(id)) || null, spec = (id, tune) => (tune && FT.spec && FT.spec(id, tune)) || C(id), ride = id => spec(id, tuneOf(id));
+  const raced = l => l.tune === undefined && /^p/.test(l.who) ? ride(l.car) : spec(l.car, l.tune), most = id => { const p = FT.PARTS && FT.PARTS[id]; return p && p.top ? p.top.et : C(id).et; };
+  /* lights the way people read them: .000 is perfect, below that is red. Records from before that was so are turned into one */
+  const lightOf = (s, tree) => !s ? null : known(s.light) ? s.light : FT.light(s.rt, tree), fl = l => known(l) ? FT.lightStr(l) : '-----';
+  const bestLight = b => !b ? null : known(b.light) ? b.light : b.tree === 'pro' ? FT.light(b.rt, 'pro') : FT.oldLight(b.rt);
   const lbs = kg => (Math.round(kg * 2.20462 / 10) * 10).toLocaleString('en-US');
 
   // h('button.key.go', { attribute, click: fn }, children...)
@@ -95,6 +103,9 @@
     turn: ['...xxxxx....', '..x.....x...', '.x.......x..', '.........x..', '.......xxxxx', '........xxx.', '.........x..', '.x..........', '..x.....x...', '...xxxxx....']
   };
   function ico(name, k, a, b) { a = a || '#86ffc0'; const m = ICON[name]; return pic(memo('i' + name + a + b, () => { const p = new FT.Px(m[0].length, m.length); p.map(0, 0, m, { x: a, o: b || a }); return p.cv; }), k || 2, 'u-ico'); }
+
+  // the garage from outside, with the star over the doors (bay.js): the way into the tuning garage
+  const barn = k => FT.bay && FT.bay.icon ? pic(memo('barn', () => FT.bay.icon(1)), k, 'u-barnpic') : ico('garage', k * 1.5);
 
   /* the cars from the side: L length, H height, top = shoulder line, cab = back glass, roof rear, roof front, windshield, w = wheels, p = posts */
   const BODY = {
@@ -256,7 +267,7 @@
 
   /* ---- parts of the panel ---- */
   function key(label, fn, cls, o) {
-    o = o || {}; const b = h('button.key' + (cls ? '.' + cls : ''), { type: 'button', 'aria-label': o.aria }, o.icon && ico(o.icon, o.k, o.ink || '#e2e5ea', o.ink2), label != null && h('span.u-t', h('span', label), o.sub && h('small', o.sub)));
+    o = o || {}; const b = h('button.key' + (cls ? '.' + cls : ''), { type: 'button', 'aria-label': o.aria, 'data-race': o.race }, o.pic, o.icon && ico(o.icon, o.k, o.ink || '#e2e5ea', o.ink2), label != null && h('span.u-t', h('span', label), o.sub && h('small', o.sub)));
     return fn ? tap(b, fn, o.sound) : b;
   }
   const name = (b, t, sub) => { put(b.querySelector('.u-t > span'), t); const q = b.querySelector('.u-t > small'); if (q) put(q, sub || ''); };
@@ -318,29 +329,29 @@
   const TRACKS = { keystone: ['Keystone', 'Keystone Raceway Park', 'New Alexandria, PA', 'October afternoon. The leaves are turning.'], quaker: ['Quaker City', 'Quaker City Motorsports Park', 'Salem, OH', 'Friday night, under the lights.'], moroso: ['Moroso', 'Palm Beach (old Moroso)', 'Jupiter, FL', 'High noon. Palm trees do not help.'] };
   function plan() {
     const d = D(), s = d.setup || (d.setup = {}), fill = (o, q) => { for (const k in q) if (o[k] == null) o[k] = q[k]; return o; };
-    fill(s, { type: 'heads', tree: 'full', skill: 'medium', rival: 'auto', dials: {}, duo: {} }); fill(s.duo, { a: d.car, b: d.car, number: '2', icon: ((d.icon || 0) + 1) % catN(), money: false, bet: 100, dials: {} });
+    fill(s, { type: 'heads', tree: 'full', skill: 'medium', rival: 'auto', dials: {}, dialAt: {}, duo: {} }); fill(s.duo, { a: d.car, b: d.car, number: '2', icon: ((d.icon || 0) + 1) % catN(), money: false, bet: 100, dials: {} });
     for (const k of ['a', 'b']) if (!owns(s.duo[k])) s.duo[k] = d.car; if (!TRACKS[d.track]) d.track = 'keystone'; return s;
   }
   const hund = v => Math.round(v * 100) / 100, bestOf = id => (D().best || {})[id];
-  const suggest = id => FT.eco && FT.eco.dial ? hund(FT.eco.dial(id)) : Math.ceil((C(id).et + .4) * 20) / 20;
-  const dialOf = (m, id) => m[id] || suggest(id);
-  const any = not => { let q; do q = FT.CARS[roll(FT.CARS.length)].id; while (q === not); return q; };
-  // somebody whose usual time is close to yours, and not the one you just had
-  function fair(id, skill, type, not) { if (!FT.eco || !FT.eco.rival) return any(not); let q = id; for (let i = 0; i < 8; i++) { q = FT.eco.rival(id, Math.random, { type, skill }); if (q !== not) break; } return q; }
-  // a computer driver dials what it usually runs, like anybody would
-  const botDial = (id, skill) => FT.eco && FT.eco.dial ? hund(FT.eco.dial(id, skill)) : C(id).et + .2;
-  const me = dial => ({ car: D().car, who: 'p1', number: D().number, icon: D().icon || 0, dial });
-  function bot(id, skill, type) { let i; do i = roll(catN()); while (i === (D().icon || 0) && catN() > 1); return { car: id, who: 'bot', skill, number: String(roll(3) ? 100 + roll(900) : 1000 + roll(9000)), icon: i, dial: type === 'bracket' ? botDial(id, skill) : null }; }
+  const suggest = id => hund(FT.eco.dial(id));
+  // a dial-in set by hand is for the car as it was then. With other parts on, the suggestion takes over again
+  function dialOf(m, id) { const at = plan().dialAt[id], et = ride(id).et; if (m[id] && (at ? Math.abs(at - et) > .05 : Math.abs(m[id] - et) > 1)) delete m[id]; return m[id] || suggest(id); }
+  /* Who comes to the other lane: { car, tune }. Out of the hat it can be anything, stock or built */
+  const any = not => { let q; do q = FT.CARS[roll(FT.CARS.length)].id; while (q === not); return { car: q, tune: (roll(3) && FT.tuneLevel && FT.tuneLevel(q, Math.random())) || null }; };
+  // somebody whose usual time is close to yours, and not the one you just had. With a car named it is that one, with the parts it takes to make a race of it
+  function fair(skill, type, not, rival) { const one = () => FT.eco.match(D().car, Math.random, { type, skill, rival }); let q = one(); for (let i = 0; i < 7 && !rival && q.car === not; i++) q = one(); return q; }
+  const me = dial => ({ car: D().car, tune: tuneOf(D().car), who: 'p1', number: D().number, icon: D().icon || 0, dial });
+  function bot(q, skill, type) { let i; do i = roll(catN()); while (i === (D().icon || 0) && catN() > 1); return { car: q.car, tune: q.tune || null, who: 'bot', skill, number: FT.eco.newNumber(D().number), icon: i, dial: type === 'bracket' ? hund(FT.eco.dial(q.car, skill, q.tune)) : null }; }
   function launch(cfg, b) {
     const s = cur; if (s.gone) return; s.gone = true; save(); snd('go'); const t = b && b.querySelector('.u-t > span'), old = t && t.textContent; if (b) b.classList.add('down'); if (t) put(t, 'Rolling up');
     g.requestAnimationFrame(() => setTimeout(() => { if (api.start) api.start(cfg); }, 0)); later(2500, () => { s.gone = false; if (b) b.classList.remove('down'); if (t) put(t, old); });
   }
 
   const SAY = {
-    auto: 'Matched: somebody who runs close to your times. Press again for somebody else.', random: 'Random: whoever pulls up next to you. Press again to spin.', picked: 'Your pick. No complaining later.',
+    auto: 'Matched: somebody who runs close to your times. Press again for somebody else.', random: 'Random: whoever pulls up next to you, stock or built. Press again to spin.', picked: 'Your pick, with the parts it takes to run with you. No complaining later.',
     skill: 'How good the other driver is. Better drivers pay more to beat.', easy: 'Easy: slow hands, sloppy shifts. Good for learning.', medium: 'Medium: knows the car, naps a little at the tree.', hard: 'Hard: sharp at the tree, never misses a shift. Pays the most.',
     type: 'Two ways to race: straight up, or with a head start worked out from your dial-ins.', heads: 'Heads-up: same green for both. First one to the stripe wins.', bracket: 'Bracket: you each say what you will run, and the slower car leaves first. Run quicker than you said and you lose.',
-    treeq: 'The Christmas tree is the starting light. Leave as the last amber lights.', full: 'Full tree: three ambers, half a second apart, then green. A perfect light is .500.', pro: 'Pro tree: all three ambers at once, green .4 later. A perfect light is .400.',
+    treeq: 'The Christmas tree is the starting light. Leave as the last amber lights.', full: 'Full tree: three ambers, half a second apart, then green. A perfect light is .000.', pro: 'Pro tree: all three ambers at once, green .4 later. No time to think it over.',
     dial: 'Your dial-in: the time you say you will run. Run quicker than that and you lose.',
     money: 'Money match: you each put up the same bet and the winner takes the pot. In-game cash only.', fun: 'For fun: nothing on the line but your pride.', solo: 'No rival and no money. Just you, the tree and the clock.', purse: 'What a win puts in your wallet.'
   };
@@ -348,9 +359,9 @@
 
   // one side of the line-up: the car on its little screen, arrows to change it
   function side(cls, tag, step, more) {
-    const nm = h('b'), yr = h('small'), pc = h('span.u-car'), et = h('span.digits'), arrow = (n, w) => key(null, () => step(n), 'icon', { icon: n < 0 ? 'back' : 'next', aria: tag + ', ' + w + ' car', sound: 'pick' });
-    const ar = [arrow(-1, 'previous'), arrow(1, 'next')], e = h('div.u-side.' + cls, h('div.u-scn.well', h('div.u-tag', h('i', tag), yr), nm, pc), h('div.u-step', ar[0], h('div.u-mid', et, h('small', '1/4 mile')), ar[1]), more);
-    e.upd = (id, only) => { const c = C(id); put(nm, c.name); put(yr, c.year); put(et, f2(c.et)); pc.replaceChildren(pic(carArt(id), 2)); ar.forEach(b => b.classList.toggle('dead', !!only)); };
+    const nm = h('b'), yr = h('small'), pc = h('span.u-car'), et = h('span.digits'), kind = h('small'), arrow = (n, w) => key(null, () => step(n), 'icon', { icon: n < 0 ? 'back' : 'next', aria: tag + ', ' + w + ' car', sound: 'pick' });
+    const ar = [arrow(-1, 'previous'), arrow(1, 'next')], e = h('div.u-side.' + cls, h('div.u-scn.well', h('div.u-tag', h('i', tag), yr), nm, pc), h('div.u-step', ar[0], h('div.u-mid', et, kind), ar[1]), more);
+    e.upd = (c, only) => { put(nm, c.name); put(yr, c.year); put(et, f2(c.et)); put(kind, c.parts ? 'built' : 'stock'); pc.replaceChildren(pic(carArt(c.id), 2)); ar.forEach(b => b.classList.toggle('dead', !!only)); };
     return e;
   }
   function trackPick() {
@@ -361,55 +372,57 @@
   function spot(a, b, A, B) { const q = Math.abs(a - b); return q < .005 ? 'Same dial. You leave together.' : (a > b ? A : B) + ' ' + f3(q).replace(/0$/, '') + ' seconds first.'; }
   // one dial-in: what it means, a key back to the suggested number, and the stepper
   function dialRow(label, map, of, cls, change) {
-    const st = stepper(label + '-in', HUND, () => f2(dialOf(map, of())), q => { const id = of(), v = clamp(hund(dialOf(map, id) + q), 5, 30); if (Math.abs(v - suggest(id)) < .005) delete map[id]; else map[id] = v; save(); change(); });
+    const st = stepper(label + '-in', HUND, () => f2(dialOf(map, of())), q => { const id = of(), v = clamp(hund(dialOf(map, id) + q), 5, 30); if (Math.abs(v - suggest(id)) < .005) delete map[id]; else { map[id] = v; plan().dialAt[id] = ride(id).et; } save(); change(); });
     const use = key(' ', () => { delete map[of()]; save(); change(); }, 'sm.u-use', { sound: 'pick' }), e = row(label, st, SAY.dial, 'dl' + (cls ? '.' + cls : '')); e.insertBefore(use, st);
     e.upd = () => { const id = of(); st.upd(); use.hidden = !map[id]; name(use, 'Suggested ' + f2(suggest(id))); }; return e;
   }
+  // some cars need nearly all of the .4 of a pro tree just to get going
+  const rush = (...L) => { const e = h('p.u-hint'); e.upd = (tree, ...ids) => { const c = ids.map(ride).sort((a, b) => b.leave - a.leave)[0]; e.hidden = tree !== 'pro' || !(c.leave > .24); if (!e.hidden) put(e, (ids.length > 1 ? 'The ' + c.name : 'This car') + ' needs ' + p2(c.leave) + ' to get moving, so a pro tree leaves you ' + p2(.4 - c.leave) + ' to react.'); }; return e; };
   const garageList = () => FT.CARS.filter(c => owns(c.id)).map(c => c.id), turnOf = (L, id, n) => L[(L.indexOf(id) + n + L.length) % L.length];
 
   function single(o, s) {
     const solo = o.mode === 'solo', P = plan(), d = D(); let foe = null, spin = 0;
-    const deal = () => P.rival === 'auto' ? fair(d.car, P.skill, P.type, foe && foe.car) : P.rival === 'random' ? any(foe && foe.car) : P.rival;
+    const deal = () => P.rival === 'random' ? any(foe && foe.car) : fair(P.skill, P.type, foe && foe.car, P.rival === 'auto' ? undefined : P.rival);
     const cfg = () => ({ mode: solo ? 'solo' : 'bot', track: d.track, type: solo ? 'heads' : P.type, tree: P.tree, bet: 0, guide: !!o.guide, lanes: solo ? [me(null)] : [me(P.type === 'bracket' ? dialOf(P.dials, d.car) : null), foe] });
-    const mine = side('p1', 'You', n => { d.car = turnOf(garageList(), d.car, n); save(); if (P.rival === 'auto') foe = bot(deal(), P.skill, P.type); upd(); }, key('Garage', () => go('garage', { pick: true }), 'sm', { icon: 'garage', k: 1.5, ink: '#a4a9b2' }));
+    const mine = side('p1', 'You', n => { d.car = turnOf(garageList(), d.car, n); save(); if (P.rival !== 'random') foe = bot(deal(), P.skill, P.type); upd(); }, key(api.garage ? 'Garage' : 'Cars', () => toGarage(d.car), 'sm', { pic: barn(1) }));
     const who = !solo && seg('Rival', [['auto', 'Matched', SAY.auto], ['random', 'Random', SAY.random]], P.rival, v => {
       P.rival = v; save(); if (v === 'auto') { foe = bot(deal(), P.skill, P.type); return upd(); }
-      let n = calm() ? 0 : 9; const my = ++spin; (function run() { if (my !== spin) return; foe = Object.assign({}, foe, { car: any(foe.car) }); them.upd(foe.car); if (n-- > 0) { snd('pick'); later(55 + (9 - n) * 9, run); } else { foe = bot(foe.car, P.skill, P.type); upd(); } })();
+      let n = calm() ? 0 : 9; const my = ++spin; (function run() { if (my !== spin) return; foe = Object.assign({}, foe, any(foe.car)); them.upd(C(foe.car)); if (n-- > 0) { snd('pick'); later(55 + (9 - n) * 9, run); } else { foe = bot(foe, P.skill, P.type); upd(); } })();
     });
-    const them = !solo && side('p2', 'Rival', n => { spin++; P.rival = turnOf(FT.CARS.map(c => c.id), foe.car, n); save(); who.set(''); foe = bot(P.rival, P.skill, P.type); say(SAY.picked); upd(); }, who);
-    const redo = () => { foe = Object.assign(bot(foe.car, P.skill, P.type), { number: foe.number, icon: foe.icon }); upd(); };
-    const dial = !solo && dialRow('Dial', P.dials, () => d.car, '', () => upd()), hint = h('p.u-hint');
-    const dialBox = !solo && h('div.u-dial', dial, hint), pay = h('output.digits'), race = key(solo ? 'Make a pass' : 'Race', () => launch(cfg(), race), 'go.u-race');
+    const them = !solo && side('p2', 'Rival', n => { spin++; P.rival = turnOf(FT.CARS.map(c => c.id), foe.car, n); save(); who.set(''); foe = bot(deal(), P.skill, P.type); say(SAY.picked); upd(); }, who);
+    const redo = () => { foe = Object.assign(bot(foe, P.skill, P.type), { number: foe.number, icon: foe.icon }); upd(); };
+    const dial = !solo && dialRow('Dial', P.dials, () => d.car, '', () => upd()), hint = h('p.u-hint'), hurry = rush();
+    const dialBox = !solo && h('div.u-dial', dial, hint), pay = h('output.digits'), race = key(solo ? 'Make a pass' : 'Race', () => launch(cfg(), race), 'go.u-race', { race: true });
     function upd() {
-      mine.upd(d.car, d.owned.length < 2); if (solo) { const b = bestOf(d.car); put(hint, b && known(b.et) ? 'Your best in this car: ' + f3(b.et) + ' at ' + f2(b.mph) + ' mph.' : 'No runs in this car yet. Go set a time.'); return; }
-      them.upd(foe.car); const br = P.type === 'bracket'; dialBox.hidden = !br; dial.upd();
+      mine.upd(ride(d.car), d.owned.length < 2); hurry.upd(P.tree, d.car); if (solo) { const b = bestOf(d.car); put(hint, b && known(b.et) ? 'Your best in this car: ' + f3(b.et) + ' at ' + f2(b.mph) + ' mph.' : 'No runs in this car yet. Go set a time.'); return; }
+      them.upd(spec(foe.car, foe.tune)); const br = P.type === 'bracket'; dialBox.hidden = !br; dial.upd();
       if (br) { const a = dialOf(P.dials, d.car), b = bestOf(d.car); put(hint, (b && known(b.et) ? 'Your best is ' + f3(b.et) + '. ' : 'No runs yet, so this is a guess. ') + 'Theirs says ' + f2(foe.dial) + '. ' + spot(a, foe.dial, 'You leave', 'They leave')); }
       put(pay, money(purse(cfg())));
     }
     if (!solo) foe = bot(o.foe || deal(), P.skill, P.type);
     const body = [mod('u-vs' + (solo ? '.solo' : ''), mine, them, solo && h('div.u-solo', h('p', SAY.solo), hint)),
       mod('u-rows', !solo && row('Skill', seg('Rival skill', ['easy', 'medium', 'hard'].map(k => [k, k, SAY[k]]), P.skill, v => { P.skill = v; save(); redo(); }), SAY.skill),
-        !solo && row('Race', seg('Race type', TYPES, P.type, v => { P.type = v; save(); redo(); }), SAY.type), dialBox, row('Tree', seg('Tree', TREES, P.tree, v => { P.tree = v; save(); upd(); }), SAY.treeq)),
+        !solo && row('Race', seg('Race type', TYPES, P.type, v => { P.type = v; save(); redo(); }), SAY.type), dialBox, row('Tree', seg('Tree', TREES, P.tree, v => { P.tree = v; save(); upd(); }), SAY.treeq), hurry),
       mod('u-rows', row('Track', trackPick(), '', 'top'))];
     upd();
     return h('section.u-scr.u-setup', { 'aria-label': solo ? 'Test and tune' : 'Race the computer' }, bar(solo ? 'Test & tune' : 'Race the computer'), h('div.u-body.scroll', body),
-      mod('u-foot', lcd(s, solo ? 'Launch in the green band and shift on the light. Then read the slip.' : 'Everything is set. Press RACE, or tap a choice to see what it means.'), h('div.u-keys', !solo && tap(h('button.well.u-purse', { type: 'button' }, h('small', 'A win pays'), pay), () => say(SAY.purse), 'pick'), race)));
+      mod('u-foot', lcd(s, solo ? 'Launch on the mark, shift on the light. Then read the slip.' : 'Everything is set. Press RACE, or tap a choice to see what it means.'), h('div.u-keys', !solo && tap(h('button.well.u-purse', { type: 'button' }, h('small', 'A win pays'), pay), () => say(SAY.purse), 'pick'), race)));
   }
 
   function double(o, s) {
     const P = plan(), U = P.duo, d = D();
-    const cfg = () => { const br = P.type === 'bracket'; return { mode: 'duo', track: d.track, type: P.type, tree: P.tree, bet: U.money ? U.bet : 0, lanes: [{ car: U.a, who: 'p1', number: d.number, icon: d.icon || 0, dial: br ? dialOf(P.dials, U.a) : null }, { car: U.b, who: 'p2', number: U.number, icon: U.icon, dial: br ? dialOf(U.dials, U.b) : null }] }; };
+    const cfg = () => { const br = P.type === 'bracket'; return { mode: 'duo', track: d.track, type: P.type, tree: P.tree, bet: U.money ? U.bet : 0, lanes: [{ car: U.a, tune: tuneOf(U.a), who: 'p1', number: d.number, icon: d.icon || 0, dial: br ? dialOf(P.dials, U.a) : null }, { car: U.b, tune: tuneOf(U.b), who: 'p2', number: U.number, icon: U.icon, dial: br ? dialOf(U.dials, U.b) : null }] }; };
     const step = k => n => { U[k] = turnOf(garageList(), U[k], n); save(); upd(); }, id1 = h('div.u-slotted'), id2 = h('div.u-slotted');
     const A = side('p1', 'Player 1', step('a'), id1), B = side('p2', 'Player 2', step('b'), id2);
     const d1 = dialRow('P1 dial', P.dials, () => U.a, 'p1', () => upd()), d2 = dialRow('P2 dial', U.dials, () => U.b, 'p2', () => upd());
-    const hint = h('p.u-hint'), dials = h('div.u-dial', d1, d2, hint), race = key('Race', () => U.money ? bets(cfg) : launch(cfg(), race), 'go.u-race', { sub: ' ' });
+    const hint = h('p.u-hint'), hurry = rush(), dials = h('div.u-dial', d1, d2, hint), race = key('Race', () => U.money ? bets(cfg) : launch(cfg(), race), 'go.u-race', { sub: ' ' });
     function upd() {
-      const one = d.owned.length < 2; A.upd(U.a, one); B.upd(U.b, one); dials.hidden = P.type !== 'bracket'; d1.upd(); d2.upd(); put(hint, spot(dialOf(P.dials, U.a), dialOf(U.dials, U.b), 'Player 1 leaves', 'Player 2 leaves'));
+      const one = d.owned.length < 2; A.upd(ride(U.a), one); B.upd(ride(U.b), one); hurry.upd(P.tree, U.a, U.b); race.toggleAttribute('data-race', !U.money); dials.hidden = P.type !== 'bracket'; d1.upd(); d2.upd(); put(hint, spot(dialOf(P.dials, U.a), dialOf(U.dials, U.b), 'Player 1 leaves', 'Player 2 leaves'));
       id1.replaceChildren(badge(d.number, d.icon || 0, () => numpad('Player 1', d.number, (n, i) => { d.number = n; d.icon = i; save(); upd(); }, { cats: 1, icon: d.icon || 0 }), 'Player 1 is number ' + d.number + '. Change it.', 'p1'));
       id2.replaceChildren(badge(U.number, U.icon, () => numpad('Player 2', U.number, (n, i) => { U.number = n; U.icon = i; save(); upd(); }, { cats: 1, icon: U.icon }), 'Player 2 is number ' + U.number + '. Change it.', 'p2'));
       const c = cfg(), top = Math.max(purse(c, 0), purse(c, 1)); name(race, U.money ? 'Make the bet' : 'Race', U.money ? 'then race for it' : top ? 'a win earns up to ' + money(top) : 'side by side');
     }
-    const body = [mod('u-vs', A, B), mod('u-rows', row('Race', seg('Race type', TYPES, P.type, v => { P.type = v; save(); upd(); }), SAY.type), dials, row('Tree', seg('Tree', TREES, P.tree, v => { P.tree = v; save(); upd(); }), SAY.treeq),
+    const body = [mod('u-vs', A, B), mod('u-rows', row('Race', seg('Race type', TYPES, P.type, v => { P.type = v; save(); upd(); }), SAY.type), dials, row('Tree', seg('Tree', TREES, P.tree, v => { P.tree = v; save(); upd(); }), SAY.treeq), hurry,
       row('Bet', seg('Money match', [[false, 'For fun', SAY.fun], [true, 'Money match', SAY.money]], U.money, v => { U.money = v; save(); upd(); }), SAY.money)), mod('u-rows', row('Track', trackPick(), '', 'top'))];
     upd(); if (o.bet) s.ready = () => bets(cfg);
     return h('section.u-scr.u-setup', { 'aria-label': 'Two players' }, bar('Two players'), h('div.u-body.scroll', body), mod('u-foot', lcd(s, 'Player 1 takes the left half of the phone, player 2 the right.'), h('div.u-keys', race)));
@@ -424,7 +437,7 @@
     const upd = () => { put(pot, money(U.bet * 2)); left.forEach((e, i) => put(e, money(cash[i]))); };
     const st = stepper('Bet', [[-1, '-'], [1, '+']], () => money(U.bet), q => { if (locked) return; const u = unit(q < 0 ? U.bet - 1 : U.bet); U.bet = clamp(Math.round((U.bet + q * u) / u) * u, least, cap); save(); upd(); });
     const quick = h('div.u-quick', [[.1, 'Small'], [.25, 'Fair'], [.5, 'Brave'], [1, 'All in']].map(q => key(q[1], () => { if (locked) return; const v = cap * q[0], u = unit(v); U.bet = clamp(q[0] === 1 ? cap : Math.round(v / u) * u, least, cap); save(); st.upd(); upd(); }, 'sm', { sound: 'pick' })));
-    const go2 = key('Race for it', () => launch(cfg(), go2), 'go.u-race'), pair = h('div.u-agree'), who = ['Player 1', 'Player 2'];
+    const go2 = key('Race for it', () => launch(cfg(), go2), 'go.u-race', { race: true }), pair = h('div.u-agree'), who = ['Player 1', 'Player 2'];
     const check = () => { const both = held[0] && held[1]; pair.classList.toggle('both', both); clearTimeout(t); if (locked) return; put(tell, both ? 'Hold it...' : held[0] || held[1] ? 'Waiting for ' + who[held[0] ? 1 : 0].toLowerCase() + '.' : 'Both hold AGREE at the same time. Fair is fair.'); if (both) { snd('hold'); t = setTimeout(lock, 900); } };
     const lock = () => { if (!pair.isConnected) return; locked = true; snd('lock'); buzz([30, 40, 70]); name(go2, 'Race for ' + money(U.bet * 2)); put(tell, 'Bet locked. ' + money(U.bet) + ' each, winner takes it all.'); pair.replaceChildren(go2); pair.className = 'u-agree done'; b.classList.add('locked'); go2.focus({ preventScroll: true }); };
     const down = (i, v) => { if (locked || held[i] === v) return; held[i] = v; ks[i].classList.toggle('down', v); if (v) { snd('pick'); buzz(12); } check(); };
@@ -442,56 +455,65 @@
     const d = D(), c = C(d.car), fresh = !(d.stats && d.stats.races), art = new FT.Px(136, 43), draw = st => { art.clear(0, 0, 136, 43); art.c.drawImage(logo(), 0, 0); treeArt(art, 59, 0, st); };
     art.cv.className = 'pixel u-logo'; art.cv.setAttribute('aria-hidden', 'true');
     const big = (icon, t, sub, fn, cls, tag) => { const lit = cls === 'go'; return tap(h('button.key.u-big' + (cls ? '.' + cls : ''), { type: 'button' }, h('i.well.u-hole', ico(icon, 2, lit || icon === 'duo' ? '#ff8c1f' : '#86ffc0', icon === 'duo' ? '#5aaeff' : lit ? '#ffd23a' : '#86ffc0')), h('span.u-t', h('span', t), h('small', sub)), tag && h('em', tag), ico('next', 1.5, lit ? '#3a1a00' : '#767c87')), fn); };
-    const sm = (icon, k, t, fn, cls) => key(t, fn, 'u-small' + (cls ? '.' + cls : ''), { icon, k, ink: '#86ffc0' });
+    const sm = (icon, k, t, fn, cls) => key(t, fn, 'u-small' + (cls ? '.' + cls : ''), { icon, k, ink: '#86ffc0' }), next = FT.CARS.find(q => !owns(q.id) && price(q.id) > d.cash) || c;
     s.win = h('div.u-win'); s.car = d.car;
     s.fit = () => { const r = g.devicePixelRatio || 1; size(art.cv, Math.floor(Math.min(box.clientWidth - 20, 420) / 136 * r) / r); };
     let i = 0; draw({}); s.ready = () => { const gone = FT.eco && FT.eco.forfeit; if (gone) { FT.eco.forfeit = 0; sheet('You left early', [h('p', 'The game was closed in the middle of an online money match. The ' + money(gone) + ' went to the other side.'), key('Lesson learned', shut, 'go.u-wide')]); } if (calm()) return draw({ pre: 1, stg: 1, green: 1 }); (function run() { const q = LAMPS[i++ % LAMPS.length]; draw(q[1]); later(q[0], run); })(); };
     return h('section.u-scr.open.u-home', { 'aria-label': 'Full Tree' },
       h('div.u-top', h('h1', { 'aria-label': 'Full Tree' }, art.cv), badge(d.number, d.icon || 0, () => go('settings'), 'You are number ' + d.number + '. Open settings.'), wallet()),
       h('div.u-stage', s.win, h('p.u-plate', h('small', c.year), c.name)),
+      h('div.u-pair', tap(h('button.key.u-barn', { type: 'button' }, barn(1.5), h('span.u-t', h('span', 'Garage'), h('small', 'Build your car')), ico('next', 1.5, '#767c87')), () => toGarage(d.car)),
+        tap(h('button.key.u-cars', { type: 'button' }, pic(carArt(next.id), 1), h('span', 'Cars', h('small', d.owned.length + ' of ' + FT.CARS.length))), () => go('cars'))),
       mod('u-main', big('cpu', 'Race the computer', 'Win money, buy cars', () => go('setup', { mode: 'bot' }), 'go'), big('duo', 'Two players', 'One phone, side by side', () => go('setup', { mode: 'duo' })),
         big('net', 'Online', FT.ONLINE ? 'Lobby, chat, money matches' : 'Race anybody', () => api.online ? api.online() : soon(), '', FT.ONLINE ? '' : 'Coming soon')),
-      mod('u-more', h('div', sm('garage', 1.5, 'Garage', () => go('garage')), sm('watch', 1.5, 'Test & tune', () => go('setup', { mode: 'solo' }))), h('div', sm('how', 1, 'How to race', () => go('help'), fresh ? 'new' : ''), sm('stats', 1, 'Stats', () => go('stats')), sm('set', 1, 'Settings', () => go('settings')))));
+      mod('u-more', sm('watch', 1.5, 'Test & tune', () => go('setup', { mode: 'solo' })), sm('how', 1.5, 'How to race', () => go('help'), fresh ? 'new' : ''), sm('stats', 1.5, 'Stats', () => go('stats')), sm('set', 1.5, 'Settings', () => go('settings'))));
   };
   const soon = () => sheet('Online', [h('div.u-soon', h('i.well', ico('net', 3, '#86ffc0')), h('p', 'A lobby where anyone can join, chat and race you for money. It opens soon.')), h('p.u-dim', 'Until then, there is a perfectly good computer to beat.'), key('Fair enough', shut, 'go.u-wide')]);
 
-  /* ---- garage and shop ---- */
-  SCR.garage = (o, s) => {
-    let i = C(o.car || D().car).i; const nm = h('b'), yr = h('small'), note = h('p.u-note'), best = h('span'), chip = h('span.chip'), est = h('p.u-est', 'Built car, estimated times'), cash = wallet();
-    const SPEC = [['1/4 mile', 's', c => f2(c.et)], ['Trap speed', 'mph', c => c.mph], ['Power', 'hp', c => c.hp], ['Weight', 'lb', c => lbs(c.kg)], ['Launch at', 'rpm', c => c.boost.toLocaleString('en-US')], ['Shift at', 'rpm', c => c.shift.toLocaleString('en-US')]].map(q => { const v = h('span.digits'); return { f: q[2], v, el: h('div.well.u-cell', h('small', q[0]), v, h('i', q[1])) }; });
-    const step = n => { i = (i + n + FT.CARS.length) % FT.CARS.length; upd(true); }, main = key('Drive this', act, 'go.u-act'), strip = h('div.well.u-strip.scroll', { role: 'listbox', 'aria-label': 'All cars, slowest to fastest' });
-    const th = FT.CARS.map((c, k) => { const b = tap(h('button.u-thumb', { type: 'button', role: 'option', 'aria-label': title(c) }, pic(carArt(c.id), 1), h('i.led')), () => { i = k; upd(true); }, 'pick'); strip.append(b); return b; });
-    s.win = h('div.u-win'); s.car = FT.CARS[i].id; s.key = e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { snd('pick'); step(e.key === 'ArrowLeft' ? -1 : 1); } };
+  /* ---- cars: the ones you have, and the ones for sale ---- */
+  const room = id => (FT.eco && FT.eco.roomOf && FT.eco.roomOf(id)) || { now: ride(id).et, stock: C(id).et, full: most(id) };
+  SCR.cars = (o, s) => {
+    const d = D(), list = shop => FT.CARS.map(c => c.id).filter(id => owns(id) !== shop), nm = h('b'), yr = h('small'), text = h('p.u-note'), est = h('p.u-est', 'Estimated times'), cash = wallet(), can = id => d.cash >= price(id); let shop = !owns(o.car || d.car), L = [], i = 0, th = [];
+    const cell = (a, unit) => { const v = h('span.digits'), u = h('i', unit); return { v, u, el: h('div.well.u-cell', h('small', a), v, u) }; }, et = cell('1/4 mile'), hp = cell('Power', 'hp'), lb = cell('Weight', 'lb'), now = h('span'), end = h('span'), bar2 = [h('i'), h('b')];
+    const tabs = seg('Which cars', [[false, ' '], [true, ' ']], shop, v => { shop = v; fill(); upd(true); }), strip = h('div.well.u-strip.scroll', { role: 'listbox', 'aria-label': 'Slowest to quickest' });
+    const step = n => { if (L.length > 1) { i = (i + n + L.length) % L.length; upd(true); } }, arrow = (n, a) => key(null, () => step(n), 'icon', { icon: n < 0 ? 'back' : 'next', aria: a, sound: 'pick' }), ar = [arrow(-1, 'Slower car'), arrow(1, 'Quicker car')];
+    const tune = key('Garage', () => toGarage(L[i]), 'u-tune', { pic: barn(1) }), main = key(' ', act, 'go.u-act');
+    s.win = h('div.u-win'); s.key = e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { snd('pick'); step(e.key === 'ArrowLeft' ? -1 : 1); } };
+    // the cars of this side, with the likely one in front: the one you drive, or the best you can pay for
+    function fill(id) {
+      L = list(shop); const best = L.filter(can); i = Math.max(0, L.indexOf(id || (shop ? best[best.length - 1] : d.car))); [...tabs.children].forEach((b, k) => { const n = list(!!k).length; put(b, (k ? 'For sale ' : 'Yours ') + n); b.classList.toggle('dead', !n); }); tabs.set(shop); strip.hidden = L.length < 2; ar.forEach(b => b.classList.toggle('dead', L.length < 2));
+      strip.replaceChildren(...th = L.map((q, k) => tap(h('button.u-thumb', { type: 'button', role: 'option', 'aria-label': title(C(q)) }, pic(carArt(q), 1), h('i.led')), () => { i = k; upd(true); }, 'pick')));
+    }
     function upd(live) {
-      const c = FT.CARS[i], mine = owns(c.id), p = price(c.id), have = D().cash, b = bestOf(c.id), can = mine || have >= p; o.car = c.id;
-      put(nm, c.name); put(yr, c.year + ' · ' + c.engine); put(note, c.note); SPEC.forEach(q => put(q.v, String(q.f(c)))); est.hidden = c.src !== 'est';
-      put(best, b && known(b.et) ? 'Your best ' + f3(b.et) + ' at ' + f2(b.mph) : mine ? 'No runs in this one yet' : 'Car ' + (i + 1) + ' of ' + FT.CARS.length + ', slowest first'); put(chip, mine ? c.id === D().car ? 'Your ride' : 'Owned' : money(p)); chip.classList.toggle('warn', !mine);
-      name(main, mine ? 'Drive this' : can ? 'Buy ' + money(p) : money(p - have) + ' short'); main.classList.toggle('go', can); main.classList.toggle('short', !can);
-      th.forEach((t, k) => { const m = owns(FT.CARS[k].id); t.setAttribute('aria-selected', String(k === i)); t.classList.toggle('mine', m); t.lastChild.classList.toggle('on', m); t.lastChild.classList.toggle('o', !m && have >= price(FT.CARS[k].id)); });
-      const t = th[i], x = t.offsetLeft - (strip.clientWidth - t.offsetWidth) / 2; if (live) { aim(c.id); if (strip.scrollTo) strip.scrollTo({ left: x, behavior: calm() ? 'auto' : 'smooth' }); } else strip.scrollLeft = x;
+      const id = L[i], c = ride(id), R = room(id), p = price(id), b = bestOf(id), ok = !shop || can(id); o.car = id; put(nm, c.name); put(yr, c.year + ' · ' + c.engine); est.hidden = C(id).src !== 'est';
+      put(text, shop ? c.note : (id === d.car ? 'Your ride. ' : '') + (b && known(b.et) ? 'Best pass ' + f3(b.et) + ' at ' + f2(b.mph) + (known(bestLight(b)) ? ', best light ' + fl(bestLight(b)) : '') + '.' : 'No runs in this one yet.'));
+      put(et.v, f2(c.et)); put(et.u, '@ ' + Math.round(c.mph) + ' mph'); put(hp.v, String(c.hp)); put(lb.v, lbs(c.kg)); put(now, f2(R.now) + (shop ? ' stock' : ' now')); put(end, f2(R.full) + ' fully built'); const k = clamp((R.stock - R.now) / (R.stock - R.full || 1), 0, 1) * 100; bar2[0].style.width = k + '%'; bar2[1].style.left = k + '%';
+      name(main, !shop ? id === d.car ? 'Race it' : 'Drive this' : ok ? 'Buy ' + money(p) : money(p - d.cash) + ' short'); main.classList.toggle('go', ok); main.classList.toggle('short', !ok); tune.hidden = shop || !api.garage;
+      th.forEach((t, k) => { t.setAttribute('aria-selected', String(k === i)); t.classList.toggle('mine', !shop || can(L[k])); t.lastChild.classList.toggle('on', !shop && L[k] === d.car); t.lastChild.classList.toggle('o', shop && can(L[k])); });
+      const t = th[i], x = t.offsetLeft - (strip.clientWidth - t.offsetWidth) / 2; if (live) { aim(id); if (strip.scrollTo) strip.scrollTo({ left: x, behavior: calm() ? 'auto' : 'smooth' }); } else strip.scrollLeft = x;
     }
     function act() {
-      const c = FT.CARS[i], p = price(c.id), was = D().cash;
-      if (owns(c.id)) { D().car = c.id; save(); return back(); }
-      if (was < p) { snd('no'); main.classList.remove('shake'); void main.offsetWidth; main.classList.add('shake'); put(best, 'Go win some races first'); return; }
-      sheet('Buy this car?', [h('div.u-deal', h('span.well', pic(carArt(c.id), 1.5)), h('p', h('b', c.name), h('small', c.year + ' · ' + c.engine))), h('dl.u-sum', h('dt', 'Price'), h('dd', money(p)), h('dt', 'You have'), h('dd', money(was)), h('dt', 'Leaves you'), h('dd', money(was - p))),
-        h('div.u-keys', key('Not yet', shut, '', { sound: 'back' }), key('Buy it', () => { shut(); if (!buy(c.id)) return snd('no'); snd('buy'); buzz([20, 40, 60]); D().car = c.id; save(); upd(true); count(cash, was, D().cash, 700); party(); stamp('It is yours'); }, 'go'))]);
+      const id = L[i], c = C(id), p = price(id), was = d.cash; if (!shop) { if (id === d.car) return go('setup', { mode: 'bot' }); d.car = id; save(); return back(); }
+      if (was < p) { snd('no'); main.classList.remove('shake'); void main.offsetWidth; main.classList.add('shake'); put(text, 'Go win some races first.'); return; }
+      sheet('Buy this car?', [h('div.u-deal', h('span.well', pic(carArt(id), 1.5)), h('p', h('b', c.name), h('small', c.year + ' · ' + c.engine))), h('dl.u-sum', h('dt', 'Price'), h('dd', money(p)), h('dt', 'You have'), h('dd', money(was)), h('dt', 'Leaves you'), h('dd', money(was - p))),
+        h('div.u-keys', key('Not yet', shut, '', { sound: 'back' }), key('Buy it', () => { shut(); if (!buy(id)) return snd('no'); snd('buy'); buzz([20, 40, 60]); d.car = id; save(); shop = false; fill(id); upd(true); count(cash, was, d.cash, 700); party(); stamp('It is yours'); }, 'go'))]);
     }
-    s.ready = () => upd(false);
-    return h('section.u-scr.open.u-garage', { 'aria-label': 'Garage' }, bar('Garage', cash), h('div.u-stage', s.win, est),
-      swipe(mod('u-spec', h('div.u-namer', key(null, () => step(-1), 'icon', { icon: 'back', aria: 'Slower car', sound: 'pick' }), h('div', { 'aria-live': 'polite' }, yr, nm), key(null, () => step(1), 'icon', { icon: 'next', aria: 'Faster car', sound: 'pick' })), note, h('div.u-six', SPEC.map(q => q.el)), h('div.u-line', best, chip)), step),
-      mod('u-foot', strip, main));
+    fill(o.car); s.car = L[i]; s.ready = () => upd(false);
+    return h('section.u-scr.open.u-garage', { 'aria-label': 'Cars' }, bar('Cars', cash), tabs, h('div.u-stage', s.win, est),
+      swipe(mod('u-spec', h('div.u-namer', ar[0], h('div', { 'aria-live': 'polite' }, yr, nm), ar[1]), text, h('div.u-trio', et.el, hp.el, lb.el), h('div.u-room', now, h('div', bar2), end)), step),
+      mod('u-foot', strip, h('div.u-keys', tune, main)));
   };
 
   /* ---- the time slip ---- */
-  const NUM = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], PERFECT = t => (FT.PERFECT || { full: .5, pro: .4 })[t];
+  const NUM = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
   function lengths(R, w) { const L = R.lanes[1 - w] || {}, n = (R.margin || 0) * (L.mph || 100) / 2.237 / 5; return n < .1 ? 'a bumper' : n < .35 ? 'a fender' : n < .7 ? 'half a car' : n < 1.35 ? 'a car length' : n < 1.8 ? 'a car and a half' : n < 12.5 ? NUM[Math.round(n)] + ' car lengths' : 'a long way'; }
   // [mood, headline, why]
-  function verdict(cfg, R, me) {
-    const L = R.lanes, p = PERFECT(cfg.tree), w = R.winner, early = s => f3(p - s.rt), under = i => f2(L[i].et) + ' on a ' + f2(cfg.lanes[i].dial), y = R.why;
+  function verdict(cfg, R, me, before) {
+    const L = R.lanes, w = R.winner, early = s => f3(-lightOf(s, cfg.tree)), under = i => f2(L[i].et) + ' on a ' + f2(cfg.lanes[i].dial), y = R.why;
     if (cfg.lanes.length < 2) {
-      const s = L[0], c = C(cfg.lanes[0].car), q = s.et - c.et; if (s.blown) return ['lose', 'Blown engine', 'Too many revs. Shift when the light comes on.']; if (!known(s.et)) return ['draw', 'No time', 'You have to reach the finish line. It is the one at the end.'];
-      return ['solo', f3(s.et), s.red ? 'You left ' + early(s) + ' too early, but nobody minds here.' : q < .06 ? 'That is all this car has. Beautiful.' : q < .3 ? 'Good pass. There is about ' + f2(q).replace(/^0/, '') + ' left in it.' : 'This car can run ' + f2(c.et) + '. You will get there.'];
+      const s = L[0], c = raced(cfg.lanes[0]), q = s.et - c.et, d = s.et - before; if (s.blown) return ['lose', 'Blown engine', 'Too many revs. Shift when the light comes on.']; if (!known(s.et)) return ['draw', 'No time', 'You have to reach the finish line. It is the one at the end.'];
+      return ['solo', f3(s.et), s.red ? 'You left ' + early(s) + ' too early, but nobody minds here.' : (!before ? '' : d < -.005 ? 'Picked up ' + p2(-d) + ' on your last pass. ' : d > .005 ? 'Lost ' + p2(d) + ' to your last pass. ' : 'Same as your last pass. ')
+        + (q < .06 ? 'That is all this car has. Beautiful.' : before ? 'There is a ' + f2(c.et) + ' in this car.' : q < .3 ? 'Good pass. There is about ' + p2(q) + ' left in it.' : 'This car can run ' + f2(c.et) + '. You will get there.')];
     }
     if (w < 0) return ['draw', y === 'left' ? 'No race' : 'Dead heat', y === 'left' ? 'Everybody went home.' : 'Same time, to the thousandth. Do it again.'];
     const both = k => L[0][k] && L[1][k], l = 1 - w;
@@ -503,22 +525,29 @@
     if (w === me) return ['win', y === 'holeshot' ? 'Holeshot' : 'You won', y === 'red' ? both('red') ? 'You both went red. Theirs was worse.' : they + ' left ' + early(L[l]) + ' too early. Red light.' : y === 'breakout' ? both('out') ? 'You both broke out. You did it by less.' : they + ' broke out: ' + under(l) + '.' : y === 'blown' ? 'Their engine let go. Yours held together.' : y === 'left' ? they + ' went home early. It still counts.' : y === 'holeshot' ? 'You were slower and still got there first.' : 'By ' + lengths(R, w) + '.'];
     return ['lose', y === 'red' ? 'Red light' : y === 'breakout' ? 'Broke out' : y === 'blown' ? 'Blown engine' : 'You lost', y === 'red' ? both('red') ? 'You both went red. Yours was worse.' : 'You left ' + early(L[me]) + ' too early.' : y === 'breakout' ? 'Too quick for your dial: ' + under(me) + '.' : y === 'blown' ? 'Too many revs. Shift when the light comes on.' : y === 'left' ? (R.text || 'You left before it was over.') : y === 'holeshot' ? 'Holeshot. You had the quicker pass, they had the quicker foot.' : 'By ' + lengths(R, w) + '.' + (R.margin < .1 ? ' Ouch.' : '')];
   }
-  // one useful thing to do differently
-  function tip(cfg, s, car) {
-    if (!s) return ''; if (s.red) return 'Going red a lot? Settings has a launch delay for that.'; if (s.blown || !known(s.et)) return '';
-    if (known(s.heat) && s.heat < .5) return 'Cold tires. Keep the burnout balanced a little longer.';
-    if (s.kind === 'bog') return 'It bogged off the line. Launch with a few more revs.'; if (s.kind === 'spin') return 'It spun off the line. Launch with fewer revs.';
-    if (s.rt - PERFECT(cfg.tree) > .14) return 'Late off the line. Go on the last amber, not the green.'; return s.et - C(car).et > .35 ? 'Lift, shift on the light, then back on the gas.' : '';
+  /* How the light and the launch went and what to do about it, in a line or two, the way somebody at the fence would say it.
+     s = the slip, c = the car as it raced. A slip from the lobby or from an older version may lack some of it. */
+  function coach(cfg, s, c) {
+    const l = lightOf(s, cfg.tree), pro = cfg.tree === 'pro', leave = s && s.leave || c.leave || .25, need = p2(leave), out = []; if (!known(l) || s.left || s.blown) return out;
+    const lazy = known(s.took) ? s.took - leave : 0, foot = known(s.late) ? s.late : l - lazy, after = (pro ? .4 : .5) - leave + foot;      // how long after the last amber the gas came
+    if (s.red) return [after < .08 ? 'You were on the gas before you could see ' + (pro ? 'the ambers. Let them come to you.' : 'the last amber. Let it come to you.') : 'This car gets moving in ' + need + '. Give the last amber a touch longer.'];
+    out.push(l < .0095 ? 'A ' + fl(l) + ' light. It does not get better than that.' : l < .0295 ? 'A ' + fl(l) + ' light. That wins races.' : foot < .02 && lazy > .015 ? 'Your foot was on time, but the car took ' + p2(s.took) + ' to get moving instead of ' + need + '.'
+      : 'Late by ' + fl(l) + '. ' + (after > (pro ? .52 : .62) ? 'You waited for the green. Go ' + (pro ? 'when the ambers flash.' : 'on the last amber.') : 'This car needs ' + need + ' to get moving, so go ' + (l < .1 ? 'a touch sooner.' : pro ? 'when the ambers flash.' : 'when you see the last amber.')));
+    const off = known(s.lrpm) && known(s.best) && s.lrpm > 0 ? s.lrpm - s.best : null, weak = known(s.spool) && s.spool < .85, cold = known(s.heat) && s.heat < .5, rpm = v => (Math.round(v / 10) * 10).toLocaleString('en-US');
+    if (s.kind === 'boost' && !weak && !cold && s.et - c.et > .35) out.push('Good launch. The time went at the shifts: lift, shift on the light, back on the gas.');
+    else if (off !== null) out.push('Launched ' + (s.exact || Math.abs(off) < 5 ? 'right on the mark' : rpm(Math.abs(off)) + (off < 0 ? ' under' : ' over') + ' the mark') + ', at ' + rpm(s.lrpm) + (weak ? ', with ' + Math.round(s.spool * 100) + '% boost' : '') + (cold ? (weak ? ' and' : ', on') + ' cold tires' : '') + '.' + (s.kind === 'bog' ? ' It bogged.' : s.kind === 'spin' ? ' It spun.' : ''));
+    else if (cold) out.push('Cold tires. Keep the burnout in the middle a little longer.'); else if (s.kind === 'bog') out.push('It bogged off the line. A few more revs.'); else if (s.kind === 'spin') out.push('It spun off the line. Fewer revs.');
+    return out;
   }
   function paper(cfg, R, first, mine) {
     const two = cfg.lanes.length > 1, duo = cfg.mode === 'duo', tr = TRACKS[cfg.track] || TRACKS.keystone, t = new Date(), L = R.lanes;
     const r = (cls, a, m, b) => h('div.r' + (cls ? '.' + cls : ''), two ? [h('span', a), h('b', m), h('span', b)] : [h('b', m), h('span', a)]), pen = (on, v, red) => h('i' + (on ? '.pen' : '') + (red ? '.red' : ''), v);
-    const hot = i => L[i] && known(L[i].heat) ? Math.round(clamp(L[i].heat, 0, 1) * 100) + '% hot' : '', line = (k, m, f) => r(k, pen(!mine && first[k], f(L[0][k]), k === 'rt' && L[0].red), m, two && pen(mine && first[k], f(L[1][k]), k === 'rt' && L[1].red)), end = i => R.winner === i ? 'WIN' : L[i].red ? 'RED' : L[i].out ? 'OUT' : L[i].blown ? 'BLEW UP' : L[i].left ? 'LEFT' : R.winner < 0 ? 'TIE' : 'R/UP';
+    const hot = i => L[i] && known(L[i].heat) ? Math.round(clamp(L[i].heat, 0, 1) * 100) + '% hot' : '', line = (k, m, f) => r(k, pen(!mine && first[k], f(L[0][k], L[0]), k === 'rt' && L[0].red), m, two && pen(mine && first[k], f(L[1][k], L[1]), k === 'rt' && L[1].red)), end = i => R.winner === i ? 'WIN' : L[i].red ? 'RED' : L[i].out ? 'OUT' : L[i].blown ? 'BLEW UP' : L[i].left ? 'LEFT' : R.winner < 0 ? 'TIE' : 'R/UP';
     const tag = i => cfg.lanes[i].who === 'p1' ? duo ? 'P1' : 'YOU' : cfg.lanes[i].who === 'p2' ? 'P2' : 'RIVAL';
     return h('div.u-paper' + (two ? '' : '.one') + (two && R.winner >= 0 ? '.w' + R.winner : ''), h('div.hd', h('b', tr[1]), tr[2]), h('div.hd.sm', (t.getMonth() + 1) + '/' + t.getDate() + '/' + String(t.getFullYear()).slice(2) + ' ' + (t.getHours() % 12 || 12) + ':' + String(t.getMinutes()).padStart(2, '0') + (t.getHours() < 12 ? ' AM, ' : ' PM, ') + (two ? cfg.type === 'bracket' ? 'bracket' : 'heads-up' : 'test & tune') + (cfg.tree === 'pro' ? ', pro tree' : ', full tree')),
       two && r('ln', h('em.' + (duo ? 'p1' : 'me'), tag(0)), 'lane', h('em.' + (duo ? 'p2' : 'you'), tag(1))), r('no', cfg.lanes[0].number, two ? 'no.' : 'Number', two && cfg.lanes[1].number), r('cr', C(cfg.lanes[0].car).name, two ? '' : 'Car', two && C(cfg.lanes[1].car).name), h('hr'),
-      cfg.type === 'bracket' && two && r('', f2(cfg.lanes[0].dial), 'DIAL', f2(cfg.lanes[1].dial)), (hot(0) || hot(1)) && r('ti', hot(0), 'TIRES', hot(1)), line('rt', 'R/T', f3), line('ft60', '60’', f3), line('ft330', '330’', f3), line('ft660', '1/8', f3), line('mph8', 'MPH', f2), line('ft1000', '1000’', f3), line('et', '1/4', f3), line('mph', 'MPH', f2), h('hr'),
-      two ? r('end', end(0), known(R.margin) ? f3(R.margin) : '', end(1)) : r('end', known(L[0].et) ? f3(L[0].rt + L[0].et) : '-----', 'Total'), !!FT.isPerfect && L.some((s, i) => cfg.lanes[i].who !== 'bot' && FT.isPerfect(cfg, s.rt)) && h('div.hd.pl', 'PERFECT LIGHT'));
+      cfg.type === 'bracket' && two && r('', f2(cfg.lanes[0].dial), 'DIAL', f2(cfg.lanes[1].dial)), (hot(0) || hot(1)) && r('ti', hot(0), 'TIRES', hot(1)), line('rt', 'R/T', (v, s) => fl(lightOf(s, cfg.tree))), line('ft60', '60’', f3), line('ft330', '330’', f3), line('ft660', '1/8', f3), line('mph8', 'MPH', f2), line('ft1000', '1000’', f3), line('et', '1/4', f3), line('mph', 'MPH', f2), h('hr'),
+      two ? r('end', end(0), known(R.margin) ? f3(R.margin) : '', end(1)) : r('end', known(L[0].et) ? f3(lightOf(L[0], cfg.tree) + L[0].et) : '-----', 'Total'), !!FT.isPerfect && L.some((s, i) => cfg.lanes[i].who !== 'bot' && FT.isPerfect(cfg, s.rt)) && h('div.hd.pl', 'PERFECT LIGHT'));
   }
   /* The camera at the finish line: where both cars really were when the first one got there. The cars roll in, it flashes, and the picture stays. */
   const nose = id => 34 + (BODY[C(id).body] || BODY.nova).L * 6.05;
@@ -544,26 +573,30 @@
   }
   // what RACE AGAIN does: a rematch after a loss, somebody new after a win unless you picked the rival yourself
   function again(cfg, R) {
-    const n = JSON.parse(JSON.stringify(cfg)), P = plan(), d = D(), br = cfg.type === 'bracket', A = n.lanes[0], B = n.lanes[1]; n.guide = false; A.number = d.number; A.icon = d.icon || 0; if (br) A.dial = dialOf(P.dials, A.car);
-    if (cfg.mode === 'bot' && R.winner === 0 && (P.rival === 'auto' || P.rival === 'random')) n.lanes[1] = bot(P.rival === 'auto' ? fair(A.car, B.skill, cfg.type, B.car) : any(B.car), B.skill, cfg.type);
+    const n = JSON.parse(JSON.stringify(cfg)), P = plan(), d = D(), br = cfg.type === 'bracket', A = n.lanes[0], B = n.lanes[1]; n.guide = false; A.number = d.number; A.icon = d.icon || 0; A.tune = tuneOf(A.car); if (cfg.mode === 'duo') B.tune = tuneOf(B.car); if (br) A.dial = dialOf(P.dials, A.car);
+    if (cfg.mode === 'bot' && R.winner === 0 && (P.rival === 'auto' || P.rival === 'random')) n.lanes[1] = bot(P.rival === 'auto' ? fair(B.skill, cfg.type, B.car) : any(B.car), B.skill, cfg.type);
     if (cfg.mode === 'duo' && br) B.dial = dialOf(P.duo.dials, B.car); return n;
   }
+  const passes = {};                                                                               // the last test pass of each car, to say what a change was worth
   SCR.slip = (o, s) => {
     const cfg = o.cfg, R = o.result, pay = o.pay || {}, duo = cfg.mode === 'duo', solo = cfg.lanes.length < 2, net = cfg.mode === 'online' || !!o.session, bet = duo && cfg.bet > 0, mine = Math.max(0, cfg.lanes.findIndex(l => l.who === 'p1')), my = R.lanes[mine], car = cfg.lanes[mine].car, b = bestOf(car) || {};
-    const v = verdict(cfg, R, mine), met = ((D().runs || {})[car] || []).length > 1, same = (k, e) => met && known(my[k]) && known(b[k]) && Math.abs(b[k] - my[k]) < e, first = { et: same('et', 6e-4), mph: same('mph', 6e-3), rt: !my.red && same('rt', 6e-4) };
-    const hint = duo ? '' : (v[0] === 'win' ? '' : tip(cfg, my, car)) || (!met && known(my.et) ? 'Your first pass in this car. That is the time to beat.' : '');
+    if (o.before === undefined) { o.before = solo && passes[car] || 0; if (solo && known(my.et)) passes[car] = my.et; }
+    const v = verdict(cfg, R, mine, o.before), met = ((D().runs || {})[car] || []).length > 1, same = (k, e) => met && known(my[k]) && known(b[k]) && Math.abs(b[k] - my[k]) < e, first = { et: same('et', 6e-4), mph: same('mph', 6e-3), rt: met && !my.red && known(bestLight(b)) && Math.abs(bestLight(b) - lightOf(my, cfg.tree)) < 6e-4 };
+    const own = net && FT.app && FT.app.race && FT.app.race.lanes[mine].slip, all = Object.assign({}, own); for (const k in my) if (my[k] != null) all[k] = my[k];      // online the lobby keeps the times only, the rest is still in the race
+    const notes = duo ? [] : coach(cfg, all, raced(cfg.lanes[mine]));
     const lines = (pay.lines || []).filter(q => q && q.amount), now = known(pay.wallet) ? pay.wallet : D().cash, was = now - (pay.cash || 0), lent = pay.topup || 0, now2 = known(pay.pocket) ? pay.pocket : D().pocket, was2 = now2 - lent + lines.reduce((a, q) => a + (q.label === 'Money match' ? q.amount : 0), 0);
     const purseEl = h('span.digits', money(was)), purse2 = h('span.digits', money(was2)), list = h('ul.u-lines'), nudge = h('div.u-nudgebox'), took = lines.some(q => q.label === 'Money match' && q.amount < 0), note = solo ? 'Test and tune. No money, no pressure.' : pay.note || (took ? (duo ? 'Player 2 takes' : 'They take') + ' the bet.' : lines.length ? '' : 'Nothing earned this time.');
     list.hidden = !lines.length; list.style.minHeight = lines.length * 20 + 'px';
     const pap = paper(cfg, R, first, mine), tray = h('div.u-tray', { 'aria-label': 'Time slip' }, pap), cam = camera(cfg, R, mine), next = net ? null : again(cfg, R), foe = cfg.mode === 'bot' && C(next.lanes[1].car).name; let done = false;
-    const redo = net ? key('Back to the lobby', () => api.online && api.online(), 'go.u-race') : key(bet ? 'New bet' : solo ? 'Go again' : 'Race again', () => bet ? open('setup', { mode: 'duo', bet: true }) : launch(next, redo), 'go.u-race', { sub: foe ? 'vs ' + foe : bet ? 'same cars, new number' : duo ? 'best of three?' : 'nobody is counting' });
+    const redo = net ? key('Back to the lobby', () => api.online && api.online(), 'go.u-race') : key(bet ? 'New bet' : solo ? 'Go again' : 'Race again', () => bet ? open('setup', { mode: 'duo', bet: true }) : launch(next, redo), 'go.u-race', { sub: foe ? 'vs ' + foe : bet ? 'same cars, new number' : duo ? 'best of three?' : 'nobody is counting', race: !net && !bet });
+    const shop = cfg.garage && api.garage && key('Garage', () => FT.app && FT.app.race && FT.app.home ? FT.app.home('garage') : toGarage(cfg.garage), 'go.u-race', { pic: barn(1.5), sub: 'back on the lift' }); if (shop) { redo.className = 'key u-less'; const q = redo.querySelector('small'); if (q) q.remove(); }
     const gain = h('b'), gain2 = h('b'), well = (cls, t, e, v, w) => h('div.well.u-wal' + cls + (money(v).length > 8 ? '.long' : ''), h('small', h('span', t), w), e);
     const grow = (e, w, a, b, tick) => { if (a !== b) { put(w, (b > a ? '+' : '') + money(b - a)); w.className = b < a ? 'neg' : ''; e.parentNode.classList.add('hot'); later(900, () => e.parentNode.classList.remove('hot')); } count(e, a, b, 750, a === b ? '' : tick); };
     const till = mod('u-till', h('div.u-slot'), h('div.u-books' + (bet ? '.two' : ''), h('div', list, note && h(solo ? 'p.u-dim' : 'p.u-why', note), bet && lent > 0 && h('p.u-dim', 'Player 2 was broke. The house chipped in ' + money(lent) + '.')), !solo && well(bet ? '.p1' : '', bet ? 'P1 wallet' : 'Wallet', purseEl, now, gain), bet && well('.p2', 'P2 pocket', purse2, now2, gain2)));
     const got = pay.cans && pay.cans.length ? C(pay.cans[pay.cans.length - 1]) : null;
     function tally(k) {                                                                              // the earnings, one line at a time
       if (k < lines.length) { const q = lines[k]; list.append(h('li' + (q.amount < 0 ? '.neg' : ''), h('span', q.label), h('b', (q.amount > 0 ? '+' : '') + money(q.amount)))); snd('coin'); return later(calm() ? 0 : 240, () => tally(k + 1)); }
-      grow(purseEl, gain, was, now, 'coin'); if (bet) grow(purse2, gain2, was2, now2); if (got) later(900, () => { snd('best'); nudge.append(tap(h('button.key.u-nudge', { type: 'button' }, pic(carArt(got.id), 1), h('span', 'You can afford the ' + got.name + ' now'), ico('next', 1.5, '#86ffc0')), () => go('garage', { car: got.id }))); tray.scrollTop = 1e5; });
+      if (!solo) grow(purseEl, gain, was, now, 'coin'); if (bet) grow(purse2, gain2, was2, now2); if (got) later(900, () => { snd('best'); nudge.append(tap(h('button.key.u-nudge', { type: 'button' }, pic(carArt(got.id), 1), h('span', 'You can afford the ' + got.name + ' now'), ico('next', 1.5, '#86ffc0')), () => go('cars', { car: got.id }))); tray.scrollTop = 1e5; });
     }
     const fin = () => { if (done) return; done = true; pap.style.transform = ''; pap.classList.add('out'); tray.classList.add('scroll'); tray.scrollTop = 1e5; if (cam && !cam.el.classList.contains('gone') && cam.el.offsetTop + cam.el.offsetHeight > tray.offsetTop + pap.offsetTop + 6) cam.el.classList.add('gone'); snd(first.et || first.mph || first.rt ? 'best' : 'tear'); tally(0); };
     tray.addEventListener('click', fin);
@@ -574,8 +607,8 @@
       const H = pap.offsetHeight, ks = [...pap.children]; let i = 0; pap.style.transform = 'translateY(' + H + 'px)';
       later(cam ? 1050 : 300, function run() { if (done) return; const c = ks[i++]; if (!c) return fin(); pap.style.transform = 'translateY(' + Math.max(0, H - c.offsetTop - c.offsetHeight - (i === ks.length ? 60 : 4)) + 'px)'; snd('print'); later(i < 6 ? 60 : 95, run); });
     };
-    return h('section.u-scr.u-after', { 'aria-label': 'Time slip' }, h('div.u-verdict.' + v[0], { 'aria-live': 'polite' }, h('h1', v[1]), h('p', v[2]), hint && h('p.u-tip', hint)), h('div.u-printer', cam && cam.el, tray, till), nudge,
-      h('div.u-keys', !net && key('Home', () => show('home'), 'u-less', { sound: 'back' }), !net && key('Change', () => { trail = [{ n: 'home', o: {} }]; open('setup', { mode: cfg.mode, foe: next.lanes[1] && next.lanes[1].car }); }, 'u-less'), redo));
+    return h('section.u-scr.u-after', { 'aria-label': 'Time slip' }, h('div.u-verdict.' + v[0], { 'aria-live': 'polite' }, h('h1', v[1]), h('p', v[2]), notes.map(t => h('p.u-tip', t))), h('div.u-printer', cam && cam.el, tray, till), nudge,
+      h('div.u-keys', shop ? [redo, shop] : [!net && key('Home', () => show('home'), 'u-less', { sound: 'back' }), !net && key('Change', () => { trail = [{ n: 'home', o: {} }]; open('setup', { mode: cfg.mode, foe: next.lanes[1] }); }, 'u-less'), redo]));
   };
 
   /* ---- settings ---- */
@@ -583,6 +616,9 @@
     const d = D(), glass = h('span.u-glass.well'), num = h('span.digits');
     const upd = () => { const r = g.devicePixelRatio || 1; glass.replaceChildren(pic(glassArt(d.number, d.car), Math.max(1, Math.floor((box.clientWidth - 60) / 208 * r) / r))); put(num, d.number); }, ask = () => numpad('Race number', d.number, n => { d.number = n; save(); changed(); upd(); }, { note: 'Goes on every windshield. It is your name online.' });
     const flip = (t, k, note) => { const b = tap(h('button.u-flip', { type: 'button', role: 'switch', 'aria-checked': String(!!opt(k)) }, h('span', t, note && h('small', note)), h('i.u-sw')), () => { const v = !opt(k); setOpt(k, v); b.setAttribute('aria-checked', String(v)); }, 'pick'); return b; };
+    // tipping the phone leans the camera. An iPhone wants to be asked, and only inside a tap. Without a sensor there is nothing to switch
+    const T = FT.tilt, leans = () => !!T && T.state !== 'no' && (opt('tilt') === true || (opt('tilt') === undefined && T.state !== 'ask')), lean = v => { tilt.setAttribute('aria-checked', String(v)); put(tilt.querySelector('small'), T.state === 'no' ? 'Your phone said no. Close the game and open it again, then it will ask once more.' : 'Tip the phone in a race and the camera leans with it'); };
+    const tilt = T && T.state !== 'none' && tap(h('button.u-flip', { type: 'button', role: 'switch' }, h('span', 'Tilt to look', h('small')), h('i.u-sw')), () => { const v = !leans(); let p = null; if (v && T.state === 'ask') p = T.ask(); setOpt('tilt', v); lean(v && T.state !== 'no'); if (p) Promise.resolve(p).then(() => { lean(leans()); }, () => {}); }, 'pick'); if (tilt) lean(leans());
     const either = (t, k, a, c, note) => h('div.u-opt', h('p', t, note && h('small', note)), seg(t, [[false, a], [true, c]], !!opt(k), v => setOpt(k, v)));
     const wipe = h('div.u-wipe'), stage = n => { wipe.replaceChildren(...(n === 0 ? [key('Erase everything', () => stage(1), 'danger.u-wide')] : [h('p', n === 1 ? 'This wipes your cars, your cash and your times.' : 'Last chance. There is no getting them back.'), h('div.u-keys', key('Keep it all', () => stage(0), 'go', { sound: 'back' }), key(n === 1 ? 'Erase' : 'Yes, erase', () => { if (n === 1) return stage(2); if (FT.store && FT.store.reset) FT.store.reset(); changed(); show('home'); }, 'danger'))])); if (n) wipe.parentNode.scrollIntoView({ block: 'nearest' }); };
     const area = (v, ro) => h('textarea.well.u-code', { readonly: ro, rows: 5, spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', 'aria-label': 'Backup code', placeholder: 'Paste your code here' }, v);
@@ -593,28 +629,38 @@
       mod('', head('Who you are'), h('div.u-id', tap(h('button.u-idglass', { type: 'button', 'aria-label': 'Change your race number' }, glass), ask), h('div', h('div.well.u-idnum', h('small', 'Number'), num), key('Change', ask, 'sm'))), h('p.u-dim', 'It goes on every windshield, and it is your name online. Pick a face to go with it.'), h('div.u-cats', { role: 'radiogroup', 'aria-label': 'Player icon' }, cats(d.icon || 0, i => { d.icon = i; save(); changed(); }))),
       mod('', head('Driving'), either('Staging', 'autostage', 'By hand', 'Automatic', 'Rolling into the beams'), either('Shifting', 'autoshift', 'By hand', 'Automatic', 'Automatic costs a little time'), flip('Left handed', 'lefty', 'Swaps the gas and the shifter'),
         h('div.u-opt', h('p', 'Launch delay', h('small', 'Going red a lot? Add a little.')), stepper('Launch delay', [[-.01, '-'], [.01, '+']], () => (+opt('lag') || 0).toFixed(2) + ' s', q => setOpt('lag', clamp(hund((+opt('lag') || 0) + q), 0, .15))))),
-      mod('', head('Sound and picture'), flip('Sound', 'sound', 'No sound on an iPhone? Check the silent switch.'), flip('Light beeps', 'beeps', 'A beep with every amber'), flip('Vibration', 'buzz'), h('div.u-opt', h('p', 'Picture'), seg('Picture', [['chunky', 'Chunky'], ['sharp', 'Sharp']], opt('picture'), v => setOpt('picture', v)))),
+      mod('', head('Sound and picture'), flip('Sound', 'sound', 'No sound on an iPhone? Check the silent switch.'), flip('Light beeps', 'beeps', 'A beep with every amber'), flip('Vibration', 'buzz'), tilt, h('div.u-opt', h('p', 'Picture'), seg('Picture', [['chunky', 'Chunky'], ['sharp', 'Sharp']], opt('picture'), v => setOpt('picture', v)))),
       mod('', head('Backup'), h('p.u-dim', FT.store && FT.store.works === false ? 'This browser is not keeping anything. A private window does that. Take a backup code before you close it.' : 'Everything is saved on this phone only. A backup code moves it to another one.'), h('div.u-keys', key('Get code', give), key('Enter code', take))),
       mod('', head('Start over'), wipe)));
   };
 
   /* ---- stats ---- */
   SCR.stats = o => {
-    const d = D(), t = d.stats || {}, spare = FT.eco && FT.eco.cashIn ? Math.floor(d.pocket - FT.eco.K.spot) : 0, n = k => t[k] || 0, ran = n('wins') + n('losses'), cell = (a, v, c) => h('div.well.u-cell' + (c ? '.' + c : ''), h('small', a), h('span.digits', String(v))), L = FT.CARS.filter(c => { const b = bestOf(c.id); return b && known(b.et); }).reverse(), head = q => h('div.mod-h', h('h2', q)), some = v => known(v) && v > 0;
+    const d = D(), t = d.stats || {}, spare = FT.eco && FT.eco.cashIn ? Math.floor(d.pocket - FT.eco.K.spot) : 0, n = k => t[k] || 0, ran = n('wins') + n('losses'), cell = (a, v, c) => h('div.well.u-cell' + (c ? '.' + c : ''), h('small', a), h('span.digits', String(v))), L = FT.CARS.filter(c => { const b = bestOf(c.id); return b && known(b.et); }).reverse(), head = q => h('div.mod-h', h('h2', q)), some = v => known(v) && v > 0, lights = Object.values(d.best || {}).map(bestLight).filter(known), light = lights.length ? Math.min(...lights) : some(t.bestRt) ? FT.oldLight(t.bestRt) : null;
     return h('section.u-scr.u-stats', { 'aria-label': 'Stats' }, bar('Stats'), h('div.u-body.scroll',
-      mod('', head('The record'), h('div.u-six', cell('Races', n('races')), cell('Wins', n('wins')), cell('Win rate', ran ? Math.round(n('wins') / ran * 100) + '%' : '--'), cell('Quickest', some(t.bestEt) ? f3(t.bestEt) : '--'), cell('Top speed', some(t.bestMph) ? f2(t.bestMph) : '--'), cell('Best light', some(t.bestRt) ? f3(t.bestRt) : '--'))),
+      mod('', head('The record'), h('div.u-six', cell('Races', n('races')), cell('Wins', n('wins')), cell('Win rate', ran ? Math.round(n('wins') / ran * 100) + '%' : '--'), cell('Quickest', some(t.bestEt) ? f3(t.bestEt) : '--'), cell('Top speed', some(t.bestMph) ? f2(t.bestMph) : '--'), cell('Best light', known(light) ? fl(light) : '--'))),
       mod('', head('Habits'), h('div.u-six', cell('Perfect lights', n('perfect')), cell('Good launches', n('boosts')), cell('Best streak', n('topStreak')), cell('Red lights', n('reds'), 'bad'), cell('Breakouts', n('breakouts'), 'bad'), cell('Blown engines', n('blown'), 'bad'))),
       mod('', head('Money'), h('div.u-six.pair', cell('Money won', money(n('earned'))), cell('Wallet', money(d.cash)), cell('Money matches', n('bets')), cell('Won in bets', money(n('betWon'))), cell('Two player races', n('duo')), cell('Player 2 pocket', money(d.pocket))),
         spare > 0 && [h('p.u-dim', 'Player 2 can put winnings in the wallet, to help buy cars.'), key('Move ' + money(spare) + ' over', () => { const m = FT.eco.cashIn(); snd('buy'); open('stats', o); stamp(money(m) + ' moved'); }, 'u-wide')]),
-      mod('', head('Best times'), L.length ? h('ul.u-best', L.map(c => { const b = bestOf(c.id); return h('li', h('span.well', pic(carArt(c.id), 1)), h('span', c.name, h('small', c.year)), h('span.digits', f3(b.et), h('small', f2(b.mph) + ' mph'))); })) : h('div.u-none', h('p', 'No times yet. That is easy to fix.'), key('Go race', () => go('setup', { mode: 'bot' }), 'go.u-wide')))));
+      mod('', head('Best times'), L.length ? h('ul.u-best', L.map(c => { const b = bestOf(c.id); return h('li', h('span.well', pic(carArt(c.id), 1)), h('span', c.name, h('small', c.year + (known(bestLight(b)) ? ', light ' + fl(bestLight(b)) : ''))), h('span.digits', f3(b.et), h('small', f2(b.mph) + ' mph'))); })) : h('div.u-none', h('p', 'No times yet. That is easy to fix.'), key('Go race', () => go('setup', { mode: 'bot' }), 'go.u-wide')))));
   };
 
-  /* ---- how to race: six little moving pictures and a few words ---- */
+  /* ---- how to race: a few little moving pictures, and some words ---- */
   const roadside = () => memo('road', () => { const Px = FT.Px, p = new Px(150, 84); p.grad(0, 0, 150, 36, ['#5fa4dc', '#8cc2ea', '#cfe6f2']); for (let x = 0; x < 150; x++) { const y = Math.round(27 + Math.sin(x * .07) * 3 + Math.sin(x * .19) * 1.4); for (let j = y; j < 36; j++) p.px(x, j, Px.mix(x, j, .5, '#b05a2c', j < y + 2 ? '#e29a3c' : '#8b4a2c')); } p.rect(0, 35, 150, 5, '#d9d6cc').rect(0, 35, 150, 1, '#f6f3ea').rect(0, 40, 150, 16, '#8a888d').rect(0, 47, 150, 5, '#716f77').rect(0, 55, 150, 1, '#f4f1e4').rect(0, 56, 150, 28, '#101215').rect(0, 56, 150, 1, '#2f333b'); return p.cv; });
   const pedal = (p, x, y, dn) => { const w = 48, q = dn ? 2 : 0; p.rect(x, y + 2, w, 17, '#050607').rect(x + 1, y + q, w - 2, 15, dn ? '#f58a1c' : '#2f333b').rect(x + 1, y + q, w - 2, 1, dn ? '#ffc27a' : '#5c6370').rect(x + 1, y + q + 14, w - 2, 1, dn ? '#a4500a' : '#16181c').text(x + w / 2, y + q + 4, 'GAS', dn ? '#2a1200' : '#dfe3e9', { font: 5, align: 'c' }); };
   const glove = (p, x, y, dn) => { const o = dn ? 1 : -4, q = (r, c, a, b) => { for (let i = 0; i < 13; i++) p.ell(x + i * .8 + a, y + o + i * .95 + b, r, r, c); }; q(5, '#050607', 0, 0); q(3.9, '#4a5262', 0, 0); q(1.3, '#8791a5', -1.4, -1.2); p.ell(x + 11, y + o + 13, 4.4, 4.4, '#ff8c1f').ell(x + 12, y + o + 14, 3.6, 3.6, '#c25f0c'); };
   function dialArt(p, cx, cy, r, v, lo, hi) { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.hypot(x, y); if (d > r || d < r - 10) continue; let a = Math.atan2(y, x) * 57.2958; if (a < 90) a += 360; const u = (a - 150) / 240; if (u < 0 || u > 1) continue; const band = u >= lo && u <= hi; p.px(cx + x, cy + y, d > r - 2.6 ? band ? '#2bf06a' : u > .86 ? '#ff4338' : '#4a505c' : (u * 10) % 1 < .07 ? '#07080a' : u <= v ? u > .86 ? '#ff7a2e' : '#ffd23a' : band ? '#123a20' : '#22252b'); } const a = (150 + v * 240) / 57.2958; p.line(cx, cy, cx + Math.cos(a) * (r - 4), cy + Math.sin(a) * (r - 4), '#ffffff', 2).ell(cx + .5, cy + .5, 4, 4, '#3a3f49'); }
   const shout = (p, x, y, t, c, s) => p.text(x + s, y + s, t, '#07080a', { font: 5, s }).text(x, y, t, c, { font: 5, s }), dash = p => p.rect(0, 0, 150, 84, '#101215');
+  // the shifter, u = how far it is pushed; held = the button on it is down
+  function stick(p, x, y, u, held) { p.rect(x, y, 40, 39, held ? '#ff8c1f' : '#050607').rect(x + 1, y + 1, 38, 37, '#1b1d22').rect(x + 1, y + 1, 38, 1, '#3c414a').rect(x + 17, y + 4, 6, 31, '#07080a').rect(x + 18, y + 19 - u, 4, 14, '#7d8692').rect(x + 19, y + 19 - u, 1, 14, '#eef2f5'); y += 19 - u; p.rect(x + 7, y - 9, 26, 10, '#07080a').rect(x + 8, y - 9, 24, 1, '#6a7280').rect(x + 8, y - 8, 24, 7, '#2d3138').rect(x + 8, y - 2, 24, 1, '#17191d').rect(x + 30, y - 7, 2, 4, held ? '#ff8c1f' : '#d5dce3'); }
+  // the player's car in the beams, with its own rev counter over the roof. Black to the right of it, for the pedal
+  let tach = null;
+  function online(p, rpm, near) {
+    const c = ride(D().car), w = FT.launchWin ? FT.launchWin(c, 1) : c.win; p.rect(0, 0, 150, 15, '#5fa4dc'); p.c.drawImage(roadside(), 0, 14); p.rect(20, 67, 58, 1, '#4c4a52'); p.c.drawImage(carArt(D().car), 15, 38);
+    if (FT.tach) { if (!tach || tach.c !== c) tach = { c, t: FT.tach(c, { size: 'small' }) }; const T = tach.t; T.draw({ rpm, lo: c.boost - w, hi: c.boost + w, best: c.boost, spool: null, near, on: true }); p.c.drawImage(T.cv, Math.round(49 - T.ax), Math.round(47 - T.ay)); }
+    else dialArt(p, 49, 25, 21, clamp(rpm / c.red, 0, 1), (c.boost - w) / c.red, (c.boost + w) / c.red);
+    p.rect(96, 0, 54, 84, '#101215').rect(96, 0, 1, 84, '#2f333b'); return c;
+  }
   // tire smoke, i = which puff, a = how old it is
   function smoke(p, t, x, t0, t1, front) {
     const Px = FT.Px; for (let i = 0; i < 34; i++) { const a = (t * .8 + i * .381966) % 1, born = t - a / .8; if (born < t0 || born > t1 || (i % 4 === 0) !== front) continue; const X = x - a * (26 + i % 5 * 9) + Math.sin(i * 2.4 + a * 4) * 2, Y = 51 - a * (6 + i % 7 * 5), r = 2.5 + a * 8; p.ell(X, Y, r, r * .85, (u, w) => w > 54 ? null : Px.mix(u, w, .95 - a * .95, null, w < Y - r * .2 ? '#f2f0ee' : i % 3 ? '#cfccd0' : '#b4b1b8')); }
@@ -629,21 +675,25 @@
     { t: 'Roll into the beams', d: 'Hold GAS. The car creeps up until both small bulbs are lit, then it holds itself there.', len: 5, draw(p, t) {
       p.c.drawImage(roadside(), 0, 0); const x = Math.round(clamp((t - .7) / 2, 0, 1) * 34) - 2, a = x + 57, on = t > .5; for (const b of [82, 89]) p.rect(b, 48, 3, 6, '#1b1d22').rect(b + 1, 49, 1, 2, a >= b ? '#ff4338' : '#5a1d18'); p.c.drawImage(carArt(D().car), x, 23); treeArt(p, 122, 5, { pre: a >= 82, stg: a >= 89 });
       pedal(p, 46, 62, on); glove(p, 80, 69, on); if (on) shout(p, 6, 66, t > 2.9 ? 'STAGED' : 'HOLD', t > 2.9 ? '#86ffc0' : '#ff8c1f', 1); } },
-    { t: 'Set your launch', d: 'Keep holding and the revs climb. Let go in the green band. Missed it? Hold again and have another try.', len: 4.6, draw(p, t) {
-      dash(p); const v = t < .5 ? .1 : t < 2.3 ? .1 + (t - .5) / 1.8 * .42 : .52, on = t > .5 && t < 2.3, ok = t >= 2.3; dialArt(p, 46, 46, 38, v, .44, .58); p.text(47, 62, String(Math.round(v * 60) * 100), ok ? '#86ffc0' : '#ffd23a', { font: 5, align: 'c' }); pedal(p, 92, 56, on); glove(p, 126, 63, on); if (on) shout(p, 94, 22, 'HOLD', '#ff8c1f', 2); if (ok) { shout(p, 94, 12, 'LET', '#2bf06a', 2); shout(p, 94, 30, 'GO', '#2bf06a', 2); } } },
-    { t: 'Leave on the last amber', d: 'Three ambers, half a second apart, then green. Press GAS as the last amber lights. Wait for the green and you are already late.', len: 4.8, draw(p, t) {
-      dash(p); const n = t < 1 ? 0 : t < 1.5 ? 1 : t < 2 ? 2 : t < 2.5 ? 3 : 0, on = t > 2.12; treeArt(p, 14, 0, { pre: t < 2.6, stg: t < 2.5, amber: n, green: t >= 2.5 }, 2); pedal(p, 84, 56, on); glove(p, 118, 63, on); if (n && n < 3) shout(p, 66, 22, 'WAIT', '#8d939e', 2); if (t >= 2 && t < 2.5) shout(p, 66, 18, 'NOW', '#ffb52e', 3); if (t >= 2.5) shout(p, 66, 22, '.512', '#86ffc0', 2); } },
+    { t: 'Bring up the revs', d: 'With both cars in the beams your rev counter comes up. Hold GAS and let go on the mark. Dead on it is quickest. The revs sag a little, so touch them up if you have to.', len: 6, draw(p, t) {
+      const c = ride(D().car), B = c.boost, on = t > .6 && t < 2.3 || t > 4.2 && t < 4.4, v = t < .6 ? c.idle : t < 2.3 ? c.idle + (B - c.idle) * (t - .6) / 1.7 : t < 4.2 ? B * (1 - .028 * (t - 2.3)) : t < 4.4 ? B * (.947 + .27 * (t - 4.2)) : B * (1.001 - .012 * (t - 4.4));
+      online(p, v, clamp(1 - Math.abs(v - B) / (B * .05), 0, 1)); pedal(p, 99, 60, on); glove(p, 133, 67, on); if (on) shout(p, 100, 26, t > 3 ? 'TAP' : 'HOLD', '#ff8c1f', 2); else if (t > 2.3 && t < 4.2) { shout(p, 100, 16, 'LET', '#2bf06a', 2); shout(p, 100, 34, 'GO', '#2bf06a', 2); } } },
+    { t: 'Leave on the last amber', d: 'Until the tree comes down, GAS is only revs. When the last amber lights, press it again and you are gone. Perfect is .000. A car needs a moment to get moving, so whoever waits for the green is late.', len: 4.8, draw(p, t) {
+      dash(p); const n = t < 1 ? 0 : t < 1.5 ? 1 : t < 2 ? 2 : t < 2.5 ? 3 : 0, on = t > 2.12; treeArt(p, 14, 0, { pre: t < 2.6, stg: t < 2.5, amber: n, green: t >= 2.5 }, 2); pedal(p, 84, 56, on); glove(p, 118, 63, on); if (n && n < 3) shout(p, 66, 22, 'WAIT', '#8d939e', 2); if (t >= 2 && t < 2.5) shout(p, 66, 18, 'NOW', '#ffb52e', 3); if (t >= 2.5) shout(p, 66, 22, '.004', '#86ffc0', 2); } },
+    { t: 'The real way', d: 'With two thumbs. Hold the shifter: that is your brake. Balance the needle with GAS, right through the ambers, and let go of the shifter on the last one. Takes practice. Leaves harder.', len: 4.8, draw(p, t) {
+      dash(p); const n = t < 1 ? 0 : t < 1.5 ? 1 : t < 2 ? 2 : t < 2.5 ? 3 : 0, held = t > .3 && t < 2.14, gas = t > .5 && !(t > 1 && t < 1.2 || t > 1.6 && t < 1.75); treeArt(p, 63, 6, { pre: t < 2.6, stg: t < 2.5, amber: n, green: t >= 2.5 });
+      stick(p, 8, 40, 0, held); glove(p, 29, 54, held); pedal(p, 92, 58, gas); glove(p, 126, 65, gas); shout(p, 8, 24, held ? 'BRAKE' : t >= 2.14 ? 'LET GO' : '', held ? '#ff8c1f' : '#2bf06a', 1); if (t > 2.6) shout(p, 94, 24, '.004', '#86ffc0', 2); } },
     { t: 'Shift on the light', d: 'When the shift light flashes: off the gas, shift, back on the gas. Ignore it long enough and the engine leaves without you.', len: 4.4, draw(p, t) {
       dash(p); const lamp = t > 1.1 && t < 1.9 && t * 12 % 2 < 1.3, two = t >= 1.75, gas = t < 1.4 || t > 2.1, push = t > 1.6 && t < 1.95, v = t < 1.4 ? .35 + t / 1.4 * .5 : t < 2.1 ? .5 : .5 + (t - 2.1) * .12, u = push ? 5 : 0; p.ell(24, 22, 15, 15, '#050607').ell(24, 22, 12, 12, lamp ? '#ff4338' : '#3f1210').ell(21, 18, 4, 3, lamp ? '#ffd0c8' : '#6d2320');
       for (let i = 0; i < 14; i++) p.rect(48 + i * 7, 8, 5, 12, i / 14 < v ? i > 11 ? '#ff4338' : '#ffd23a' : '#22252b'); ['1', '2', '3'].forEach((q, i) => { const l = i === (two ? 1 : 0); p.rect(48 + i * 18, 26, 15, 14, l ? '#1c7a3c' : '#22252b').text(56 + i * 18, 30, q, l ? '#d9ffe4' : '#767c87', { font: 5, align: 'c' }); });
-      const y = 62 - u; p.rect(99, 43, 40, 39, '#050607').rect(100, 44, 38, 37, '#1b1d22').rect(100, 44, 38, 1, '#3c414a').rect(116, 47, 6, 31, '#07080a').rect(117, y, 4, 14, '#7d8692').rect(118, y, 1, 14, '#eef2f5'); p.rect(106, y - 9, 26, 10, '#07080a').rect(107, y - 9, 24, 1, '#6a7280').rect(107, y - 8, 24, 7, '#2d3138').rect(107, y - 2, 24, 1, '#17191d').rect(129, y - 7, 2, 4, '#d5dce3'); if (t > 1.45 && t < 2.15) glove(p, 120, y - 5, push); pedal(p, 12, 58, gas); glove(p, 46, 65, gas); if (t > 1.35 && t < 2.6) shout(p, 104, 30, t < 1.6 ? 'LIFT' : t < 2.1 ? 'SHIFT' : 'GAS', '#86ffc0', 1); } },
-    { t: 'Quick hands win', d: 'Your slip adds reaction time to elapsed time. The smaller total gets there first, so a slower car can beat a faster one. That is a holeshot.', len: 5, draw(p, t) {
-      p.rect(0, 0, 150, 84, '#5f8a2d').rect(0, 12, 150, 66, '#8a888d').rect(0, 12, 150, 1, '#f4f1e4').rect(0, 77, 150, 1, '#f4f1e4'); for (let x = 2; x < 130; x += 14) p.rect(x, 44, 8, 1, '#f4f1e4'); for (let y = 13; y < 77; y += 3) p.rect(136 + (y % 2) * 3, y, 3, 3, '#16161a').rect(139 - (y % 2) * 3, y, 3, 3, '#f4f1e4');
-      const u = Math.min(t, 3.6), at = (t0, k) => Math.round(-12 + Math.min(1, Math.pow(Math.max(0, u - t0), 2) / k) * 84); p.c.drawImage(carArt('nova'), at(.6, 9), 13); p.c.drawImage(carArt('mustang'), at(1.35, 5.6), 47); p.rect(0, 0, 150, 11, '#101215').text(4, 3, 'YOU .520+15.40', '#ffa04a').text(84, 3, 'THEM .790+15.20', '#7dbfff'); if (t > 3.6) shout(p, 34, 37, 'YOU WIN', '#ffd23a', 2); } }
+      stick(p, 99, 43, u); if (t > 1.45 && t < 2.15) glove(p, 120, 57 - u, push); pedal(p, 12, 58, gas); glove(p, 46, 65, gas); if (t > 1.35 && t < 2.6) shout(p, 104, 30, t < 1.6 ? 'LIFT' : t < 2.1 ? 'SHIFT' : 'GAS', '#86ffc0', 1); } },
+    { t: 'Build it up', d: 'The barn on the first screen is your garage. Parts cost money and stay with the car. Settings are free. Change one thing, make a test run, read the slip. That is how it is done.', len: 6, draw(p, t) {
+      const id = D().car, n = Math.min(3, t / 1.5 | 0), q = t - n * 1.5, a = C(id).et; if (FT.bay && FT.bay.sign) p.c.drawImage(memo('sign', () => FT.bay.sign(150, 84)), 0, 0); else dash(p); p.rect(45, 80, 58, 1, '#1b1c20'); p.c.drawImage(carArt(id), 40, 51 - (n && q < .3 ? (q * 28 | 0) & 1 : 0));
+      shout(p, 6, 5, f2(a + (most(id) - a) * n / 3), '#86ffc0', 2); if (n) shout(p, 6, 23, ['TIRES', 'ENGINE', 'GEARS'][n - 1], '#ffffff', 1); } }
   ];
-  const WORDS = [['Red light', 'You left before the green. You lose, however quick the car was.'], ['Holeshot', 'Winning with the slower car, because you left first. The sweetest kind.'], ['Dial-in', 'The time you say your car will run. The slower car gets a head start by the difference.'], ['Breakout', 'Running quicker than your dial. In bracket racing that loses.'], ['Burnout', 'Spinning the tires on purpose, to make them hot and sticky.'], ['Bog', 'Too few revs at the launch. The car falls on its face.'], ['Spin', 'Too many revs at the launch. Lots of smoke, not much forward.'], ['Perfect light', 'A reaction of .500 on a full tree, or .400 on a pro tree.']];
+  const WORDS = [['Red light', 'You left before the green. You lose, however quick the car was.'], ['Perfect light', 'That is .000: the car is gone the moment the green comes on. Below that is red.'], ['The mark', 'The launch rpm this car likes best. Below it the car bogs, above it the tires spin.'], ['Holeshot', 'Winning with the slower car, because you left first. The sweetest kind.'], ['Dial-in', 'The time you say your car will run. The slower car gets a head start by the difference.'], ['Breakout', 'Running quicker than your dial. In bracket racing that loses.']];
   SCR.help = (o, s) => {
-    let i = clamp(o.page || 0, 0, GUIDE.length), t0 = g.performance.now(); const last = GUIDE.length, p = new FT.Px(150, 84), t = h('h2'), d = h('p'), n = h('span.chip'), shot = h('div.well.u-shot', p.cv), words = h('div.u-words', h('dl', WORDS.map(w => [h('dt', w[0]), h('dd', w[1])])), h('p.well', 'No sound on an iPhone? Check the silent switch.')), page = mod('u-page.scroll', shot, t, d, words), dots = h('div.u-dots', { 'aria-hidden': 'true' }, GUIDE.concat(0).map(() => h('i.led')));
+    let i = clamp(o.page || 0, 0, GUIDE.length), t0 = g.performance.now(); const last = GUIDE.length, p = new FT.Px(150, 84), t = h('h2'), d = h('p'), n = h('span.chip'), shot = h('div.well.u-shot', p.cv), words = h('div.u-words', h('dl', WORDS.map(w => [h('dt', w[0]), h('dd', w[1])])), h('p.well', 'Want a look around in a race? One finger turns the view, two fingers zoom, a double tap puts it back.' + (FT.tilt && opt('tilt') !== false ? ' Tipping the phone does it too.' : ''))), page = mod('u-page.scroll', shot, t, d, words), dots = h('div.u-dots', { 'aria-hidden': 'true' }, GUIDE.concat(0).map(() => h('i.led')));
     p.cv.className = 'pixel'; const prev = key('Back', () => i ? turn(-1) : back(), '', { sound: 'pick' }), next = key('Next', () => i < last ? turn(1) : go('setup', { mode: 'bot', guide: true }), 'go', { sound: 'pick' });
     const turn = q => { i = clamp(i + q, 0, last); o.page = i; t0 = g.performance.now(); upd(); }, paint = () => { const G = GUIDE[i]; if (G) G.draw(p, calm() ? G.len * .62 : (g.performance.now() - t0) / 1000 % G.len); };
     const upd = () => { const G = GUIDE[i]; shot.hidden = d.hidden = !G; words.hidden = !!G; put(t, G ? G.t : 'Words you will hear'); put(d, G ? G.d : ''); put(n, G ? 'Step ' + (i + 1) + ' of ' + last : 'Words'); [...dots.children].forEach((e, k) => e.classList.toggle('o', k === i)); name(next, G ? 'Next' : 'Go race'); page.scrollTop = 0; paint(); };
@@ -655,15 +705,20 @@
   const preview = (id, el) => { try { return api.preview ? api.preview(id, el, D().number) : id ? false : undefined; } catch (e) { return false; } };
   // show a car in the see-through box; if there is no 3D picture, a painted one takes its place
   function aim(id) { const s = cur; s.car = id; if (!s.win) return; const q = s.win.querySelector('.u-flat'); if (q) q.remove(); if (preview(id, s.win) === false) s.win.append(pic(carArt(id), Math.max(1, Math.floor(Math.min(s.win.clientWidth / 76, s.win.clientHeight / 34))), 'u-flat')); }
+  // to the tuning garage. When it is left again, without a test run in between, this screen comes back
+  let parked = null;
+  function toGarage(id) {
+    if (!api.garage) return go('cars'); D().car = id; save(); if (FT.app && FT.app.race && FT.app.home) { FT.app.home(); parked = null; } else parked = cur.n === 'home' ? null : { n: cur.n, o: cur.o, trail }; api.garage(id, true);
+  }
   function drop() { const s = cur; if (!s) return; cur = null; if (s.sheet && s.sheet.done) s.sheet.done(); s.bye.forEach(f => f()); }
   function open(n, o) {
-    if (!SCR[n]) n = 'home'; drop(); const s = cur = { n, o: o || {}, bye: [], sheet: null, win: null, gone: false }; s.el = SCR[n](s.o, s); s.el.tabIndex = -1; box.replaceChildren(s.el); root.hidden = false; root.style.pointerEvents = '';
+    if (!SCR[n]) n = n === 'garage' ? 'cars' : 'home'; drop(); const s = cur = { n, o: o || {}, bye: [], sheet: null, win: null, gone: false }; s.el = SCR[n](s.o, s); s.el.tabIndex = -1; box.replaceChildren(s.el); root.hidden = false; root.style.pointerEvents = '';
     if (s.fit) s.fit(); if (s.win) aim(s.car); else preview(null, null); if (s.ready) s.ready(); if (!s.sheet) s.el.focus({ preventScroll: true });
   }
   function go(n, o) { if (cur) trail.push({ n: cur.n, o: cur.o }); open(n, o); }
   function back() { const q = trail.pop() || { n: 'home', o: {} }; open(q.n, q.o); }
-  function show(n, o) { trail = n === 'home' ? [] : [{ n: 'home', o: {} }]; open(n, o); }
-  function hide() { drop(); box.replaceChildren(); root.hidden = true; root.style.pointerEvents = 'none'; preview(null, null); }
+  function show(n, o) { const q = parked; parked = null; if (q && n === 'home') { trail = q.trail; return open(q.n, q.o); } trail = n === 'home' ? [] : [{ n: 'home', o: {} }]; open(n, o); }
+  function hide() { if (!cur) parked = null; drop(); box.replaceChildren(); root.hidden = true; root.style.pointerEvents = 'none'; preview(null, null); }
   function onKey(e) {
     if (!cur || root.hidden) return; const q = cur.sheet, down = e.type === 'keydown';
     if (q && q.key && e.key !== 'Escape' && e.key !== 'Tab' && q.key(e)) return e.preventDefault(); if (!down) return;

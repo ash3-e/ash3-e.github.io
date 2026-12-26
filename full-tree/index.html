@@ -64,61 +64,69 @@ html { background: #07080a; }
   F.build(); F.cost = g.performance.now() - F.t0; F.limit = setTimeout(() => { if (FT.intro) FT.intro.late(); else F.el.remove(); }, 12000);
 })(window);
 </script>
-<link rel="stylesheet" href="4602af4dc2/css/base.css">
-<link rel="stylesheet" href="4602af4dc2/css/deck.css">
-<link rel="stylesheet" href="4602af4dc2/css/ui.css">
-<link rel="stylesheet" href="4602af4dc2/css/lobby.css">
-<link rel="stylesheet" href="4602af4dc2/css/game.css">
-<link rel="stylesheet" href="4602af4dc2/css/intro.css">
+<link rel="stylesheet" href="4fceb5ede9/css/base.css">
+<link rel="stylesheet" href="4fceb5ede9/css/deck.css">
+<link rel="stylesheet" href="4fceb5ede9/css/ui.css">
+<link rel="stylesheet" href="4fceb5ede9/css/garage.css">
+<link rel="stylesheet" href="4fceb5ede9/css/lobby.css">
+<link rel="stylesheet" href="4fceb5ede9/css/game.css">
+<link rel="stylesheet" href="4fceb5ede9/css/intro.css">
 <div id="game">
   <div id="view"><canvas class="pixel"></canvas></div>
   <div id="hud"></div>
   <div id="deck"></div>
   <div id="ui"></div>
   <div id="lobby" hidden></div>
+  <div id="garage" hidden></div>
   <div id="sheet" hidden></div>
   <div id="curtain" hidden><b></b><span></span></div>
 </div>
 <div id="turn"><b>Turn your phone upright</b><span>The controls need the room.</span></div>
 <noscript>This game needs JavaScript switched on.</noscript>
-<script src="4602af4dc2/js/intro.js"></script>
-<script src="4602af4dc2/js/config.js"></script>
-<script src="4602af4dc2/js/px.js"></script>
-<script src="4602af4dc2/js/gl.js"></script>
-<script src="4602af4dc2/js/cars.js"></script>
-<script src="4602af4dc2/js/cal.js"></script>
-<script src="4602af4dc2/js/physics.js"></script>
-<script src="4602af4dc2/js/rules.js"></script>
-<script src="4602af4dc2/js/race.js"></script>
-<script src="4602af4dc2/js/trackkit.js"></script>
-<script src="4602af4dc2/js/tracks/keystone.js"></script>
-<script src="4602af4dc2/js/tracks/quaker.js"></script>
-<script src="4602af4dc2/js/tracks/moroso.js"></script>
-<script src="4602af4dc2/js/carmodels.js"></script>
-<script src="4602af4dc2/js/carkit.js"></script>
-<script src="4602af4dc2/js/cars3d/regal.js"></script>
-<script src="4602af4dc2/js/cars3d/nova.js"></script>
-<script src="4602af4dc2/js/cars3d/elcamino.js"></script>
-<script src="4602af4dc2/js/cars3d/mustang.js"></script>
-<script src="4602af4dc2/js/cars3d/chevelle.js"></script>
-<script src="4602af4dc2/js/cars3d/challenger.js"></script>
-<script src="4602af4dc2/js/cars3d/cts2.js"></script>
-<script src="4602af4dc2/js/cars3d/cts3.js"></script>
-<script src="4602af4dc2/js/cars3d/camaro.js"></script>
-<script src="4602af4dc2/js/cars3d/ram.js"></script>
-<script src="4602af4dc2/js/cars3d/charger.js"></script>
-<script src="4602af4dc2/js/cars3d/elcamino80.js"></script>
-<script src="4602af4dc2/js/cars3d/impala.js"></script>
-<script src="4602af4dc2/js/cars3d/magnum.js"></script>
-<script src="4602af4dc2/js/fx.js"></script>
-<script src="4602af4dc2/js/audio.js"></script>
-<script src="4602af4dc2/js/cats.js"></script>
-<script src="4602af4dc2/js/economy.js"></script>
-<script src="4602af4dc2/js/net.js"></script>
-<script src="4602af4dc2/js/lobby.js"></script>
-<script src="4602af4dc2/js/deck.js"></script>
-<script src="4602af4dc2/js/ui.js"></script>
-<script src="4602af4dc2/js/view.js"></script>
-<script src="4602af4dc2/js/main.js"></script>
+<script src="4fceb5ede9/js/intro.js"></script>
+<script src="4fceb5ede9/js/config.js"></script>
+<script src="4fceb5ede9/js/px.js"></script>
+<script src="4fceb5ede9/js/gl.js"></script>
+<script src="4fceb5ede9/js/cars.js"></script>
+<script src="4fceb5ede9/js/cal.js"></script>
+<script src="4fceb5ede9/js/physics.js"></script>
+<script src="4fceb5ede9/js/parts.js"></script>
+<script src="4fceb5ede9/js/tune.js"></script>
+<script src="4fceb5ede9/js/rules.js"></script>
+<script src="4fceb5ede9/js/race.js"></script>
+<script src="4fceb5ede9/js/trackkit.js"></script>
+<script src="4fceb5ede9/js/tracks/keystone.js"></script>
+<script src="4fceb5ede9/js/tracks/quaker.js"></script>
+<script src="4fceb5ede9/js/tracks/moroso.js"></script>
+<script src="4fceb5ede9/js/carmodels.js"></script>
+<script src="4fceb5ede9/js/carkit.js"></script>
+<script src="4fceb5ede9/js/cars3d/regal.js"></script>
+<script src="4fceb5ede9/js/cars3d/nova.js"></script>
+<script src="4fceb5ede9/js/cars3d/elcamino.js"></script>
+<script src="4fceb5ede9/js/cars3d/mustang.js"></script>
+<script src="4fceb5ede9/js/cars3d/chevelle.js"></script>
+<script src="4fceb5ede9/js/cars3d/challenger.js"></script>
+<script src="4fceb5ede9/js/cars3d/cts2.js"></script>
+<script src="4fceb5ede9/js/cars3d/cts3.js"></script>
+<script src="4fceb5ede9/js/cars3d/camaro.js"></script>
+<script src="4fceb5ede9/js/cars3d/ram.js"></script>
+<script src="4fceb5ede9/js/cars3d/charger.js"></script>
+<script src="4fceb5ede9/js/cars3d/elcamino80.js"></script>
+<script src="4fceb5ede9/js/cars3d/impala.js"></script>
+<script src="4fceb5ede9/js/cars3d/magnum.js"></script>
+<script src="4fceb5ede9/js/fx.js"></script>
+<script src="4fceb5ede9/js/audio.js"></script>
+<script src="4fceb5ede9/js/cats.js"></script>
+<script src="4fceb5ede9/js/economy.js"></script>
+<script src="4fceb5ede9/js/net.js"></script>
+<script src="4fceb5ede9/js/lobby.js"></script>
+<script src="4fceb5ede9/js/gauges.js"></script>
+<script src="4fceb5ede9/js/deck.js"></script>
+<script src="4fceb5ede9/js/ui.js"></script>
+<script src="4fceb5ede9/js/garage.js"></script>
+<script src="4fceb5ede9/js/tilt.js"></script>
+<script src="4fceb5ede9/js/view.js"></script>
+<script src="4fceb5ede9/js/bay.js"></script>
+<script src="4fceb5ede9/js/main.js"></script>
 </body>
 </html>

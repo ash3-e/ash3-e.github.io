@@ -1,22 +1,31 @@
 /* One race, from the burnout to the time slip. No drawing and no page in here, so Node can run it too.
-   Time is kept in fixed steps of 1/240 s; every touch is placed at the exact moment it happened, not at the next frame. */
+   Time is kept in fixed steps of 1/240 s; every touch is placed at the exact moment it happened, not at the next frame.
+
+   A lane goes through: 'creep' (burnout, rolling up) > 'staged' (in the beams, the other car is not there yet) > 'set' (the rev game) > 'go' > 'done'.
+   The rev game opens as soon as this car is staged and the other one at least pre-staged; that is when the event 'set' comes, once. When both are staged the tree arms itself
+   (event 'armed'), the first amber comes 2.2 to 3.2 s later. The revs stay in the driver's hands until the car leaves:
+     one thumb    gas down = revs up, let go = they stay about there and sag slowly. From the first amber on, pressing the gas again is the launch.
+     two thumbs   hold the button on the shifter, that is the brake: the gas is a real pedal now. Let go of the button with the gas down and the car leaves.
+   For the screen: L.set = the revs now, L.band = { lo, hi, best } the green and the mark in it, L.spool = boost built so far 0..1 (null: no turbo), L.button = the brake is held. */
 (function (g) {
   const FT = g.FT = g.FT || {}, DT = 1 / 240;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, smooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
-  const PRE = .18, ROLL = 1.7, BURN = 9, CREEP = .3, OUT = 1.15, LOCK = .7, REV = 1.85;      // metres, metres, metres, metres a second while burning, seconds to roll up, seconds, seconds from idle to redline
+  const PRE = .18, ROLL = 1.7, BURN = 9, CREEP = .3, OUT = 1.15;                              // metres, metres, metres, metres a second while burning, seconds to roll up
+  const TREE = 2.2, MORE = 1, GRACE = .25;                                                    // seconds from both staged to the first amber, up to so much more, and how long after the first amber of a full tree a touch still counts as revs (nobody can have seen it that fast)
 
   class Race {
-    /* o: rnd (random source), intro (false = no burnout), lag (seconds the screen and speaker run behind), autostage, autoshift (for the people on this phone) */
+    /* cfg.lanes[i].tune = the parts and settings of that car (tune.js), left out = as it came
+       o: rnd (random source), intro (false = no burnout), lag (seconds the screen and speaker run behind), autostage, autoshift (for the people on this phone) */
     constructor(cfg, o) {
       o = o || {}; this.cfg = cfg; this.o = o; this.now = 0; this.acc = 0; this.at = 0; this.treeAt = null; this.phase = 'stage'; this.result = null; this.on = null; this.q = []; this.rnd = o.rnd || Math.random;
       this.pro = cfg.tree === 'pro'; this.half = cfg.half || 0; this.paused = false;
       this.lanes = cfg.lanes.map((L, i) => {
-        const c = FT.CAR[L.car], s = FT.newRun(c), human = L.who === 'p1' || L.who === 'p2', k = {
+        const c = FT.spec && FT.spec(L.car, L.tune) || FT.CAR[L.car]; if (!c.k) FT.prep(c); const s = FT.newRun(c), human = L.who === 'p1' || L.who === 'p2', k = {
           i, cfg: L, car: c, s, human, bot: null, net: L.who === 'net', auto: human && !!o.autoshift, autostage: human && !!o.autostage,
-          step: 'creep', burn: o.intro === false ? null : Object.assign(FT.burnout(c, this.rnd), { wait: .35 + this.rnd() * .7, t: 0 }), heat: o.intro === false ? 1 : 0, hold: false, vc: 0, pre: false, stg: false, brake: 1, rev: -1, relT: null,
-          amber: 0, green: false, red: false, rt: null, clock: 0, mph: 0, band: { lo: c.boost - c.win, hi: c.boost + c.win }, set: 0, shiftNow: false, lift: false, liftT: 0, early: 0, slip: null, over: false, idleT: 0, goT: null };
+          step: 'creep', burn: o.intro === false ? null : Object.assign(FT.burnout(c, this.rnd), { wait: .35 + this.rnd() * .7, t: 0 }), heat: o.intro === false ? 1 : 0, hold: false, vc: 0, pre: false, stg: false, brake: 1,
+          amber: 0, green: false, red: false, rt: null, clock: 0, mph: 0, band: { lo: c.boost - c.win, hi: c.boost + c.win, best: c.boost }, set: 0, r: FT.revNew(c), past: [], spool: c.rev.spool ? 0 : null, button: false, shiftNow: false, lift: false, liftT: 0, early: 0, slip: null, over: false, idleT: 0, goT: null };
         k.stand = -c.roll; k.wait = k.stand - ROLL; s.x = k.burn ? k.wait - BURN : k.wait; s.heat = k.heat;
-        if (L.who === 'bot') { k.bot = { plan: FT.plan(c, L.skill || 'medium', this.rnd, this.pro), delay: .15 + this.rnd() * .7, revAt: .25 + this.rnd() * .7 }; k.bot.plan.lrpm = clamp(k.bot.plan.lrpm, c.idle + 350, c.red - 60); }
+        if (L.who === 'bot') { k.bot = { plan: FT.plan(c, L.skill || 'medium', this.rnd, this.pro), delay: .15 + this.rnd() * .7, revAt: .15 + this.rnd() * .35, up: 1.004, low: .985 }; k.bot.plan.lrpm = clamp(k.bot.plan.lrpm, c.idle + 350, c.red - 60); }
         return k;
       });
     }
@@ -25,31 +34,50 @@
     /* ---- inputs, ts = event.timeStamp (same clock as performance.now) ---- */
     gas(i, down, ts) { this.push(i, down ? 'down' : 'up', ts); }
     shift(i, ts) { this.push(i, 'shift', ts); }
+    button(i, down, ts) { this.push(i, down ? 'grab' : 'free', ts); }                                          // a finger on the shifter, for as long as it stays there. On the line that is the brake
     push(i, k, ts) { const L = this.lanes[i]; if (!L || !L.human || this.paused) return; const t = ts === undefined || !this.at ? this.now : clamp(this.now + this.acc + (ts - this.at) / 1000, this.now - .25, this.now + .1); this.q.push({ i, k, t }); if (t <= this.now) this.take(); }
     take() { while (this.q.length) { let n = 0; for (let j = 1; j < this.q.length; j++) if (this.q[j].t < this.q[n].t) n = j; if (this.q[n].t > this.now + 1e-9) return; const e = this.q.splice(n, 1)[0]; this.input(this.lanes[e.i], e.k, e.t); } }
     input(L, k, t) {
       const c = L.car, s = L.s;
       if (k === 'shift') { if (L.burn) { if (!L.burn.out) this.hot(L); return; } if (L.step !== 'go' || L.auto) return; const from = s.gear; if (FT.gearUp(c, s)) { this.emit('shift', L.i, { rpm: s.rpm, gear: s.pend, from, good: Math.abs(s.rpm - c.shift) < c.shift * .055 }); if (s.lazy) { L.liftT = this.now + .7; this.emit('lift', L.i); } } return; }
-      L.hold = k === 'down';
-      if (L.step === 'go') { if (!L.auto) FT.setGas(c, s, L.hold); return; }
-      if (L.burn) return;                                                                                      // the burnout reads the pedal itself
-      if (!L.hold) { if (L.step === 'staged' && L.rev >= 0) { L.relT = t; L.set = s.rpm; } return; }
-      if (L.step === 'staged') { if (L.relT !== null && s.rpm > L.band.hi) s.rpm = c.idle + (c.boost - c.idle) * .35; L.relT = null; L.rev = 0; }
-      else if (L.step === 'set') { const t0 = this.start(L.i), te = t - (this.o.lag || 0); if (this.phase !== 'stage' && t0 !== null && t >= t0) this.launch(L, Math.max(te, t0), t); else { L.early = this.now; this.emit('early', L.i); } }
+      const grab = k === 'grab' || k === 'free', on = k === 'down' || k === 'grab', was = grab ? L.button : L.hold; if (grab) L.button = on; else L.hold = on;
+      if (L.step === 'go') { if (!grab && !L.auto) FT.setGas(c, s, on); return; }
+      if (L.burn || on === was || (L.step !== 'staged' && L.step !== 'set')) return;                           // the burnout and the roll-up read the pedal themselves
+      if (L.step === 'set' && (grab ? !on && L.hold : on && !L.button)) {                                      // the brake comes off with the gas down, or a new touch of the gas
+        const te = t - (this.o.lag || 0), t0 = this.start(L.i); if (this.phase !== 'stage' && t0 !== null && te >= t0 + (this.pro ? 0 : GRACE)) return this.launch(L, te);
+        if (grab) { L.early = this.now; this.emit('early', L.i); }                                             // let go before the tree: the car stays, the revs carry on the simple way
+      }
+      this.pedal(L, t);
+    }
+
+    /* ---- the revs on the line ---- */
+    rev(L) {                                                                                                   // one step. The last half second is kept, for touches that are heard late
+      const s = L.s, r = L.r, p = L.past; p.push([r.rpm, r.t, r.spool]); if (p.length > 180) p.splice(0, 60);
+      if (FT.revStep(L.car, r, L.button || L.step === 'staged', L.band.hi, DT)) this.emit('limit', L.i);
+      L.set = r.rpm; if (L.spool !== null) L.spool = r.spool; s.rpm = r.rpm * (1 + .004 * Math.sin(this.now * 47 + L.i)); s.gas = false;
+    }
+    pedal(L, t) {                                                                                              // the gas or the brake moved at t: go back to that moment, change it there and catch up
+      const r = L.r, p = L.past, n = clamp(Math.round((this.now - t) / DT), 0, p.length); if (n) { [r.rpm, r.t, r.spool] = p[p.length - n]; p.length -= n; } if (r.gas !== L.hold || !L.hold) r.t = 0; r.gas = L.hold; for (let i = 0; i < n; i++) this.rev(L);
+    }
+    open(L) { const s = L.s; L.step = 'set'; this.emit('set', L.i, { rpm: Math.round(s.rpm), kind: '' }); }
+    hum(L) {                                                                                                   // the computer brings its revs up in time and holds them with little touches of the gas, like anybody
+      const b = L.bot, r = L.r, to = b.plan.lrpm; if ((b.revAt -= DT) > 0) return; if (r.gas ? r.rpm < to * b.up : r.rpm > to * b.low) return;
+      r.gas = !r.gas; r.t = 0; if (r.gas) b.up = 1.002 + this.rnd() * .012; else b.low = .996 - this.rnd() * .016;
     }
 
     /* ---- the tree ---- */
     start(i) { return this.treeAt === null ? null : this.treeAt + FT.handicap(this.cfg, i); }                 // when this lane's tree begins
     last(i) { return this.start(i) + (this.pro ? 0 : 1); }                                                     // the last amber: react to this one
     greenAt(i) { return this.start(i) + (this.pro ? .4 : 1.5); }
-    arm(t) { this.treeAt = t; if (this.phase === 'stage') this.phase = 'tree'; }                                // online: the server says when
+    arm(t) { this.treeAt = t; if (this.phase === 'stage') this.phase = 'tree'; }                                // online: the lobby says when
 
-    launch(L, te, now) {
-      const c = L.car, s = L.s; L.step = 'go'; L.goT = te; L.brake = 0; FT.launch(c, s, L.set); if (L.auto) L.plan = { at: c.gears.map(() => c.shift), lift: c.gears.map(() => .33), blowAt: -1 };
-      const q = FT.launchQuality(c, L.set, L.heat); this.emit('launch', L.i, { kind: q.kind, rpm: L.set, heat: L.heat, t: te - this.start(L.i), rt: te + Race.rollout(c, L.set, L.heat) - this.last(L.i) });
+    launch(L, te) {                                                                                            // with the revs the driver saw at that moment
+      const c = L.car, s = L.s, p = L.past, n = Math.round((this.now - te) / DT); if (L.bot) { L.set = L.bot.plan.lrpm; if (L.spool !== null) L.spool = 1; } else if (n > 0 && p.length) { const q = p[Math.max(0, p.length - n)]; L.set = q[0]; if (L.spool !== null) L.spool = q[2]; }
+      L.step = 'go'; L.goT = te; L.brake = 0; FT.launch(c, s, L.set, L.spool); if (L.auto) L.plan = { at: c.gears.map(() => c.shift), lift: c.gears.map(() => .33), blowAt: -1 };
+      this.emit('launch', L.i, { kind: s.kind, exact: s.exact, rpm: L.set, best: c.boost, spool: L.spool, heat: L.heat, t: te - this.start(L.i), rt: te + Race.rollout(c, L.set, L.heat, L.spool) - this.last(L.i) });
       for (let t = te; t < this.now - 1e-9; t += DT) this.run(L);                                              // catch up with a touch that came in between frames
     }
-    static rollout(c, rpm, heat) { const s = FT.newRun(c); s.heat = heat; FT.launch(c, s, rpm); while (s.beam < 0 && s.t < 3) FT.step(c, s, DT); return s.beam < 0 ? 3 : s.beam; }
+    static rollout(c, rpm, heat, spool) { const s = FT.newRun(c); s.heat = heat; FT.launch(c, s, rpm, spool); while (s.beam < 0 && s.t < 3) FT.step(c, s, DT); return s.beam < 0 ? 3 : s.beam; }
 
     /* ---- time ---- */
     update(dt, at) {                                                                                           // at = performance.now() of this frame
@@ -61,7 +89,7 @@
         L.lift = this.now < L.liftT;
         if (L.net) this.remote(L); else if (L.step === 'creep' || L.step === 'staged') this.stage(L); else if (L.step === 'set') this.ready(L); else if (L.step === 'go') this.run(L); else if (L.step === 'done') this.coast(L);
       }
-      if (this.phase === 'stage' && this.cfg.mode !== 'online' && this.lanes.every(L => L.step === 'set')) { this.phase = 'tree'; this.treeAt = this.now + .5 + this.rnd() * .75; this.emit('armed', -1, { at: this.treeAt }); }
+      if (this.phase === 'stage' && this.cfg.mode !== 'online' && this.lanes.every(L => L.step === 'set')) { this.phase = 'tree'; this.treeAt = this.now + TREE + this.rnd() * MORE; this.emit('armed', -1, { at: this.treeAt }); }
       if (this.treeAt !== null && this.phase !== 'done') for (const L of this.lanes) this.lights(L);
       if (this.phase === 'tree' && this.lanes.some(L => L.step === 'go')) this.phase = 'run';
       if (this.phase === 'run' || this.phase === 'tree') this.settle();
@@ -90,34 +118,27 @@
     burnFor(L) { const p = L.bot.plan; return clamp(.62 + .38 * p.heat, .62, 1); }                                 // the computer rolls out sooner when it is not that good at it
     hot(L, heat) {                                                                                             // burnout over: the heat stays in the tires for this race
       const u = L.burn, c = L.car; if (u && !u.out) { u.out = true; u.t = 0; u.x0 = L.s.x; u.spin0 = L.s.spin; }
-      L.heat = L.s.heat = clamp(Math.round((heat === undefined ? u.heat : heat) * 1000) / 1000, 0, 1); const w = FT.launchWin(c, L.heat); L.band = { lo: c.boost - w, hi: c.boost + w }; this.emit('heat', L.i, { heat: L.heat, kind: FT.heatKind(L.heat), fell: u ? u.fell : 0 });
+      L.heat = L.s.heat = clamp(Math.round((heat === undefined ? u.heat : heat) * 1000) / 1000, 0, 1); const w = FT.launchWin(c, L.heat); L.band = { lo: c.boost - w, hi: c.boost + w, best: c.boost }; this.emit('heat', L.i, { heat: L.heat, kind: FT.heatKind(L.heat), fell: u ? u.fell : 0 });
     }
 
-    /* roll up, line-lock, revs */
+    /* roll up, wait for the other one, revs */
     stage(L) {
       const c = L.car, s = L.s, b = L.bot;
       if (L.burn) { this.burnout(L); return; }
-      if (b) { if (L.step === 'creep') { b.delay -= DT; L.hold = b.delay < 0; } else if (L.relT === null) { b.revAt -= DT; if (b.revAt < 0) { if (!L.hold || L.rev < 0) { L.hold = true; L.rev = 0; } if (s.rpm >= b.plan.lrpm) { L.hold = false; s.rpm = L.set = b.plan.lrpm; L.relT = this.now; } } } }
       if (L.step === 'creep') {
-        const go = L.hold || L.autostage, top = go ? 1.25 : 0; L.vc += clamp(top - L.vc, -8 * DT, 3.5 * DT); s.v = L.vc; s.x += L.vc * DT; L.brake = L.vc > .05 && go ? 0 : 1; s.rpm += (c.idle + (go ? 420 : 0) + Math.sin(this.now * 31 + L.i) * 14 - s.rpm) * .03;
+        if (b) { b.delay -= DT; L.hold = b.delay < 0; }
+        const go = L.hold || L.autostage, top = go ? 1.25 : 0; L.vc += clamp(top - L.vc, -8 * DT, 3.5 * DT); s.v = L.vc; s.x += L.vc * DT; L.brake = L.vc > .05 && go ? 0 : 1; s.rpm += (c.idle + (go ? (c.boost - c.idle) * .35 : 0) + Math.sin(this.now * 31 + L.i) * 14 - s.rpm) * .03;
         if (!L.pre && s.x >= L.stand - PRE) { L.pre = true; this.emit('pre', L.i); }
-        if (s.x >= L.stand) { s.x = L.stand; s.v = L.vc = 0; L.stg = true; L.step = 'staged'; L.brake = 1; L.rev = L.hold && L.human ? 0 : -1; this.emit('stage', L.i); }
+        if (s.x >= L.stand) { s.x = L.stand; s.v = L.vc = 0; L.stg = true; L.step = 'staged'; L.brake = 1; L.hold = L.hold && L.human; L.r = FT.revNew(c, s.rpm, L.hold); this.emit('stage', L.i); }
         return;
       }
-      L.brake = 1; s.x = L.stand; s.v = 0;
-      if (L.relT !== null) {
-        s.rpm += (L.set + Math.sin(this.now * 47) * 22 - s.rpm) * .12;
-        if (L.set < c.idle + 250) { L.relT = null; L.rev = -1; }                                                // just a blip
-        else if (this.now - L.relT >= LOCK) { L.step = 'set'; const q = FT.launchQuality(c, L.set, L.heat); this.emit('set', L.i, { rpm: L.set, kind: q.kind }); }
-      } else if (L.hold && L.rev >= 0) {
-        L.rev += DT; const x = clamp((s.rpm - c.idle) / (c.red - c.idle), 0, 1); s.rpm += (c.red - c.idle) / REV * (1.22 - .44 * x) * Math.min(1, L.rev / .12) * DT;
-        if (s.rpm > c.red) { s.rpm = c.red - 160 - this.rnd() * 160; this.emit('limit', L.i); }
-      } else s.rpm += (c.idle + Math.sin(this.now * 31 + L.i) * 14 - s.rpm) * .02;
+      L.brake = 1; s.x = L.stand; s.v = 0; this.rev(L);                                                         // nothing is lost by playing with the gas while the other one is still on the way
+      if (this.lanes.every(o => o === L || o.over || o.pre || o.stg || o.step === 'set' || o.step === 'go')) this.open(L);
     }
     ready(L) {
-      const c = L.car, s = L.s; s.rpm += (L.set + Math.sin(this.now * 47 + L.i) * 24 - s.rpm) * .12; L.brake = 1;
+      const c = L.car; L.brake = 1; if (L.bot) this.hum(L); this.rev(L);
       if (this.treeAt === null) return;
-      if (L.bot) { if (L.bot.go === undefined) L.bot.go = this.last(L.i) + L.bot.plan.rt - Race.rollout(c, L.set, L.heat); if (this.now >= L.bot.go) this.launch(L, L.bot.go); }
+      if (L.bot) { if (L.bot.go === undefined) L.bot.go = this.last(L.i) + L.bot.plan.rt - Race.rollout(c, L.bot.plan.lrpm, L.heat); if (this.now >= L.bot.go) this.launch(L, L.bot.go); }
       else if (this.now > this.greenAt(L.i) + 9) this.end(L, 'left');                                          // nobody home
     }
 
@@ -137,9 +158,10 @@
       else if (s.v < 1.2 && s.t > 2) { L.idleT += DT; if (L.idleT > (s.blown ? .6 : 3.5)) this.end(L); } else L.idleT = 0;
     }
     end(L, left) {
-      const s = L.s, m = FT.slip(s), dial = this.cfg.type === 'bracket' ? L.cfg.dial : null; L.step = 'done'; L.over = true; L.shiftNow = false; L.endT = this.now; s.on = false;
+      const s = L.s, m = FT.slip(s), c = L.car, dial = this.cfg.type === 'bracket' ? L.cfg.dial : null; L.step = 'done'; L.over = true; L.shiftNow = false; L.endT = this.now; s.on = false;
       L.slip = { rt: L.rt, ft60: m.ft60, ft330: m.ft330, ft660: m.ft660, mph8: m.mph8, ft1000: m.ft1000, et: m.et === undefined ? null : m.et, mph: m.mph, red: L.red, blown: s.blown, left: !!left, x: s.x, dial,
-        out: dial != null && m.et !== undefined && m.et < dial - .0005, perfect: FT.isPerfect(this.cfg, L.rt), kind: s.kind || '', lrpm: L.set, shifts: s.shifts, heat: L.heat };
+        out: dial != null && m.et !== undefined && m.et < dial - .0005, perfect: FT.isPerfect(this.cfg, L.rt), kind: s.kind || '', lrpm: Math.round(L.set), best: c.boost, exact: !!s.exact, spool: L.spool === null ? null : +L.spool.toFixed(2), shifts: s.shifts, heat: L.heat,
+        leave: c.leave, took: s.beam < 0 ? null : +s.beam.toFixed(4), late: L.goT === null ? null : +(L.goT + c.leave - this.greenAt(L.i)).toFixed(4) };      // from the gas to leaving the beam: what a good launch on hot tires needs in this car, and what it took. late = the gas came so long after the perfect moment (below 0 = before it). light = late + took - leave
       this.emit(m.et === undefined ? 'stop' : 'finish', L.i, L.slip);
     }
     coast(L) {                                                                                                 // past the finish: roll a moment, then brake for the turn-off
@@ -158,10 +180,10 @@
     }
     decide(res) { if (this.result) return; this.result = res; this.phase = 'done'; for (const L of this.lanes) if (!L.over) { L.over = true; if (L.step === 'go') { L.step = 'done'; L.endT = this.now; L.s.on = false; } } this.emit('result', res.winner, res); }      // online: the lobby has worked out who won
     foresee(L) {                                                                                               // the computer's run is already decided: work out how it ends without waiting for it
-      const c = L.car, keep = { s: L.s, step: L.step, now: this.now, on: this.on, over: L.over, endT: L.endT, rt: L.rt, red: L.red, green: L.green, amber: L.amber, goT: L.goT, clock: L.clock, mph: L.mph, idleT: L.idleT, seen: L.seen, brake: L.brake, pre: L.pre, stg: L.stg, shiftNow: L.shiftNow };
-      this.on = null; L.s = Object.assign({}, L.s, { marks: Object.assign({}, L.s.marks) }); L.seen = Object.assign({}, L.seen);
+      const keep = Object.assign({}, L), now = this.now, on = this.on;
+      this.on = null; L.s = Object.assign({}, L.s, { marks: Object.assign({}, L.s.marks) }); L.seen = Object.assign({}, L.seen); L.r = Object.assign({}, L.r); L.past = []; L.bot = Object.assign({}, L.bot);
       if (this.treeAt === null) { this.end(L); } else { let n = 0; while (!L.over && n++ < 240 * 60) { if (L.step === 'go') this.run(L); else if (L.step === 'set') this.ready(L); else break; this.now += DT; } if (!L.slip) this.end(L); }
-      const slip = L.slip; Object.assign(L, { s: keep.s, step: keep.step, over: keep.over, endT: keep.endT, rt: keep.rt, red: keep.red, green: keep.green, amber: keep.amber, goT: keep.goT, clock: keep.clock, mph: keep.mph, idleT: keep.idleT, seen: keep.seen, brake: keep.brake, pre: keep.pre, stg: keep.stg, shiftNow: keep.shiftNow }); this.now = keep.now; this.on = keep.on; L.slip = slip; L.fore = true;
+      const slip = L.slip; for (const k in L) if (!(k in keep)) delete L[k]; Object.assign(L, keep, { slip, fore: true }); this.now = now; this.on = on;
     }
 
     /* ---- the other phone (online): what it did, as told by the session in net.js. Its car's place comes from o.remote() once a frame ---- */
