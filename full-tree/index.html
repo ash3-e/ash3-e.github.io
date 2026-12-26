@@ -14,13 +14,62 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
-<link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/deck.css">
-<link rel="stylesheet" href="css/ui.css">
-<link rel="stylesheet" href="css/lobby.css">
-<link rel="stylesheet" href="css/game.css">
 </head>
 <body>
+<!-- The flag: the first picture, there before anything else has loaded. js/intro.js takes it away again. -->
+<style id="flag-css">
+html { background: #07080a; }
+#flag { position: fixed; left: 0; top: 0; width: 100%; height: 100%; min-height: 100vh; z-index: 1000; overflow: hidden; touch-action: none; }
+#flag div, #flag canvas { position: absolute; left: 0; top: 0; } #flag canvas { image-rendering: crisp-edges; image-rendering: pixelated; }
+</style>
+<script>
+/* Pixel cloth in upright strips. Every strip is painted once and then only moved, so the graphics chip keeps the flag waving while the phone is busy with the game.
+   The visible steps are keyframes that hold and jump. Not steps(): iPhones run that on the busy main thread. */
+(function (g) {
+  const FT = g.FT = g.FT || {}, doc = g.document; if (g.NOINTRO) return;
+  const LAM = 128, N = 16, STEP = 76, SW = 4, CHECK = 32, PAD = 16, mod = (a, b) => (a % b + b) % b, col = (h, a) => (a << 24 | parseInt(h.slice(4), 16) << 16 | parseInt(h.slice(2, 4), 16) << 8 | parseInt(h.slice(0, 2), 16)) >>> 0;
+  // one period of the wave: how far each spot moves, and the light on it. Where the cloth turns away it gets narrower
+  const z = [], dx = [], dy = [], lit = []; let mean = 0, run = 0;
+  for (let u = 0; u < LAM; u++) { const t = u / LAM * 2 * Math.PI; z[u] = Math.sin(t) + .42 * Math.sin(2 * t + 1.9) + .14 * Math.sin(3 * t + .4); }
+  const slope = z.map((v, u) => z[(u + 1) % LAM] - z[mod(u - 1, LAM)]); for (const s of slope) mean += s * s / LAM;
+  slope.forEach((s, u) => { run += (mean - s * s) * 70; dx[u] = run; dy[u] = Math.round(z[u] * 6); lit[u] = z[u] * .35 - s * 26 + .05; });
+  const mid = (Math.max(...dx) + Math.min(...dx)) / 2; dx.forEach((v, u) => { dx[u] = Math.round(v - mid); });
+  const wide = SW + Math.max(...dx.map((v, u) => dx[(u + SW) % LAM] - v)), WHITE = col('ece4d4', 255), BLACK = col('17181d', 255), BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const TONE = [col('0a0c16', 117), col('0a0c16', 79), col('0a0c16', 38), 0, col('fff3da', 20), col('fff3da', 46), col('fff3da', 76)];
+  const F = FT.flag = { t0: g.performance.now(), LAM, N, STEP, SW, PAD, dx, dy, mod, bayer: (x, y) => (BAYER[(y & 3) * 4 + (x & 3)] + .5) / 16, bend: y => y * .16 + 5 * Math.sin(y / 34 + 1), calm: g.matchMedia && g.matchMedia('(prefers-reduced-motion: reduce)').matches };
+  F.canvas = (w, h, x, y, paint) => {
+    const c = doc.createElement('canvas'), px = v => v * F.k + Math.sign(v) * .002 + 'px'; c.width = w; c.height = h;       // a hair more: browsers cut lengths to 1/64, and 27.98 instead of 28 dots leaves a thin line
+    c.style.cssText = 'width:' + px(w) + ';height:' + px(h) + ';left:' + px(x) + ';top:' + px(y);
+    c.q = c.getContext('2d', { willReadFrequently: true }); if (paint) { const im = c.q.createImageData(w, h); paint(new Uint32Array(im.data.buffer), w, h); c.q.putImageData(im, 0, 0); } return c;
+  };
+  F.strip = i => F.canvas(wide, F.h + 2 * PAD, i * SW, -PAD, (px, w, h) => {
+    const sag = Math.round(3 * Math.sin(i * SW / 26) - i * SW * .05) - PAD;
+    for (let y = 0, o = 0; y < h; y++, o += w) { const X = i * SW + F.lean[y], a = Math.floor(X / CHECK), b = Math.floor((X + SW - 1) / CHECK), odd = Math.floor((y + sag) / CHECK) + a & 1; px.fill(odd ? WHITE : BLACK, o, o + w); if (b > a) px.fill(odd ? BLACK : WHITE, o + Math.ceil(b * CHECK - X), o + w); }
+  });
+  F.build = () => {
+    const W = F.W = g.innerWidth, H = Math.max(F.H = g.innerHeight, W < 600 ? g.screen.height : 0), r = g.devicePixelRatio || 1;
+    // one painted pixel is as big as one of the logo's in the middle of the screen: whole screen dots, 136 of them across the logo
+    const k = F.k = Math.max(1, Math.floor(Math.min(W * .97, 380 + W * .34, g.innerHeight * 1.14) * r / 136)) / r, D = LAM / N; F.w = Math.ceil(W / k); F.h = Math.ceil(H / k); F.lean = []; for (let y = 0; y < F.h + 2 * PAD; y++) F.lean.push(F.bend(y - PAD));
+    const el = doc.createElement('div'), box = doc.createElement('div'), st = doc.createElement('style'), at = u => dx[u % LAM] * k + 'px,' + dy[u % LAM] * k + 'px'; el.id = 'flag'; el.setAttribute('aria-hidden', 'true');
+    const keys = (name, f) => { let s = '@keyframes ' + name + '{'; for (let j = 0; j < N; j++) s += j / N * 100 + '%,' + (j + .999) / N * 100 + '%{transform:translate3d(' + f(j) + ',0)}'; return s + '100%{transform:translate3d(' + f(0) + ',0)}}'; };
+    st.textContent = keys('fl-a', j => at(j * D)) + keys('fl-b', j => at(j * D + SW)) + keys('fl-s', j => -j * D * k + 'px,0') + '#flag div canvas{animation:' + N * STEP + 'ms linear infinite}';
+    F.strips = {}; for (let i = -4; i * SW < F.w + 14; i++) { const c = F.strips[i] = F.strip(i); if (F.calm) c.style.transform = 'translate3d(' + at(mod(i * SW, LAM)) + ',0)'; else { c.style.animationName = i & 1 ? 'fl-b' : 'fl-a'; c.style.animationDelay = -mod(i >> 1, N) * STEP + 'ms'; } box.append(c); }
+    // light and shadow run over the cloth in one piece, as slanting folds
+    F.shade = F.canvas(F.w + LAM, F.h, 0, 0, (px, w, h) => {
+      const four = [0, 1, 2, 3].map(y => { const q = new Uint32Array(w + LAM); for (let x = 0; x < q.length; x++) q[x] = TONE[3 + Math.max(-3, Math.min(3, Math.floor(lit[x % LAM] + F.bayer(x, y) * .6)))]; return q; });
+      for (let y = 0; y < h; y++) { const s = mod((y - h / 2) * .3 & ~3, LAM); px.set(four[y & 3].subarray(s, s + w), y * w); }
+    }); if (!F.calm) F.shade.style.animationName = 'fl-s'; box.append(F.shade);
+    el.append(st, box); if (F.el) F.el.replaceWith(el); else doc.body.append(el); F.el = el; F.box = box;
+  };
+  F.build(); F.cost = g.performance.now() - F.t0; F.limit = setTimeout(() => { if (FT.intro) FT.intro.late(); else F.el.remove(); }, 12000);
+})(window);
+</script>
+<link rel="stylesheet" href="4602af4dc2/css/base.css">
+<link rel="stylesheet" href="4602af4dc2/css/deck.css">
+<link rel="stylesheet" href="4602af4dc2/css/ui.css">
+<link rel="stylesheet" href="4602af4dc2/css/lobby.css">
+<link rel="stylesheet" href="4602af4dc2/css/game.css">
+<link rel="stylesheet" href="4602af4dc2/css/intro.css">
 <div id="game">
   <div id="view"><canvas class="pixel"></canvas></div>
   <div id="hud"></div>
@@ -32,43 +81,44 @@
 </div>
 <div id="turn"><b>Turn your phone upright</b><span>The controls need the room.</span></div>
 <noscript>This game needs JavaScript switched on.</noscript>
-<script src="js/config.js"></script>
-<script src="js/px.js"></script>
-<script src="js/gl.js"></script>
-<script src="js/cars.js"></script>
-<script src="js/cal.js"></script>
-<script src="js/physics.js"></script>
-<script src="js/rules.js"></script>
-<script src="js/race.js"></script>
-<script src="js/trackkit.js"></script>
-<script src="js/tracks/keystone.js"></script>
-<script src="js/tracks/quaker.js"></script>
-<script src="js/tracks/moroso.js"></script>
-<script src="js/carmodels.js"></script>
-<script src="js/carkit.js"></script>
-<script src="js/cars3d/regal.js"></script>
-<script src="js/cars3d/nova.js"></script>
-<script src="js/cars3d/elcamino.js"></script>
-<script src="js/cars3d/mustang.js"></script>
-<script src="js/cars3d/chevelle.js"></script>
-<script src="js/cars3d/challenger.js"></script>
-<script src="js/cars3d/cts2.js"></script>
-<script src="js/cars3d/cts3.js"></script>
-<script src="js/cars3d/camaro.js"></script>
-<script src="js/cars3d/ram.js"></script>
-<script src="js/cars3d/charger.js"></script>
-<script src="js/cars3d/elcamino80.js"></script>
-<script src="js/cars3d/impala.js"></script>
-<script src="js/cars3d/magnum.js"></script>
-<script src="js/fx.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/cats.js"></script>
-<script src="js/economy.js"></script>
-<script src="js/net.js"></script>
-<script src="js/lobby.js"></script>
-<script src="js/deck.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/view.js"></script>
-<script src="js/main.js"></script>
+<script src="4602af4dc2/js/intro.js"></script>
+<script src="4602af4dc2/js/config.js"></script>
+<script src="4602af4dc2/js/px.js"></script>
+<script src="4602af4dc2/js/gl.js"></script>
+<script src="4602af4dc2/js/cars.js"></script>
+<script src="4602af4dc2/js/cal.js"></script>
+<script src="4602af4dc2/js/physics.js"></script>
+<script src="4602af4dc2/js/rules.js"></script>
+<script src="4602af4dc2/js/race.js"></script>
+<script src="4602af4dc2/js/trackkit.js"></script>
+<script src="4602af4dc2/js/tracks/keystone.js"></script>
+<script src="4602af4dc2/js/tracks/quaker.js"></script>
+<script src="4602af4dc2/js/tracks/moroso.js"></script>
+<script src="4602af4dc2/js/carmodels.js"></script>
+<script src="4602af4dc2/js/carkit.js"></script>
+<script src="4602af4dc2/js/cars3d/regal.js"></script>
+<script src="4602af4dc2/js/cars3d/nova.js"></script>
+<script src="4602af4dc2/js/cars3d/elcamino.js"></script>
+<script src="4602af4dc2/js/cars3d/mustang.js"></script>
+<script src="4602af4dc2/js/cars3d/chevelle.js"></script>
+<script src="4602af4dc2/js/cars3d/challenger.js"></script>
+<script src="4602af4dc2/js/cars3d/cts2.js"></script>
+<script src="4602af4dc2/js/cars3d/cts3.js"></script>
+<script src="4602af4dc2/js/cars3d/camaro.js"></script>
+<script src="4602af4dc2/js/cars3d/ram.js"></script>
+<script src="4602af4dc2/js/cars3d/charger.js"></script>
+<script src="4602af4dc2/js/cars3d/elcamino80.js"></script>
+<script src="4602af4dc2/js/cars3d/impala.js"></script>
+<script src="4602af4dc2/js/cars3d/magnum.js"></script>
+<script src="4602af4dc2/js/fx.js"></script>
+<script src="4602af4dc2/js/audio.js"></script>
+<script src="4602af4dc2/js/cats.js"></script>
+<script src="4602af4dc2/js/economy.js"></script>
+<script src="4602af4dc2/js/net.js"></script>
+<script src="4602af4dc2/js/lobby.js"></script>
+<script src="4602af4dc2/js/deck.js"></script>
+<script src="4602af4dc2/js/ui.js"></script>
+<script src="4602af4dc2/js/view.js"></script>
+<script src="4602af4dc2/js/main.js"></script>
 </body>
 </html>

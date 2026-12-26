@@ -1,0 +1,50 @@
+/* Race controls (#deck) and what lies over the picture (#hud). Everything inside is placed by js/deck.js; this file is looks only. */
+.dk { position: relative; flex: 0 0 auto; height: clamp(210px, calc(26px + 37.2vh), 380px); height: clamp(210px, calc(26px + 37.2dvh), 380px); overflow: hidden; background: var(--bg); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.dk2 { height: clamp(210px, 42vh, 380px); height: clamp(210px, 42dvh, 380px); }
+.dk-art { position: absolute; inset: 0; pointer-events: none; }
+.dk-art > *, .dk-a, .dk-zone { position: absolute; }
+.dk-probe { position: absolute; visibility: hidden; padding: var(--sat) var(--sar) var(--sab) var(--sal); }
+.dk-zone { z-index: 5; touch-action: none; cursor: pointer; }
+.dk-slab { padding: 0; border-radius: 20px; }
+.dk-slab::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background-image: var(--grain); background-size: 96px 96px; }
+.dk-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dk-head .label { white-space: nowrap; }
+.dk-unit { color: var(--mint-dim); font-size: 11px; letter-spacing: .06em; }
+.chip.warn .dk-unit { color: inherit; opacity: .7; }
+.dk-mid { display: flex; align-items: center; justify-content: center; text-align: center; font-size: 11px; line-height: 1.25; letter-spacing: .08em; }
+.dk-msg { display: flex; align-items: center; justify-content: center; font: 700 17px/1 var(--mono); color: var(--mint); overflow: hidden; }
+.dk-text { white-space: nowrap; text-shadow: 0 0 10px rgba(134,255,192,.45); transition: opacity .5s; }
+.dk-msg[data-tone=go] { color: #4dff7c; } .dk-msg[data-tone=go] .dk-text { text-shadow: 0 0 12px rgba(60,255,110,.8); }
+.dk-msg[data-tone=hot] { color: #ffa03c; } .dk-msg[data-tone=hot] .dk-text { text-shadow: 0 0 12px rgba(255,140,31,.8); }
+.dk-msg[data-tone=bad] { color: #ff6558; } .dk-msg[data-tone=bad] .dk-text { text-shadow: 0 0 12px rgba(255,67,56,.8); }
+.dk-msg.two { letter-spacing: .01em; }
+.dk-msg.two.orange[data-tone=""] { color: #ffb469; } .dk-msg.two.orange[data-tone=""] .dk-text { text-shadow: 0 0 10px rgba(255,140,31,.5); }
+.dk-msg.two.blue[data-tone=""] { color: #8fc8ff; } .dk-msg.two.blue[data-tone=""] .dk-text { text-shadow: 0 0 10px rgba(74,168,255,.5); }
+.dk-lit { opacity: 0; will-change: opacity; }
+.dk-move { will-change: transform; }
+.dk-plate { transform-origin: 50% 100%; }
+.dk-shade { position: absolute; inset: 0; border-radius: 17px; opacity: 0; will-change: opacity; background: linear-gradient(180deg, rgba(0,0,0,.72), rgba(0,0,0,.30) 45%, rgba(0,0,0,.12)); }
+.dk-legend { display: flex; align-items: center; justify-content: center; gap: 9px; font: 800 16px/1 var(--mono); color: #c98848; }
+.dk-word { letter-spacing: .06em; opacity: .55; transition: opacity .14s; }
+/* the number is a drum behind a slit, it rolls to the next gear */
+.dk-next { position: relative; overflow: hidden; transition: opacity .14s; } .dk-reel, .dk-reel i { display: block; font-style: normal; text-align: center; } .dk-reel { will-change: transform; transition: transform .34s cubic-bezier(.24,1.5,.5,1); }
+.dk-top { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; letter-spacing: .1em; opacity: 0; transform: translateY(45%); transition: transform .34s cubic-bezier(.24,1.5,.5,1), opacity .14s; }
+.dk-legend.on { color: #2a0f00; } .dk-legend.on .dk-word { opacity: 1; }
+.dk-legend.top .dk-word, .dk-legend.top .dk-next { opacity: 0; transition-duration: .06s; } .dk-legend.top .dk-top { opacity: 1; transform: none; }
+.dk-legend.burn .dk-word { opacity: .95; } .dk-legend.burn .dk-next { display: none; } .dk-legend.small.burn .dk-next { display: block; }
+.dk-seat, .dk-box { position: absolute; }
+.dk-mark { position: absolute; display: flex; align-items: center; justify-content: center; font: 800 12px/1 Arial, Helvetica, sans-serif; color: rgba(232,236,242,.72); }
+.dk-mark.off { color: rgba(232,236,242,.40); } .dk-mark.red { color: rgba(255,70,52,.85); } .dk-mark.red.off { color: rgba(255,70,52,.45); }
+.dk-mark.ink { color: #17181b; } .dk-mark.ink.off { color: rgba(23,24,27,.55); }
+/* the lit letter lies over the plain one: on at once when the lever arrives, and it glows on for a moment when the lever has left */
+.dk-mark i { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; font-style: normal; opacity: 0; will-change: opacity; transition: opacity .3s ease-out; color: #ffc27a; text-shadow: 0 0 4px #ff8c1f, 0 0 9px #ff7a10, 0 0 16px #ff6a00; }
+.dk-mark.on i { opacity: 1; transition-duration: .05s; }
+.dk-mark.ink i { color: #fff0d8; text-shadow: 0 0 2px #7a3000, 0 0 3px #7a3000, 0 0 8px #ff7a10, 0 0 14px #ff6a00; } .dk-mark.blue i { color: #c4e4ff; text-shadow: 0 0 4px #4aa8ff, 0 0 9px #2f8cf0, 0 0 16px #1d7dff; } .dk-mark.ink.blue i { color: #eaf5ff; text-shadow: 0 0 2px #06336e, 0 0 3px #06336e, 0 0 8px #2f8cf0, 0 0 14px #1d7dff; }
+.dk-own { border-radius: 7px; opacity: 0; }
+.dk-own.on { opacity: 1; box-shadow: 0 0 0 1px var(--pc), 0 0 9px -2px var(--pc); } .dk-own.orange { --pc: rgba(255,140,31,.62); } .dk-own.blue { --pc: rgba(74,168,255,.7); }
+.dk-hud { position: absolute; top: var(--sat); left: var(--sal); right: var(--sar); bottom: 0; pointer-events: none; overflow: hidden; }
+.dk-gauges { position: absolute; left: 0; top: 0; }
+.dk-btn { position: absolute; display: flex; align-items: center; justify-content: center; min-width: 48px; min-height: 48px; pointer-events: auto; touch-action: none; }
+.dk-btn canvas { display: block; } .dk-btn.down canvas { transform: translateY(2px); filter: brightness(1.25); }
+.dk-quit { left: 3px; top: 1px; }
+.dk-back { left: 50%; bottom: 44px; transform: translateX(-50%); padding: 5px 0; }
