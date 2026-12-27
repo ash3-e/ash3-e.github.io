@@ -1,5 +1,5 @@
 /* Menus: every screen outside the race, built like a hardware control panel. All pictures are painted in code.
-   FT.ui.mount(root, { start(cfg), online(), garage(carId, door), sound(name), preview(carId, el, number), changed() });   FT.ui.show(name, opts);   FT.ui.hide();
+   FT.ui.mount(root, { start(cfg, null, twice), online(), garage(carId, door), sound(name), preview(carId, el, number), changed() });   FT.ui.show(name, opts);   FT.ui.hide();
    Screens: home, cars { car } (yours and for sale), setup { mode: 'bot' | 'duo' | 'solo', foe: { car, tune } }, slip { cfg, result, pay, session }, stats, settings, help { page }.
    garage() opens the tuning garage (garage.js). When it is left, show('home') brings back the screen it was opened from.
    preview(null) means no car is on show. api.changed() is called after any setting changes. Every key that starts a race carries data-race.
@@ -182,27 +182,45 @@
     return p.cv;
   });
 
-  /* FULL TREE in chiselled letters, with room for the tree in the middle */
+  /* The letters of the title, chiselled. FULL TREE has room for the tree in the middle; CHALLENGE MATCH is called out over the race (cry) */
   const LET = (() => { const w = 5, H = 19, b = 4; return {
     F: [12, [[0, 0], [12, 0], [12, b], [w, b], [w, 7], [10, 7], [10, 11], [w, 11], [w, H], [0, H]]],
     U: [13, [[0, 0], [w, 0], [w, H - b - 1], [6, H - b], [7, H - b], [8, H - b - 1], [8, 0], [13, 0], [13, H - 3], [10, H], [3, H], [0, H - 3]]],
     L: [11, [[0, 0], [w, 0], [w, H - b], [11, H - b], [11, H], [0, H]]],
     T: [13, [[0, 0], [13, 0], [13, b], [9, b], [9, H], [4, H], [4, b], [0, b]]],
     R: [13, [[0, 0], [10, 0], [13, 3], [13, 8], [10.6, 10.6], [13, H], [8, H], [6, 12], [5, 12], [5, H], [0, H]], [[5, 4], [8, 4], [8, 7.6], [5, 7.6]]],
-    E: [12, [[0, 0], [12, 0], [12, b], [w, b], [w, 7], [10.5, 7], [10.5, 11], [w, 11], [w, H - b], [12, H - b], [12, H], [0, H]]]
+    E: [12, [[0, 0], [12, 0], [12, b], [w, b], [w, 7], [10.5, 7], [10.5, 11], [w, 11], [w, H - b], [12, H - b], [12, H], [0, H]]],
+    C: [13, [[3, 0], [10, 0], [13, 3], [13, 7], [8, 7], [8, b + 1], [7, b], [6, b], [w, b + 1], [w, H - b - 1], [6, H - b], [7, H - b], [8, H - b - 1], [8, H - 7], [13, H - 7], [13, H - 3], [10, H], [3, H], [0, H - 3], [0, 3]]],
+    G: [13, [[3, 0], [10, 0], [13, 3], [13, 6], [8, 6], [8, b + 1], [7, b], [6, b], [w, b + 1], [w, H - b - 1], [6, H - b], [7, H - b], [8, H - b - 1], [8, 12.5], [6.5, 12.5], [6.5, 8.5], [13, 8.5], [13, H - 3], [10, H], [3, H], [0, H - 3], [0, 3]]],
+    H: [13, [[0, 0], [w, 0], [w, 7], [8, 7], [8, 0], [13, 0], [13, H], [8, H], [8, 11], [w, 11], [w, H], [0, H]]],
+    A: [13, [[3, 0], [10, 0], [13, 3], [13, H], [8, H], [8, 13], [w, 13], [w, H], [0, H], [0, 3]], [[w, b], [8, b], [8, 9], [w, 9]]],
+    N: [14, [[0, 0], [w, 0], [9, 8.5], [9, 0], [14, 0], [14, H], [9, H], [w, 10.5], [w, H], [0, H]]],
+    M: [17, [[0, 0], [w, 0], [8.5, 7], [12, 0], [17, 0], [17, H], [12, H], [12, 10], [9.7, 14.5], [7.3, 14.5], [w, 10], [w, H], [0, H]]],
+    P: [13, [[0, 0], [10, 0], [13, 3], [13, 9], [10, 12], [w, 12], [w, H], [0, H]], [[w, b], [8, b], [8, 8], [w, 8]]],
+    X: [14, [[0, 0], [5.4, 0], [7, 5], [8.6, 0], [14, 0], [10.2, 9.5], [14, H], [8.6, H], [7, 14], [5.4, H], [0, H], [3.8, 9.5]]],
+    Y: [14, [[0, 0], [5.4, 0], [7, 5.6], [8.6, 0], [14, 0], [9.6, 11], [9.6, H], [4.4, H], [4.4, 11]]],
+    2: [12, [[0, 3], [3, 0], [9, 0], [12, 3], [12, 8.4], [6.4, 15], [12, 15], [12, H], [0, H], [0, 14.4], [7, 7], [7, 4.6], [6.4, b], [5.6, b], [w, 4.6], [w, 6.6], [0, 6.6]]], ' ': [7, []]
   }; })();
-  const logo = () => memo('logo', () => {
-    const Px = FT.Px, W = 136, T = 43, H = 19, y0 = 20, p = new Px(W, T), m = new Px(W, T);
-    const word = (s, x) => { for (const ch of s) { const [wd, a, cut] = LET[ch], q = P => P.map(v => [x + v[0] + (H - v[1]) * .2, y0 + v[1]]); m.poly(q(a), '#fff'); if (cut) m.each(q(cut), (X, Y) => m.clear(X, Y, 1, 1)); x += wd + 1.2; } };
-    word('FULL', 2.4); word('TREE', 74.6);
+  // a line of them in a picture: x = where its foot begins, y0 = its top, H = how tall (19 = the title), o = other colors: { cs: face from top to foot, side: the depth, lit, low: the edges }
+  function chisel(p, s, x, y0, H, o) {
+    H = H || 19; o = o || {}; const Px = FT.Px, W = p.w, T = p.h, z = H / 19, m = new Px(W, T), side = o.side || ['', '#6e2208', '#4b1506', '#2a0b05'], lit = o.lit || ['#ffffff', '#ffe9a0'], low = o.low || ['#e8741a', '#a82a0c'];
+    for (const ch of s) { const [wd, a, cut] = LET[ch], q = P => P.map(v => [x + v[0] * z + (H - v[1] * z) * .2, y0 + v[1] * z]); if (a.length) m.poly(q(a), '#fff'); if (cut) m.each(q(cut), (X, Y) => m.clear(X, Y, 1, 1)); x += (wd + 1.2) * z; }
     const d = m.c.getImageData(0, 0, W, T).data, on = (x, y) => x >= 0 && y >= 0 && x < W && y < T && d[(y * W + x) * 4 + 3] > 0;
-    for (let k = 3; k > 0; k--) for (let y = 0; y < T; y++) for (let x = 0; x < W; x++) if (on(x, y)) p.px(x + k, y + k, ['', '#6e2208', '#4b1506', '#2a0b05'][k]);
-    const cs = ['#fff6c8', '#ffe06a', '#ffc22e', '#ff9a1c', '#fb6f14', '#dd3f12'];
+    for (let k = side.length - 1; k > 0; k--) for (let y = 0; y < T; y++) for (let x = 0; x < W; x++) if (on(x, y)) p.px(x + k, y + k, side[k]);
+    const cs = o.cs || ['#fff6c8', '#ffe06a', '#ffc22e', '#ff9a1c', '#fb6f14', '#dd3f12'];
     for (let y = 0; y < T; y++) for (let x = 0; x < W; x++) if (on(x, y)) {
       const t = (y - y0) / (H - 1) * (cs.length - 1), i = clamp(Math.floor(t), 0, cs.length - 2), f = t - i; let c = Px.mix(x, y, clamp((f - .3) / .4, 0, 1), cs[i], cs[i + 1]);
-      if (!on(x, y - 1) || !on(x - 1, y)) c = y < y0 + 6 ? '#ffffff' : '#ffe9a0'; if (!on(x, y + 1) || !on(x + 1, y)) c = y < y0 + 8 ? '#e8741a' : '#a82a0c'; p.px(x, y, c);
+      if (!on(x, y - 1) || !on(x - 1, y)) c = lit[y < y0 + 6 * z ? 0 : 1]; if (!on(x, y + 1) || !on(x + 1, y)) c = low[y < y0 + 8 * z ? 0 : 1]; p.px(x, y, c);
     }
-    return p.cv;
+    return p;
+  }
+  const logo = () => memo('logo', () => chisel(chisel(new FT.Px(136, 43), 'FULL', 2.4, 20), 'TREE', 74.6, 20).cv);
+  // a dark line all around, so that words can be read over anything
+  function rim(p, c) { const W = p.w, H = p.h, d = p.c.getImageData(0, 0, W, H).data, on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && d[(y * W + x) * 4 + 3] > 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!on(x, y)) near: for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (on(x + i, y + j)) { p.px(x, y, c); break near; } return p; }
+  /* Called out over the race when a hurricane came by chance (main.js). Two pictures: the words, and the line below that fades. x, y: where the line sits, counted from the corner of the words. Made once, then used again */
+  const cry = () => memo('cry', () => {
+    const GOLD = { cs: ['#ffffff', '#fff6c8', '#ffe06a', '#ffc22e'], side: ['', '#7a4a08', '#3a2204'], lit: ['#ffffff', '#fff6c8'], low: ['#f0a81c', '#c07a0c'] };
+    return { words: rim(chisel(chisel(new FT.Px(131, 49), 'CHALLENGE', 2, 1), 'MATCH', 26, 26), '#1a0703').cv, line: rim(chisel(new FT.Px(62, 17), '2X PAY', 1.4, 1, 13, GOLD), '#0a0604').cv, x: 35, y: 52 };
   });
   /* A Christmas tree, 17 x 43. st: pre, stg, amber (which one of 1..3 is lit, 4 = all of them), green, red. As on a real full tree, each amber goes out when the next lights. */
   function treeArt(p, x, y, st, s) {
@@ -342,9 +360,15 @@
   function fair(skill, type, not, rival) { const one = () => FT.eco.match(D().car, Math.random, { type, skill, rival }); let q = one(); for (let i = 0; i < 7 && !rival && q.car === not; i++) q = one(); return q; }
   const me = dial => ({ car: D().car, tune: tuneOf(D().car), who: 'p1', number: D().number, icon: D().icon || 0, dial });
   function bot(q, skill, type) { let i; do i = roll(catN()); while (i === (D().icon || 0) && catN() > 1); return { car: q.car, tune: q.tune || null, who: 'bot', skill, number: FT.eco.newNumber(D().number), icon: i, dial: type === 'bracket' ? hund(FT.eco.dial(q.car, skill, q.tune)) : null }; }
+  /* Where a hurricane can come (Florida) a second tap on the key, right after the first, calls it. A promise: true = there was one. The start goes on in the meantime, behind the curtain (main.js) */
+  function second(b) {
+    const r = b.getBoundingClientRect(), on = e => { if (e.type === 'keydown' ? (e.key === 'Enter' || e.key === ' ') && !e.repeat : e.clientX > r.left - 20 && e.clientX < r.right + 20 && e.clientY > r.top - 20 && e.clientY < r.bottom + 20) end(true); };
+    let end; return new Promise(done => { end = v => { for (const n of ['pointerdown', 'keydown']) doc.removeEventListener(n, on, true); done(v); }; for (const n of ['pointerdown', 'keydown']) doc.addEventListener(n, on, true); setTimeout(() => setTimeout(() => end(false), 20), 350); });
+  }
   function launch(cfg, b) {
     const s = cur; if (s.gone) return; s.gone = true; save(); snd('go'); const t = b && b.querySelector('.u-t > span'), old = t && t.textContent; if (b) b.classList.add('down'); if (t) put(t, 'Rolling up');
-    g.requestAnimationFrame(() => setTimeout(() => { if (api.start) api.start(cfg); }, 0)); later(2500, () => { s.gone = false; if (b) b.classList.remove('down'); if (t) put(t, old); });
+    const twice = b && FT.weather && FT.weather.wild(cfg.track) ? second(b) : null;
+    g.requestAnimationFrame(() => setTimeout(() => { if (api.start) api.start(cfg, null, twice); }, 0)); later(2500, () => { s.gone = false; if (b) b.classList.remove('down'); if (t) put(t, old); });
   }
 
   const SAY = {
@@ -733,5 +757,5 @@
     root = el; api = a || {}; if (FT.cats && typeof D().icon !== 'number') { D().icon = FT.cats.random(); save(); } box = h('div.u'); root.replaceChildren(box); root.hidden = true; root.style.pointerEvents = 'none'; doc.addEventListener('keydown', onKey); doc.addEventListener('keyup', onKey);
     let w = 0; g.addEventListener('resize', () => { clearTimeout(w); w = setTimeout(() => { if (!cur) return; if (cur.fit) cur.fit(); if (cur.win) aim(cur.car); }, 60); });
   }
-  FT.ui = { mount, show, hide, get screen() { return cur ? cur.n : null; }, carPic: (id, k) => pic(carArt(id), k || 1), trackPic: (id, k) => pic(trackArt(id), k || 1) };
+  FT.ui = { mount, show, hide, get screen() { return cur ? cur.n : null; }, carPic: (id, k) => pic(carArt(id), k || 1), trackPic: (id, k) => pic(trackArt(id), k || 1), cry };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -3,7 +3,8 @@
    FT.store  data, save(), flush(), exportCode(), importCode(text), reset(), works (false = this browser keeps nothing), onchange
              A phone without a save gets one right away, with a race number of its own.
    FT.eco    price(id) canBuy(id) buy(id) next()               shopping
-             purse(cfg, lane) settle(cfg, result)              what a win pays; pay it out, once per result. In a hurricane (cfg.day) both are double
+             purse(cfg, lane) settle(cfg, result)              what a win pays; pay it out, once per result. In a hurricane (cfg.day) both are double, but not in one somebody called with a second tap (day.called)
+             doubles(cfg)                                      true if this race pays double: a hurricane that came by chance
              maxBet(who) cashIn(amount)                        money on this phone
              tuneOf(id)                                        what is bought, fitted and set on a car: { own, fit, set }, null = as it came from the factory
              partPrice(id, group, stage) buyPart(id, group)    the next stage of a group: pays, owns and fits it. true, or false when it cannot be done
@@ -266,8 +267,8 @@
   const mine = cfg => Math.max(0, cfg.lanes.findIndex(l => l.who === 'p1'));
 
   /* What a win pays the driver in that lane (player 1 if you leave it out), before extras and without the pot of a money match. Twice as much in a hurricane, once the day is known:
-     before the start nobody knows it, and the setup screen shows the plain purse. prize() is always the plain one. */
-  const stormy = cfg => !!(cfg && cfg.day && cfg.day.wx === 'hurricane'), purse = (cfg, lane) => prize(cfg, lane) * (stormy(cfg) ? 2 : 1);
+     before the start nobody knows it, and the setup screen shows the plain purse. A hurricane that was called (main.js) pays that plain purse too. prize() is always the plain one. */
+  const stormy = cfg => !!(cfg && cfg.day && cfg.day.wx === 'hurricane' && !cfg.day.called), purse = (cfg, lane) => prize(cfg, lane) * (stormy(cfg) ? 2 : 1);
   function prize(cfg, lane) {
     if (!cfg || cfg.mode === 'solo' || !cfg.lanes || cfg.lanes.length < 2) return 0;
     const i = lane === undefined ? mine(cfg) : lane, a = cfg.lanes[i], b = cfg.lanes[1 - i], me = drives(a), level = cfg.type === 'bracket', it = level ? me : drives(b);
@@ -432,7 +433,7 @@
     return t.sort((a, b) => a - b)[1] || c.et + 0.15;
   }
 
-  const eco = FT.eco = { price, purse, settle, maxBet, canBuy, buy, next, cashIn, hold, release, match, rival, dial, form, newNumber, tuneOf, partPrice, buyPart, fitPart, setTune, roomOf, pay: id => pay(specOf(car(id).id)), gives: (id, skill, tune) => gives(spec(car(id).id, tune || null), skill), K, forfeit: 0, money: n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toString().replace(/\B(?=(\d{3})+$)/g, ',') };
+  const eco = FT.eco = { price, purse, settle, maxBet, canBuy, buy, next, cashIn, hold, release, match, rival, dial, form, newNumber, tuneOf, partPrice, buyPart, fitPart, setTune, roomOf, doubles: cfg => stormy(cfg) && prize(cfg) > 0, pay: id => pay(specOf(car(id).id)), gives: (id, skill, tune) => gives(spec(car(id).id, tune || null), skill), K, forfeit: 0, money: n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toString().replace(/\B(?=(\d{3})+$)/g, ',') };
 
   if (!last) flush();                                 // a new player: the number has to be the same one next time, also if the page is closed a second from now
   /* The app was closed in the middle of an online money match: the other side saw us leave and took the pot. */
