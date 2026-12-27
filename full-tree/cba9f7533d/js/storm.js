@@ -13,7 +13,7 @@
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, k) => a + (b - a) * k, smooth = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, { sin, cos, abs, max, min, PI, sqrt, hypot, floor } = Math;
   const LINE = 402.336, PLACE = [8.78, 16.5, PI - .21];                                    // where the car stands: beside the bleachers, nose to the start and a little away from the track, so its side can be read
   const CREW = [['camop', 7.66, 12.7], ['reporter', 8.44, 12.15], ['sound', 9.24, 12.6]], LAMP = [7.56, 13.75, PI - .75];
-  const PAINT = { White: '#e6e4de', Black: '#24252b', Blue: '#2850b0', Orange: '#dc6420', Red: '#b8241c', Grey: '#868e98', Yellow: '#e6bc20', Purple: '#5c2c90' };
+  const PAINT = { White: '#e6e4de', Black: '#24252b', Blue: '#2850b0', Orange: '#dc6420', Red: '#b8241c', Grey: '#868e98', Yellow: '#e6bc20', Purple: '#5c2c90', Olive: '#74782a' };
 
   /* ---- the picture everything is painted on, 256 x 256 ---- */
   const W = '#ece9df', W2 = '#cdc8ba', W3 = '#a59f90', O = '#ee7814', O2 = '#bf520a', O3 = '#ff9e3c', K = '#141519', K2 = '#282a31', K3 = '#454952', Y = '#f5c518', G1 = '#15212c', G2 = '#2b4557', G3 = '#6d93a8', M1 = '#54391f', M2 = '#7a5732';

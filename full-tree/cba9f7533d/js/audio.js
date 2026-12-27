@@ -40,11 +40,14 @@
     dragpak:    { l: .80, p: 6.2, cam: 1, side: .52, lag: .3, hdr: .3, pipe: [.95, .05, .40], wide: 1.6, deaf: 0, lo: 1450, hi: 10800, rasp: .55, grit: 1.35, pop: .9, vol: .323, db: 1.5, air: ['na', 0, .55] },
     magnum:     { l: .77, p: 9.0, cam: .82, side: .66, lag: 1.0, hdr: .5, pipe: [2.2, .55, .90], wide: 5, deaf: .34, lo: 1400, hi: 6100, rasp: .38, grit: 1.05, pop: .6, vol: .273, db: .5, twin: 1, air: ['turbo', 5000, .44, .45, 1] },
     demon:      { l: .77, p: 8.8, cam: .07, side: .56, lag: .5, hdr: .3, pipe: [2.1, .50, .80], wide: 5, deaf: .20, lo: 1600, hi: 8000, rasp: .42, grit: 1.2, pop: 1, vol: .296, db: 1.5, air: ['sc', 6.8, .95, [.55, 1, .75, .45]] },
-    gn:         { l: .64, p: 9.4, cam: .88, side: .52, lag: 1.7, hdr: .6, pipe: [1.9, .35, .60], wide: 4, deaf: .24, lo: 1500, hi: 6100, rasp: .46, grit: 1.1, pop: .35, vol: .342, db: 1, air: ['turbo', 4100, .58, .55, 3] }
+    gn:         { l: .64, p: 9.4, cam: .88, side: .52, lag: 1.7, hdr: .6, pipe: [1.9, .35, .60], wide: 4, deaf: .24, lo: 1500, hi: 6100, rasp: .46, grit: 1.1, pop: .35, vol: .342, db: 1, air: ['turbo', 4100, .58, .55, 3] },
+    ventura:    { l: 1.09, p: 7.0, cam: 1, side: .54, lag: .4, hdr: .4, pipe: [1.15, .18, .45], wide: 2.6, deaf: .05, lo: 1350, hi: 9200, rasp: .52, grit: 1.3, pop: .85, vol: .33, db: 1.3, air: ['na', 0, .60] },
+    firebird:   { l: .82, p: 5.0, cam: .18, side: .48, lag: 1.0, hdr: .9, pipe: [2.7, .40, .80], wide: 4.5, deaf: .40, lo: 1150, hi: 5600, rasp: .31, grit: .9, pop: .3, vol: .449, db: -.6, air: ['na', 0, .36] }
   };
-  /* Seven of them are voiced above the way they sound when they are built. This is how they leave the factory. The more of the way from stock to `to` kilowatts at the wheels is done,
+  /* Eight of them are voiced above the way they sound when they are built. This is how they leave the factory. The more of the way from stock to `to` kilowatts at the wheels is done,
      the closer they get to the voice above. hp: more than this in cars.js means the list has the car built already, and `from` is what it had before that. */
   const STOCK = {
+    ventura:    { hp: 300, from: 112, to: 456, l: .72, p: 3.7, cam: .05, side: .66, lag: .6, hdr: .8, pipe: [2.8, .60, 1.5], wide: 5.5, deaf: .62, lo: 820, hi: 4700, rasp: .27, grit: .75, pop: .05, vol: .621, db: -2.2, air: ['na', 0, .20] },
     chevelle:   { hp: 360, from: 188, to: 253, l: .93, p: 4.3, cam: .14, side: .68, lag: .5, hdr: .6, pipe: [2.45, .65, 1.15], wide: 5.5, deaf: .56, lo: 1100, hi: 4300, rasp: .26, grit: .8, pop: .2, vol: .453, db: -1.5, air: ['na', 0, .34] },
     ram:        { hp: 430, from: 124, to: 381, l: .98, p: 4.4, cam: 0, side: .9, lag: .6, hdr: .8, pipe: [3.5, .55, 2.7], wide: 4, deaf: .58, lo: 1350, hi: 4100, rasp: .42, grit: .7, pop: 0, vol: .295, db: -2, air: ['diesel', 2900, .40, .75, 0] },
     elcaminols: { hp: 380, from: 88, to: 341, l: .63, p: 3.6, cam: .03, side: .74, lag: 1.3, hdr: .9, pipe: [3.1, .60, 1.7], wide: 5.5, deaf: .66, lo: 850, hi: 4200, rasp: .30, grit: .6, pop: 0, vol: .878, db: -2.5, air: ['na', 0, .18] },

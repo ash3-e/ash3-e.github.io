@@ -16,6 +16,10 @@
       hp: 150, kg: 1590, et: 16.90, mph: 80, src: 'test',
       gears: [2.74, 1.57, 1.00], final: 3.08, tire: 26.1, shift: 4400, red: 4900, blow: 5900, boost: 1800, air: 'na', cyl: 8, psi: 30, spark: 28,
       note: 'Half car, half truck, in no hurry at all.' },
+    { id: 'ventura', name: 'Ventura', year: '1974', engine: '350 V8', body: 'ventura', color: 'Red',
+      hp: 200, kg: 1620, et: 16.50, mph: 84, src: 'test',
+      gears: [2.52, 1.52, 1.00], final: 3.08, tire: 26, shift: 4600, red: 5100, blow: 6100, boost: 1950, air: 'na', cyl: 8, psi: 28, spark: 31,
+      note: 'The Nova\'s twin sister, with a nicer nose and big plans.' },
     { id: 'nova', name: 'Nova SS', year: '1973', engine: '350 V8', body: 'nova', color: 'Blue',
       hp: 175, kg: 1600, et: 15.30, mph: 89, src: 'test',
       gears: [2.52, 1.52, 1.00], final: 3.08, tire: 26, shift: 4700, red: 5400, blow: 6400, boost: 2000, air: 'na', cyl: 8, psi: 28, spark: 32,
@@ -28,6 +32,10 @@
       hp: 325, kg: 1760, et: 14.80, mph: 95, src: 'test',
       gears: [2.52, 1.88, 1.46, 1.00], final: 3.31, tire: 26.5, shift: 5100, red: 5800, blow: 6800, boost: 2200, air: 'na', cyl: 8, box: 'man', psi: 28, spark: 34,
       note: 'Big block up front, nothing over the back tires.' },
+    { id: 'firebird', name: 'Firebird 400', year: '1967', engine: '400 V8', body: 'firebird', color: 'Olive',
+      hp: 325, kg: 1675, et: 14.70, mph: 98, src: 'test',
+      gears: [2.48, 1.48, 1.00], final: 3.36, tire: 26, shift: 5000, red: 5400, blow: 6400, boost: 2150, air: 'na', cyl: 8, psi: 28, spark: 34,
+      note: 'First of the birds, and it came with 400 cubic inches.' },
     { id: 'mustang', name: 'Mustang GT 5.0', year: '1987', engine: '302 V8', body: 'mustang', color: 'White',
       hp: 225, kg: 1530, et: 14.40, mph: 97, src: 'test',
       gears: [3.35, 1.93, 1.29, 1.00], final: 3.08, tire: 25.7, shift: 5000, red: 5900, blow: 6900, boost: 2500, air: 'na', cyl: 8, box: 'man', psi: 32, spark: 29,
@@ -82,7 +90,7 @@
       note: 'Built at a factory, for this exact purpose.' }
   ];
   // drag area (Cd x frontal area, square metres) by body
-  const CDA = { nova: .95, novals: .92, elcamino: .98, elcamino80: .92, mustang: .74, regal: .88, gn: .88, chevelle: .96,
+  const CDA = { ventura: .97, firebird: .90, nova: .95, novals: .92, elcamino: .98, elcamino80: .92, mustang: .74, regal: .88, gn: .88, chevelle: .96,
     challenger: .93, dragpak: .93, demon: .98, cts2: .80, cts3: .78, camaro: .80, charger: .82, magnum: .90, impala: .80, ram: 1.35 };
   FT.CAR = {};
   FT.CARS.forEach((c, i) => { c.i = i; c.cda = CDA[c.body]; c.pk = c.shift * 0.87; FT.CAR[c.id] = c; });

@@ -125,42 +125,44 @@
     ram: { L: 5.2, H: 1.88, bot: .42, top: [[0, 1.08], [.008, 1.24], [.42, 1.24], [.66, 1.2], [.8, 1.18], [.975, 1.13], [1, 1.05]], cab: [.395, .42, .56, .675], w: [.2, .80, .385, .385], p: [], c: '#e6e9ea' }
   };
   const like = (a, o) => Object.assign({}, BODY[a], o);
+  BODY.ventura = like('nova', { c: '#d3151f', roof: '#eef1f4', w: [.215, .80, .365, .335] });
+  BODY.firebird = { L: 4.86, H: 1.345, top: [[0, .80], [.02, .86], [.145, .955], [.22, .985], [.5, .955], [.78, .945], [.93, .865], [1, .80]], cab: [.125, .30, .50, .622], w: [.218, .783, .36, .345], p: [.37], roof: '#efede2', c: '#7b8030' };
   BODY.novals = like('nova', { c: '#2a94e6', w: [.215, .80, .365, .335] }); BODY.gn = like('regal', { c: '#1f2129', w: [.205, .80, .365, .32] });
   BODY.dragpak = like('challenger', { c: '#eceeef', w: [.205, .80, .385, .335] }); BODY.demon = like('challenger', { c: '#7a37bd', w: [.205, .80, .37, .37] });
   const DARK = { x: ['#0a0b10', '#12141b', '#1b1e27', '#262a35', '#353a48', '#565e70', '#98a3b8'], elcamino80: ['#0a0c14', '#10141f', '#18202f', '#212b40', '#2f3c58', '#51628a', '#93a7cc'], impala: ['#0b0a10', '#14121b', '#1e1b27', '#292634', '#3a3647', '#5e586e', '#a19bb2'] };
-  const RIM7 = { drag: ['..aaa..', '.abcba.', 'abaaaba', 'acabaca', 'abaaaba', '.abcba.', '..aaa..'], five: ['..aaa..', '.acaca.', 'accacca', 'aaabaaa', 'acacaca', '.aacaa.', '..aaa..'], steel: ['..bbb..', '.baaab.', 'baacaab', 'bacacab', 'baacaab', '.baaab.', '..bbb..'], multi: ['..aaa..', '.abaca.', 'aabacba', 'acabaca', 'abcabaa', '.acaba.', '..aaa..'] };
-  const RIM6 = { drag: ['.aaaa.', 'abccba', 'acaaca', 'acaaca', 'abccba', '.aaaa.'], steel: ['.bbbb.', 'baaaab', 'baccab', 'baccab', 'baaaab', '.bbbb.'] };
-  const RIMC = { steel: ['#dde2e7', '#a7afb9', '#767f8a'], drag: ['#eef2f5', '#aab2bb', '#4d545e'], five: ['#e3e8ec', '#aab2bb', '#4d545e'], multi: ['#d9dfe4', '#98a1ab', '#565e69'], black: ['#6d7380', '#4a4f5a', '#23252c'] };
-  const RIMS = { nova: 'steel', novals: 'five', elcamino: 'five', mustang: 'multi', regal: 'five', chevelle: 'drag', challenger: 'black', impala: 'drag', cts2: 'multi', cts3: 'multi', camaro: 'black', charger: 'black', elcamino80: 'five', magnum: 'black', ram: 'five', dragpak: 'drag', demon: 'black', gn: 'drag' };
+  const RIM7 = { drag: ['..aaa..', '.abcba.', 'abaaaba', 'acabaca', 'abaaaba', '.abcba.', '..aaa..'], five: ['..aaa..', '.acaca.', 'accacca', 'aaabaaa', 'acacaca', '.aacaa.', '..aaa..'], lip: ['..aaa..', '.acbca.', 'abbcbba', 'acbbbca', 'acbcbca', '.abcba.', '..aaa..'], steel: ['..bbb..', '.baaab.', 'baacaab', 'bacacab', 'baacaab', '.baaab.', '..bbb..'], multi: ['..aaa..', '.abaca.', 'aabacba', 'acabaca', 'abcabaa', '.acaba.', '..aaa..'] };
+  const RIM6 = { lip: ['.aaaa.', 'acbbca', 'abccba', 'abccba', 'acbbca', '.aaaa.'], drag: ['.aaaa.', 'abccba', 'acaaca', 'acaaca', 'abccba', '.aaaa.'], steel: ['.bbbb.', 'baaaab', 'baccab', 'baccab', 'baaaab', '.bbbb.'] };
+  const RIMC = { steel: ['#dde2e7', '#a7afb9', '#767f8a'], drag: ['#eef2f5', '#aab2bb', '#4d545e'], five: ['#e3e8ec', '#aab2bb', '#4d545e'], multi: ['#d9dfe4', '#98a1ab', '#565e69'], black: ['#6d7380', '#4a4f5a', '#23252c'], lip: ['#e3e8ec', '#69707c', '#15161a'] };
+  const RIMS = { nova: 'steel', novals: 'five', elcamino: 'five', mustang: 'multi', regal: 'five', chevelle: 'drag', challenger: 'black', impala: 'drag', cts2: 'multi', cts3: 'multi', camaro: 'black', charger: 'black', elcamino80: 'five', magnum: 'black', ram: 'five', dragpak: 'drag', demon: 'black', gn: 'drag', ventura: 'lip', firebird: 'multi' };
   const along = (l, t) => { let i = 1; while (i < l.length - 1 && l[i][0] < t) i++; const a = l[i - 1], b = l[i], k = clamp((t - a[0]) / (b[0] - a[0] || 1), 0, 1); return a[1] + (b[1] - a[1]) * k; };
 
   // 68 x 30 pixels, nose to the right, wheels on the bottom row
   const carArt = id => memo('car' + id, () => {
     const Px = FT.Px, name = C(id).body, b = BODY[name] || BODY.nova, W = 68, G = 29, sx = 12.1, sy = 14.4, len = b.L * sx, x0 = Math.round((W - len) / 2), X = t => x0 + t * len, Y = m => G - m * sy, is = (...n) => n.includes(name);
     const p = new Px(W, 30), rgb = Px.rgb(b.c), lum = rgb[0] * .3 + rgb[1] * .59 + rgb[2] * .11, dark = lum < 60, white = lum > 200, K = '#0c0d11', CH = '#dfe5ea', CD = '#8d97a3';
-    const R = dark ? DARK[name] || DARK.x : white ? Px.ramp(b.c, 7, .42, 1.25) : Px.ramp(b.c, 7, .38, 1.6), cab = b.cab, belt = along(b.top, .5), low = b.bot || .22, rr = b.hr || b.H, bt = t => along(b.top, t);
+    const R = dark ? DARK[name] || DARK.x : white ? Px.ramp(b.c, 7, .42, 1.25) : Px.ramp(b.c, 7, .38, 1.6), RT = b.roof ? Px.ramp(b.roof, 7, .42, 1.25) : R, cab = b.cab, belt = along(b.top, .5), low = b.bot || .22, rr = b.hr || b.H, bt = t => along(b.top, t);
     const roof = t => t < cab[0] || t > cab[3] ? 0 : t < cab[1] ? bt(cab[0]) + (rr - bt(cab[0])) * Math.pow((t - cab[0]) / (cab[1] - cab[0]), .86) : t <= cab[2] ? rr + (b.H - rr) * (t - cab[1]) / (cab[2] - cab[1]) : bt(cab[3]) + (b.H - bt(cab[3])) * (1 - Math.pow((t - cab[2]) / (cab[3] - cab[2]), 1.05));
     const col = [];
     for (let x = Math.round(X(0)); x < Math.round(X(1)); x++) {
       const t = (x + .5 - x0) / len, top = Math.round(Y(Math.max(bt(t), roof(t)))), sh = Math.round(Y(bt(t))), bot = Math.round(Y(low + (t < .06 ? (.06 - t) * 2.2 : t > .94 ? (t - .94) * 2 : 0)));
       col.push([x, t, top, sh, bot]);
-      for (let y = top; y < bot; y++) { const k = (y - sh) / (bot - sh), i = y < sh ? 4.7 : k < .14 ? 5 : k < .34 ? 4 : k < .44 ? 3 : k < .62 ? 2.9 : k < .74 ? 2.5 : k < .9 ? 2 : 1, f = Math.floor(i), q = i - f; p.px(x, y, Px.mix(x, y, q < .25 ? 0 : q > .75 ? 1 : q, R[f], R[Math.min(6, f + 1)])); }
-      p.px(x, top, R[6]);
+      for (let y = top; y < bot; y++) { const k = (y - sh) / (bot - sh), i = y < sh ? 4.7 : k < .14 ? 5 : k < .34 ? 4 : k < .44 ? 3 : k < .62 ? 2.9 : k < .74 ? 2.5 : k < .9 ? 2 : 1, f = Math.floor(i), q = i - f; p.px(x, y, Px.mix(x, y, q < .25 ? 0 : q > .75 ? 1 : q, (y < sh ? RT : R)[f], (y < sh ? RT : R)[Math.min(6, f + 1)])); }
+      p.px(x, top, (top < sh ? RT : R)[6]);
     }
     const cl = Math.round(Y(belt - .14)); for (const q of col) if (q[1] > .03 && q[1] < .97) p.px(q[0], cl + (q[1] > .9 ? 1 : 0), R[6]);
     const win = [[X(cab[0] + (b.hr ? .045 : .055)), Y(bt(cab[0]) + .03)], [X(cab[1] + .012), Y(rr - .085)], [X(cab[2] - .002), Y(b.H - .085)], [X(cab[3] - .035), Y(bt(cab[3]) + .03)]];
     p.poly(win, (x, y) => { const k = (x + (y - 10) * .9) % 13; return k < 2.4 && k >= 0 ? '#3d5a70' : k >= 3.4 && k < 4.2 ? '#3d5a70' : '#16202c'; });
     const bar = (t0, h1, t1, h0, c) => p.rect(X(t0), Y(h1), Math.max(1, Math.round(X(t1)) - Math.round(X(t0))), Math.max(1, Math.round(Y(h0)) - Math.round(Y(h1))), c);
-    const four = is('impala', 'cts2', 'cts3', 'charger', 'magnum'), classic = is('nova', 'novals', 'elcamino', 'chevelle', 'elcamino80');
-    for (const t of b.p) for (let y = Math.round(Y(b.H - .07)); y < Math.round(Y(belt)); y++) p.rect(X(t), y, four ? 1 : 2, 1, dark || !four ? R[4] : K);
-    const post = (t0, t1) => { for (const q of col) if (q[1] >= t0 && q[1] < t1) for (let y = q[2] + 1; y <= q[3] + 1; y++) p.px(q[0], y, R[y < q[2] + 2 ? 5 : 4]); };
-    if (is('nova', 'novals', 'chevelle', 'challenger', 'demon', 'dragpak')) post(cab[0], b.p[0] - .075); if (is('camaro')) post(cab[0], .30); if (is('regal', 'gn')) post(cab[0], .31);
+    const four = is('impala', 'cts2', 'cts3', 'charger', 'magnum'), classic = is('nova', 'novals', 'elcamino', 'chevelle', 'elcamino80', 'ventura', 'firebird');
+    for (const t of b.p) for (let y = Math.round(Y(b.H - .07)); y < Math.round(Y(belt)); y++) p.rect(X(t), y, four ? 1 : 2, 1, dark || !four ? RT[4] : K);
+    const post = (t0, t1) => { for (const q of col) if (q[1] >= t0 && q[1] < t1) for (let y = q[2] + 1; y <= q[3] + 1; y++) p.px(q[0], y, RT[y < q[2] + 2 ? 5 : 4]); };
+    if (is('nova', 'novals', 'ventura', 'chevelle', 'challenger', 'demon', 'dragpak')) post(cab[0], b.p[0] - .075); if (is('firebird')) post(cab[0], .295); if (is('camaro')) post(cab[0], .30); if (is('regal', 'gn')) post(cab[0], .31);
     if (b.sail) for (let x = Math.round(X(b.sail)); x < Math.round(X(cab[1])); x++) { const k = (x - X(b.sail)) / (X(cab[1]) - X(b.sail)), y0 = Math.round(Y(bt(.3) + (b.H - bt(.3)) * k)); for (let y = y0; y <= Math.round(Y(bt(.3))); y++) p.px(x, y, y === y0 ? R[6] : R[4]); }
     const dr = four ? [b.p[b.p.length - (b.p.length > 2 ? 3 : 2)], b.p[b.p.length > 2 ? 1 : 1], cab[3] - .01] : b.p.length ? [b.p[0] - .02, cab[3] - .01] : [cab[1] - .02, cab[3] - .01];
     for (const d of dr) for (let y = Math.round(Y(belt - .02)); y < Math.round(Y(low + .12)); y++) p.px(X(d), y, R[1]);
     for (const d of dr.slice(0, -1)) p.rect(X(d) + 2, Y(belt - .12), 3, 1, dark ? '#9aa3b4' : white ? '#7d8590' : R[1]);
     for (const q of col) { p.px(q[0], q[4] - 1, R[0]); if (classic && q[1] > .05 && q[1] < .95) p.px(q[0], q[4] - 2, CD); }
-    const bump = is('gn') ? '#2c2f3a' : classic || is('ram') ? CH : CD; if (classic || is('regal', 'gn')) { bar(-.012, .64, .03, .49, bump); bar(.97, .64, 1.012, .49, bump); }
+    const bump = is('gn') ? '#2c2f3a' : classic || is('ram') ? CH : CD; if (classic || is('regal', 'gn')) { bar(-.012, .64, .03, .49, bump); if (!is('firebird')) bar(.97, .64, 1.012, .49, bump); }
     if (is('ram')) { bar(-.012, .78, .03, .62, CH); bar(.965, .78, 1.012, .6, CH); bar(.05, 1.09, .95, 1.04, '#2f5b45'); p.rect(X(.392), Y(1.24), 1, 9, R[1]); }
     bar(.965, belt - .16, .99, belt - .32, is('regal', 'gn') ? '#f0a43a' : '#ffe9b0'); bar(.003, belt - .14, .03, belt - .34, '#ff3a2e'); if (!classic && !is('ram')) bar(.945, belt - .34, .97, belt - .40, '#ff9a2e');
     // what makes each one itself
@@ -169,6 +171,8 @@
     if (is('demon', 'challenger', 'dragpak')) { p.rect(X(0) - 1, Y(1.2), 6, 1, K).rect(X(.02), Y(1.13), 2, 1, K); if (!is('challenger')) p.rect(X(.7), Y(1.2), 10, 2, is('dragpak') ? '#17181c' : R[2]).rect(X(.7) + 9, Y(1.2), 2, 2, K); }
     if (is('camaro')) { bar(.33, .95, .37, .72, '#b98a00'); p.rect(X(0) - 1, Y(1.18), 6, 1, K).rect(X(.03), Y(1.11), 2, 1, K); for (const q of col) if ((q[1] > cab[1] && q[1] < cab[2]) || q[1] > .64 || q[1] < .12) p.px(q[0], q[2], K); }
     if (is('chevelle')) { for (const q of col) if (q[1] > .63 && q[1] < .97) p.px(q[0], q[2], K); p.rect(X(.66), Y(1.06), 11, 1, R[5]); }
+    if (is('ventura')) { for (const q of col) if (q[1] > .64 && q[1] < .955) p.px(q[0], q[2], '#2e3138').px(q[0], q[2] + 1, '#454952'); p.rect(X(.735), Y(1.13), 9, 1, '#dfe4e9').rect(X(.715), Y(1.13) + 1, 11, 1, '#aab2bb').rect(X(.70), Y(1.13) + 2, 12, 1, '#7d858f').rect(X(.735) + 8, Y(1.13) + 1, 1, 2, K); }
+    if (is('firebird')) { bar(.978, .80, 1.008, .46, CH); bar(.978, .52, 1.008, .46, CD); p.rect(X(.80), Y(1.0), 5, 1, R[6]).rect(X(.80) + 5, Y(1.0), 1, 1, K); }
     if (is('elcamino')) for (const q of col) if (q[1] > .04 && q[1] < .96) p.px(q[0], cl, K);
     if (is('charger')) { bar(.33, .93, .62, .86, R[1]); p.rect(X(0), Y(1.18), 5, 1, K).rect(X(.7), Y(1.1), 8, 1, R[2]); }
     if (is('cts3')) p.rect(X(0), Y(1.16), 5, 1, R[6]).rect(X(.7), Y(1.08), 9, 1, R[5]); if (is('novals')) p.rect(X(.68), Y(1.05), 13, 1, R[6]).rect(X(.7), Y(1.05) - 1, 9, 1, R[4]); if (is('impala')) bar(.03, .62, .97, .58, R[5]);
@@ -182,27 +186,45 @@
     return p.cv;
   });
 
-  /* FULL TREE in chiselled letters, with room for the tree in the middle */
+  /* The letters of the title, chiselled. FULL TREE has room for the tree in the middle; CHALLENGE MATCH is called out over the race (cry) */
   const LET = (() => { const w = 5, H = 19, b = 4; return {
     F: [12, [[0, 0], [12, 0], [12, b], [w, b], [w, 7], [10, 7], [10, 11], [w, 11], [w, H], [0, H]]],
     U: [13, [[0, 0], [w, 0], [w, H - b - 1], [6, H - b], [7, H - b], [8, H - b - 1], [8, 0], [13, 0], [13, H - 3], [10, H], [3, H], [0, H - 3]]],
     L: [11, [[0, 0], [w, 0], [w, H - b], [11, H - b], [11, H], [0, H]]],
     T: [13, [[0, 0], [13, 0], [13, b], [9, b], [9, H], [4, H], [4, b], [0, b]]],
     R: [13, [[0, 0], [10, 0], [13, 3], [13, 8], [10.6, 10.6], [13, H], [8, H], [6, 12], [5, 12], [5, H], [0, H]], [[5, 4], [8, 4], [8, 7.6], [5, 7.6]]],
-    E: [12, [[0, 0], [12, 0], [12, b], [w, b], [w, 7], [10.5, 7], [10.5, 11], [w, 11], [w, H - b], [12, H - b], [12, H], [0, H]]]
+    E: [12, [[0, 0], [12, 0], [12, b], [w, b], [w, 7], [10.5, 7], [10.5, 11], [w, 11], [w, H - b], [12, H - b], [12, H], [0, H]]],
+    C: [13, [[3, 0], [10, 0], [13, 3], [13, 7], [8, 7], [8, b + 1], [7, b], [6, b], [w, b + 1], [w, H - b - 1], [6, H - b], [7, H - b], [8, H - b - 1], [8, H - 7], [13, H - 7], [13, H - 3], [10, H], [3, H], [0, H - 3], [0, 3]]],
+    G: [13, [[3, 0], [10, 0], [13, 3], [13, 6], [8, 6], [8, b + 1], [7, b], [6, b], [w, b + 1], [w, H - b - 1], [6, H - b], [7, H - b], [8, H - b - 1], [8, 12.5], [6.5, 12.5], [6.5, 8.5], [13, 8.5], [13, H - 3], [10, H], [3, H], [0, H - 3], [0, 3]]],
+    H: [13, [[0, 0], [w, 0], [w, 7], [8, 7], [8, 0], [13, 0], [13, H], [8, H], [8, 11], [w, 11], [w, H], [0, H]]],
+    A: [13, [[3, 0], [10, 0], [13, 3], [13, H], [8, H], [8, 13], [w, 13], [w, H], [0, H], [0, 3]], [[w, b], [8, b], [8, 9], [w, 9]]],
+    N: [14, [[0, 0], [w, 0], [9, 8.5], [9, 0], [14, 0], [14, H], [9, H], [w, 10.5], [w, H], [0, H]]],
+    M: [17, [[0, 0], [w, 0], [8.5, 7], [12, 0], [17, 0], [17, H], [12, H], [12, 10], [9.7, 14.5], [7.3, 14.5], [w, 10], [w, H], [0, H]]],
+    P: [13, [[0, 0], [10, 0], [13, 3], [13, 9], [10, 12], [w, 12], [w, H], [0, H]], [[w, b], [8, b], [8, 8], [w, 8]]],
+    X: [14, [[0, 0], [5.4, 0], [7, 5], [8.6, 0], [14, 0], [10.2, 9.5], [14, H], [8.6, H], [7, 14], [5.4, H], [0, H], [3.8, 9.5]]],
+    Y: [14, [[0, 0], [5.4, 0], [7, 5.6], [8.6, 0], [14, 0], [9.6, 11], [9.6, H], [4.4, H], [4.4, 11]]],
+    2: [12, [[0, 3], [3, 0], [9, 0], [12, 3], [12, 8.4], [6.4, 15], [12, 15], [12, H], [0, H], [0, 14.4], [7, 7], [7, 4.6], [6.4, b], [5.6, b], [w, 4.6], [w, 6.6], [0, 6.6]]], ' ': [7, []]
   }; })();
-  const logo = () => memo('logo', () => {
-    const Px = FT.Px, W = 136, T = 43, H = 19, y0 = 20, p = new Px(W, T), m = new Px(W, T);
-    const word = (s, x) => { for (const ch of s) { const [wd, a, cut] = LET[ch], q = P => P.map(v => [x + v[0] + (H - v[1]) * .2, y0 + v[1]]); m.poly(q(a), '#fff'); if (cut) m.each(q(cut), (X, Y) => m.clear(X, Y, 1, 1)); x += wd + 1.2; } };
-    word('FULL', 2.4); word('TREE', 74.6);
+  // a line of them in a picture: x = where its foot begins, y0 = its top, H = how tall (19 = the title), o = other colors: { cs: face from top to foot, side: the depth, lit, low: the edges }
+  function chisel(p, s, x, y0, H, o) {
+    H = H || 19; o = o || {}; const Px = FT.Px, W = p.w, T = p.h, z = H / 19, m = new Px(W, T), side = o.side || ['', '#6e2208', '#4b1506', '#2a0b05'], lit = o.lit || ['#ffffff', '#ffe9a0'], low = o.low || ['#e8741a', '#a82a0c'];
+    for (const ch of s) { const [wd, a, cut] = LET[ch], q = P => P.map(v => [x + v[0] * z + (H - v[1] * z) * .2, y0 + v[1] * z]); if (a.length) m.poly(q(a), '#fff'); if (cut) m.each(q(cut), (X, Y) => m.clear(X, Y, 1, 1)); x += (wd + 1.2) * z; }
     const d = m.c.getImageData(0, 0, W, T).data, on = (x, y) => x >= 0 && y >= 0 && x < W && y < T && d[(y * W + x) * 4 + 3] > 0;
-    for (let k = 3; k > 0; k--) for (let y = 0; y < T; y++) for (let x = 0; x < W; x++) if (on(x, y)) p.px(x + k, y + k, ['', '#6e2208', '#4b1506', '#2a0b05'][k]);
-    const cs = ['#fff6c8', '#ffe06a', '#ffc22e', '#ff9a1c', '#fb6f14', '#dd3f12'];
+    for (let k = side.length - 1; k > 0; k--) for (let y = 0; y < T; y++) for (let x = 0; x < W; x++) if (on(x, y)) p.px(x + k, y + k, side[k]);
+    const cs = o.cs || ['#fff6c8', '#ffe06a', '#ffc22e', '#ff9a1c', '#fb6f14', '#dd3f12'];
     for (let y = 0; y < T; y++) for (let x = 0; x < W; x++) if (on(x, y)) {
       const t = (y - y0) / (H - 1) * (cs.length - 1), i = clamp(Math.floor(t), 0, cs.length - 2), f = t - i; let c = Px.mix(x, y, clamp((f - .3) / .4, 0, 1), cs[i], cs[i + 1]);
-      if (!on(x, y - 1) || !on(x - 1, y)) c = y < y0 + 6 ? '#ffffff' : '#ffe9a0'; if (!on(x, y + 1) || !on(x + 1, y)) c = y < y0 + 8 ? '#e8741a' : '#a82a0c'; p.px(x, y, c);
+      if (!on(x, y - 1) || !on(x - 1, y)) c = lit[y < y0 + 6 * z ? 0 : 1]; if (!on(x, y + 1) || !on(x + 1, y)) c = low[y < y0 + 8 * z ? 0 : 1]; p.px(x, y, c);
     }
-    return p.cv;
+    return p;
+  }
+  const logo = () => memo('logo', () => chisel(chisel(new FT.Px(136, 43), 'FULL', 2.4, 20), 'TREE', 74.6, 20).cv);
+  // a dark line all around, so that words can be read over anything
+  function rim(p, c) { const W = p.w, H = p.h, d = p.c.getImageData(0, 0, W, H).data, on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && d[(y * W + x) * 4 + 3] > 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!on(x, y)) near: for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (on(x + i, y + j)) { p.px(x, y, c); break near; } return p; }
+  /* Called out over the race when a hurricane came by chance (main.js). Two pictures: the words, and the line below that fades. x, y: where the line sits, counted from the corner of the words. Made once, then used again */
+  const cry = () => memo('cry', () => {
+    const GOLD = { cs: ['#ffffff', '#fff6c8', '#ffe06a', '#ffc22e'], side: ['', '#7a4a08', '#3a2204'], lit: ['#ffffff', '#fff6c8'], low: ['#f0a81c', '#c07a0c'] };
+    return { words: rim(chisel(chisel(new FT.Px(131, 49), 'CHALLENGE', 2, 1), 'MATCH', 26, 26), '#1a0703').cv, line: rim(chisel(new FT.Px(62, 17), '2X PAY', 1.4, 1, 13, GOLD), '#0a0604').cv, x: 35, y: 52 };
   });
   /* A Christmas tree, 17 x 43. st: pre, stg, amber (which one of 1..3 is lit, 4 = all of them), green, red. As on a real full tree, each amber goes out when the next lights. */
   function treeArt(p, x, y, st, s) {
@@ -739,5 +761,5 @@
     root = el; api = a || {}; if (FT.cats && typeof D().icon !== 'number') { D().icon = FT.cats.random(); save(); } box = h('div.u'); root.replaceChildren(box); root.hidden = true; root.style.pointerEvents = 'none'; doc.addEventListener('keydown', onKey); doc.addEventListener('keyup', onKey);
     let w = 0; g.addEventListener('resize', () => { clearTimeout(w); w = setTimeout(() => { if (!cur) return; if (cur.fit) cur.fit(); if (cur.win) aim(cur.car); }, 60); });
   }
-  FT.ui = { mount, show, hide, get screen() { return cur ? cur.n : null; }, carPic: (id, k) => pic(carArt(id), k || 1), trackPic: (id, k) => pic(trackArt(id), k || 1) };
+  FT.ui = { mount, show, hide, get screen() { return cur ? cur.n : null; }, carPic: (id, k) => pic(carArt(id), k || 1), trackPic: (id, k) => pic(trackArt(id), k || 1), cry };
 })(typeof window !== 'undefined' ? window : globalThis);

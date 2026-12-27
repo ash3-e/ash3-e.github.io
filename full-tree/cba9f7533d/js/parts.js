@@ -85,6 +85,45 @@
         { icon: 'battery', name: 'Battery in the bed', note: 'Forty pounds leave the nose and sit down over the tires.', kg: 15, grip: 4, cost: 15 }]
     },
 
+    ventura: {
+      top: { et: 9.35, mph: 143 },
+      engine: [
+        { icon: 'swap', name: '455 from a big old sedan', note: 'Same outside as the 350, so nobody at the gate has to know.', pow: 34, rpm: 200, peak: 100, engine: '455 V8', cost: 130 },
+        { icon: 'heads', name: 'Aluminum heads, roller cam', note: 'Now it breathes all the way up, with a lot less iron up front.', pow: 34, kg: 35, rpm: 900, peak: 850, cost: 128 },
+        { icon: 'block', name: '535 inch race block', note: 'Nobody ever came back to complain about too many cubic inches.', pow: 26, rpm: 600, peak: 450, engine: '535 race V8', cost: 112 }],
+      air: [
+        { icon: 'headers', name: 'Big race headers', note: 'They turn a shy little coupe into the loudest thing in the lanes.', pow: 10, cost: 34 },
+        { icon: 'carb', name: 'Tall intake, giant carb', note: 'It only fits with a hole in the hood, and that is half the fun.', pow: 10, cost: 36 },
+        { icon: 'intake', name: 'Sealed hood scoop', note: 'At the top end the wind does some of the work for you.', pow: 4, cost: 14 }],
+      fuel: [
+        { icon: 'chip', name: 'Race ignition', note: 'A spark you could weld with, exactly when you ask for it.', pow: 4, cost: 13 },
+        { icon: 'pump', name: 'Race gas and big pump', note: 'Engines this hungry do not sip, and they are picky eaters.', pow: 6, cost: 22 },
+        { icon: 'spray', name: 'Two stages of nitrous', note: 'One for the launch, and one more for when it has hooked up.', pow: 15, cost: 58 }],
+      trans: [
+        { icon: 'shiftkit', name: 'Manual valve body', note: 'It stops guessing and waits for your hand, every single time.', shift: .35, cost: 10 },
+        { icon: 'trans', name: 'Race-built Turbo 400', note: 'The small gearbox was never going to live behind a 455.', pow: 2, shift: .35, gears: [2.48, 1.48, 1.00], cost: 24 },
+        { icon: 'gears', name: 'Race gear set', note: 'Every ratio is up to you now, first gear above all.', pow: 3, shift: .15, cost: 18 }],
+      launch: [
+        { icon: 'converter', name: '3,000 rpm converter', note: 'The stock one lets go of the engine far too early for a cam.', grip: 3, stall: 500, cost: 20 },
+        { icon: 'twostep', name: 'Transbrake', note: 'Hold the button, watch the tree, and try not to blink.', grip: 4, stall: 300, band: .4, cost: 22 },
+        { icon: 'converter', name: '5,000 rpm race converter', note: 'Small as a dinner plate, and the car leaves at full song.', grip: 6, stall: 500, cost: 30 }],
+      rear: [
+        { icon: 'gears', name: '3.42 gears and posi', note: 'The factory geared it for saving gas, which is over now.', grip: 5, final: 3.42, cost: 28 },
+        { icon: 'axle', name: 'Nine-inch rear and spool', note: 'The one rear end that shrugs at seven hundred horses.', grip: 4, cost: 26 }],
+      susp: [
+        { icon: 'springs', name: 'Split springs and bars', note: 'Leaf springs wind up like a clock, and these hold them still.', grip: 7, cost: 38 },
+        { icon: 'shock', name: 'Drag shocks all around', note: 'The nose floats up and hands the whole car to the back tires.', grip: 5, band: .1, cost: 27 },
+        { icon: 'bars', name: 'Subframe ties and roll bar', note: 'It has two half frames, and power likes to twist them apart.', grip: 5, cost: 24 }],
+      tires: [
+        { icon: 'wheel', name: 'Wide wheels and tires', note: 'Dark five-spokes, polished lips, and rubber to fill the arches.', grip: 9, cost: 54 },
+        { icon: 'radial', name: 'Drag radials', note: 'The first set that makes the front end think about flying.', grip: 13, cost: 68 },
+        { icon: 'slick', name: 'Tall slicks and skinnies', note: 'One front wheel up at the hit, and nobody lifts the pedal.', grip: 11, kg: 12, cost: 48 }],
+      weight: [
+        { icon: 'seat', name: 'Back seat and heater out', note: 'It gets warm enough in there without any help.', kg: 45, cost: 9 },
+        { icon: 'hood', name: 'Fiberglass hood and nose', note: 'The big scoop weighs less than the old hood hinge did.', kg: 45, cost: 11 },
+        { icon: 'seat', name: 'Plastic windows, one seat', note: 'Whoever wants to come along can hold the time slip.', kg: 45, cost: 12 }]
+    },
+
     nova: {
       top: { et: 11.90, mph: 114 },
       engine: [
@@ -185,6 +224,41 @@
       weight: [
         { icon: 'battery', name: 'Battery over the axle', note: 'The back tires want the weight, the front ones never did.', kg: 5, grip: 4, cost: 18 },
         { icon: 'hood', name: 'Fiberglass hood, no spare', note: 'Same shape, same look, a hundred pounds lighter.', kg: 45, cost: 32 }]
+    },
+
+    firebird: {
+      top: { et: 11.55, mph: 118 },
+      engine: [
+        { icon: 'cam', name: 'Hotter cam and springs', note: 'A small lump at idle, and it pulls long after the old one quit.', pow: 8, rpm: 300, peak: 300, cost: 48 },
+        { icon: 'heads', name: 'Aluminum D-port heads', note: 'They pass for the old iron ones until somebody lifts one.', pow: 12, kg: 30, rpm: 300, peak: 250, cost: 102 },
+        { icon: 'block', name: '461 stroker', note: 'The stock 400 block with a longer crank and a wider grin.', pow: 11, rpm: 100, peak: 50, engine: '461 V8', cost: 104 }],
+      air: [
+        { icon: 'carb', name: 'Carb that opens fully', note: 'They say the factory bent a tab so it never quite could.', pow: 4, cost: 18 },
+        { icon: 'headers', name: 'Long-tube headers', note: 'The old iron manifolds were good ones, and these are better.', pow: 6, cost: 44 },
+        { icon: 'intake', name: 'Aluminum intake, big carb', note: 'More air for the scoops to swallow, and lighter than before.', pow: 5, kg: 10, cost: 48 }],
+      fuel: [
+        { icon: 'chip', name: 'Electronic ignition', note: 'Points were fine in 1967, and they can stay there.', pow: 3, cost: 16 },
+        { icon: 'pump', name: 'Race gas, more timing', note: 'High squeeze has a taste for the expensive can at the track.', pow: 3, cost: 20 }],
+      trans: [
+        { icon: 'shiftkit', name: 'Shift kit', note: 'Second gear arrives like a knock on the front door.', shift: .35, cost: 12 },
+        { icon: 'trans', name: 'Built Turbo 400', note: 'Tougher clutches inside, and not a clue from the outside.', pow: 2, shift: .3, cost: 36 }],
+      launch: [
+        { icon: 'converter', name: '2,800 rpm converter', note: 'The engine gets a running start, then the car gets a shove.', grip: 4, stall: 500, cost: 38 },
+        { icon: 'twostep', name: 'Transbrake', note: 'One thumb holds it back, and one thumb lets the bird fly.', grip: 3, stall: 300, band: .4, cost: 30 }],
+      rear: [
+        { icon: 'gears', name: '3.90 gears and posi', note: 'It jumps now, and the highway can wait its turn.', grip: 4, final: 3.90, cost: 36 },
+        { icon: 'axle', name: 'Twelve-bolt rear, spool', note: 'The stock ten-bolt is the first thing back there to give up.', grip: 3, cost: 32 }],
+      susp: [
+        { icon: 'springs', name: 'Multi-leaf rear springs', note: 'It came with one leaf on each side, and it hops like it.', grip: 6, cost: 58 },
+        { icon: 'bars', name: 'Bolt-on traction bars', note: 'They push the tires down exactly when it counts.', grip: 5, cost: 46 },
+        { icon: 'shock', name: 'Drag shocks', note: 'Easy in front, firm in back, and off the line it stays level.', grip: 4, band: .1, cost: 40 }],
+      tires: [
+        { icon: 'wheel', name: 'Wide white-letter tires', note: 'Polished wheels too, because half the show is the parking lot.', grip: 9, cost: 90 },
+        { icon: 'radial', name: 'Drag radials', note: 'They get you home from the track as long as it stays dry.', grip: 13, cost: 108 }],
+      weight: [
+        { icon: 'seat', name: 'Spare and back seat out', note: 'It was never a real back seat to begin with.', kg: 35, cost: 12 },
+        { icon: 'hood', name: 'Fiberglass hood', note: 'Same two scoops, half the weight around them.', kg: 22, cost: 13 },
+        { icon: 'battery', name: 'Battery in the trunk', note: 'Forty pounds off the nose, right above the tires that push.', grip: 2, cost: 18 }]
     },
 
     mustang: {

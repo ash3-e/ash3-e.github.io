@@ -44,15 +44,18 @@
       cab: { rb: .43, rr: .455, rf: .565, wb: .665, b: [] }, bed: [.025, .415, .46], whl: [.2, .80, .385, .385, .3, .3] }
   };
   S.novals = Object.assign({}, S.nova, { whl: [.215, .80, .365, .335, .3, .21] });
+  S.ventura = Object.assign({}, S.nova, { whl: [.215, .80, .356, .326, .285, .21] });
+  S.firebird = { L: 4.86, W: 1.84, H: 1.345, top: [[0, .78], [.015, .83], [.15, .96], [.22, .985], [.5, .955], [.78, .945], [.93, .86], [1, .79]],
+    cab: { rb: .125, rr: .30, rf: .50, wb: .622, b: [.37] }, whl: [.218, .783, .356, .332, .285, .215] };
   S.gn = Object.assign({}, S.regal, { whl: [.205, .80, .365, .32, .31, .17] });
   S.dragpak = Object.assign({}, S.challenger, { whl: [.205, .80, .385, .345, .33, .15] });
   S.demon = Object.assign({}, S.challenger, { W: 2.0, whl: [.205, .80, .37, .37, .34, .34] });
 
   const PAINT = { nova: '#2b66ad', novals: '#1f7fd0', elcamino: '#f2660f', mustang: '#e6e8ea', regal: '#646a78', chevelle: '#d5121f', challenger: '#1c57a5',
     impala: '#1d1f27', cts2: '#ece9df', cts3: '#1b1d24', camaro: '#ffcb05', charger: '#666c78', elcamino80: '#1c2230', magnum: '#e32318', ram: '#e6e9ea',
-    dragpak: '#edeff0', demon: '#6a2fa6', gn: '#16171c' };
+    dragpak: '#edeff0', demon: '#6a2fa6', gn: '#16171c', ventura: '#d0141c', firebird: '#74782a' };
   const RIMS = { nova: 'steel', novals: 'five', elcamino: 'rally', mustang: 'turbine', regal: 'five', chevelle: 'drag', challenger: 'black5', impala: 'drag', cts2: 'multi', cts3: 'multib',
-    camaro: 'black5', charger: 'black5', elcamino80: 'five', magnum: 'blackdrag', ram: 'chrome5', dragpak: 'drag', demon: 'black5', gn: 'drag' };
+    camaro: 'black5', charger: 'black5', elcamino80: 'five', magnum: 'blackdrag', ram: 'chrome5', dragpak: 'drag', demon: 'black5', gn: 'drag', ventura: 'five', firebird: 'multi' };
   FT.PAINT = PAINT;
 
   /* ---- the texture sheet ---- */
@@ -273,6 +276,7 @@
     top: q => { q.R(q.TX(.64), q.V(-.34), q.TX(.9), q.V(.34), q.B(1.35)); },
     parts: k => { k.bumper(.42, .56); k.box(.625, .86, .95, 1.07, -.34, .34, 'top'); }
   });
+  P.ventura = P.nova; P.firebird = Object.assign({}, P.chevelle, { parts: k => { } });
   P.gn = Object.assign({}, P.regal, {
     num: '6400',
     rear: o => { P.regal.rear(o); o.b(-.98, .38, .98, .6, o.B(1.25)); o.b(-.98, .5, .98, .54, '#050507'); o.b2(.4, .86, .6, .9, '#1b1c22'); },

@@ -1,7 +1,7 @@
 /* What the weather is like at each strip, and what it does to a race. Plain numbers and chance, no drawing and no physics, so Node and the lobby can use it too.
      FT.weather.day(track, seed, o) -> { seed, wx, starter }    the same seed gives the same day on every phone.  o: { wx: that one, starter: that one, calm: always clear, solo: nobody to race, so no hurricane and no flag }
      FT.weather.of(day)             -> its kind, see KINDS
-     FT.weather.wild(track)         -> true where a hurricane can come. There a second tap on the key that starts a race calls it (ui.js)
+     FT.weather.wild(track)         -> true where a hurricane can come. There a second tap on the key that starts a race calls it (ui.js). Then the day has called: true and pays like any other
      FT.weather.note(cfg)           -> a line for the time slip: what the weather was and what it did to everybody, '' when there is nothing to say. 46 letters fit on the slip
    Where the chances come from and how the numbers were found: docs/WEATHER.md. */
 (function (g) {
@@ -51,7 +51,7 @@
     },
     note(cfg) {
       const k = W.of(cfg && cfg.day); if (!k.text) return '';
-      return (k.storm && cfg.lanes.length < 2 ? k.name : k.text) + (cfg.type === 'bracket' && cfg.lanes.length > 1 ? k.dial ? '. Dials moved up ' + sec(k.dial) : '' : k.cost >= .1 ? '. About ' + sec(k.cost) + ' slower' : '');
+      return (k.storm && (cfg.lanes.length < 2 || cfg.day.called) ? k.name : k.text) + (cfg.type === 'bracket' && cfg.lanes.length > 1 ? k.dial ? '. Dials moved up ' + sec(k.dial) : '' : k.cost >= .1 ? '. About ' + sec(k.cost) + ' slower' : '');
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
