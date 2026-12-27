@@ -1,5 +1,5 @@
 /* Menus: every screen outside the race, built like a hardware control panel. All pictures are painted in code.
-   FT.ui.mount(root, { start(cfg), online(), garage(carId, door), sound(name), preview(carId, el, number), changed() });   FT.ui.show(name, opts);   FT.ui.hide();
+   FT.ui.mount(root, { start(cfg, null, twice), online(), garage(carId, door), sound(name), preview(carId, el, number), changed() });   FT.ui.show(name, opts);   FT.ui.hide();
    Screens: home, cars { car } (yours and for sale), setup { mode: 'bot' | 'duo' | 'solo', foe: { car, tune } }, slip { cfg, result, pay, session }, stats, settings, help { page }.
    garage() opens the tuning garage (garage.js). When it is left, show('home') brings back the screen it was opened from.
    preview(null) means no car is on show. api.changed() is called after any setting changes. Every key that starts a race carries data-race.
@@ -342,9 +342,15 @@
   function fair(skill, type, not, rival) { const one = () => FT.eco.match(D().car, Math.random, { type, skill, rival }); let q = one(); for (let i = 0; i < 7 && !rival && q.car === not; i++) q = one(); return q; }
   const me = dial => ({ car: D().car, tune: tuneOf(D().car), who: 'p1', number: D().number, icon: D().icon || 0, dial });
   function bot(q, skill, type) { let i; do i = roll(catN()); while (i === (D().icon || 0) && catN() > 1); return { car: q.car, tune: q.tune || null, who: 'bot', skill, number: FT.eco.newNumber(D().number), icon: i, dial: type === 'bracket' ? hund(FT.eco.dial(q.car, skill, q.tune)) : null }; }
+  /* Where a hurricane can come (Florida) a second tap on the key, right after the first, calls it. A promise: true = there was one. The start goes on in the meantime, behind the curtain (main.js) */
+  function second(b) {
+    const r = b.getBoundingClientRect(), on = e => { if (e.type === 'keydown' ? (e.key === 'Enter' || e.key === ' ') && !e.repeat : e.clientX > r.left - 20 && e.clientX < r.right + 20 && e.clientY > r.top - 20 && e.clientY < r.bottom + 20) end(true); };
+    let end; return new Promise(done => { end = v => { for (const n of ['pointerdown', 'keydown']) doc.removeEventListener(n, on, true); done(v); }; for (const n of ['pointerdown', 'keydown']) doc.addEventListener(n, on, true); setTimeout(() => setTimeout(() => end(false), 20), 350); });
+  }
   function launch(cfg, b) {
     const s = cur; if (s.gone) return; s.gone = true; save(); snd('go'); const t = b && b.querySelector('.u-t > span'), old = t && t.textContent; if (b) b.classList.add('down'); if (t) put(t, 'Rolling up');
-    g.requestAnimationFrame(() => setTimeout(() => { if (api.start) api.start(cfg); }, 0)); later(2500, () => { s.gone = false; if (b) b.classList.remove('down'); if (t) put(t, old); });
+    const twice = b && FT.weather && FT.weather.wild(cfg.track) ? second(b) : null;
+    g.requestAnimationFrame(() => setTimeout(() => { if (api.start) api.start(cfg, null, twice); }, 0)); later(2500, () => { s.gone = false; if (b) b.classList.remove('down'); if (t) put(t, old); });
   }
 
   const SAY = {
@@ -694,9 +700,9 @@
       const id = D().car, n = Math.min(3, t / 1.5 | 0), q = t - n * 1.5, a = C(id).et; if (FT.bay && FT.bay.sign) p.c.drawImage(memo('sign', () => FT.bay.sign(150, 84)), 0, 0); else dash(p); p.rect(45, 80, 58, 1, '#1b1c20'); p.c.drawImage(carArt(id), 40, 51 - (n && q < .3 ? (q * 28 | 0) & 1 : 0));
       shout(p, 6, 5, f2(a + (most(id) - a) * n / 3), '#86ffc0', 2); if (n) shout(p, 6, 23, ['TIRES', 'ENGINE', 'GEARS'][n - 1], '#ffffff', 1); } }
   ];
-  const WORDS = [['Red light', 'You left before the green. You lose, however quick the car was.'], ['Perfect light', 'That is .000: the car is gone the moment the green comes on. Below that is red.'], ['The mark', 'The launch rpm this car likes best. Below it the car bogs, above it the tires spin.'], ['Holeshot', 'Winning with the slower car, because you left first. The sweetest kind.'], ['Dial-in', 'The time you say your car will run. The slower car gets a head start by the difference.'], ['Breakout', 'Running quicker than your dial. In bracket racing that loses.']];
+  const WORDS = [['Red light', 'You left before the green. You lose, however quick the car was.'], ['Perfect light', 'That is .000: the car is gone the moment the green comes on. Below that is red.'], ['The mark', 'The launch rpm this car likes best. Below it the car bogs, above it the tires spin.'], ['Holeshot', 'Winning with the slower car, because you left first. The sweetest kind.'], ['Dial-in', 'The time you say your car will run. The slower car gets a head start by the difference.'], ['Breakout', 'Running quicker than your dial. In bracket racing that loses.'], ['Wet track', 'Rain costs every car the same few tenths, so it stays fair, and dials move up with it. The mark sits a little lower.'], ['Hurricane', 'Only in Florida, and rare. It pays double, and lightning takes whoever loses.']];
   SCR.help = (o, s) => {
-    let i = clamp(o.page || 0, 0, GUIDE.length), t0 = g.performance.now(); const last = GUIDE.length, p = new FT.Px(150, 84), t = h('h2'), d = h('p'), n = h('span.chip'), shot = h('div.well.u-shot', p.cv), words = h('div.u-words', h('dl', WORDS.map(w => [h('dt', w[0]), h('dd', w[1])])), h('p.well', 'Want a look around in a race? One finger turns the view, two fingers zoom, a double tap puts it back.' + (FT.tilt && opt('tilt') !== false ? ' Tipping the phone does it too.' : ''))), page = mod('u-page.scroll', shot, t, d, words), dots = h('div.u-dots', { 'aria-hidden': 'true' }, GUIDE.concat(0).map(() => h('i.led')));
+    let i = clamp(o.page || 0, 0, GUIDE.length), t0 = g.performance.now(); const last = GUIDE.length, p = new FT.Px(150, 84), t = h('h2'), d = h('p'), n = h('span.chip'), shot = h('div.well.u-shot', p.cv), words = h('div.u-words', h('dl', WORDS.map(w => [h('dt', w[0]), h('dd', w[1])])), h('p.well', 'Want a look around in a race? One finger turns the view, two fingers zoom, a double tap puts it back.' + (FT.tilt && opt('tilt') !== false ? ' Tipping the phone does it too.' : '')), h('p.well', 'The country round the tracks is the real one, made from public maps of the U.S. Geological Survey.')), page = mod('u-page.scroll', shot, t, d, words), dots = h('div.u-dots', { 'aria-hidden': 'true' }, GUIDE.concat(0).map(() => h('i.led')));
     p.cv.className = 'pixel'; const prev = key('Back', () => i ? turn(-1) : back(), '', { sound: 'pick' }), next = key('Next', () => i < last ? turn(1) : go('setup', { mode: 'bot', guide: true }), 'go', { sound: 'pick' });
     const turn = q => { i = clamp(i + q, 0, last); o.page = i; t0 = g.performance.now(); upd(); }, paint = () => { const G = GUIDE[i]; if (G) G.draw(p, calm() ? G.len * .62 : (g.performance.now() - t0) / 1000 % G.len); };
     const upd = () => { const G = GUIDE[i]; shot.hidden = d.hidden = !G; words.hidden = !!G; put(t, G ? G.t : 'Words you will hear'); put(d, G ? G.d : ''); put(n, G ? 'Step ' + (i + 1) + ' of ' + last : 'Words'); [...dots.children].forEach((e, k) => e.classList.toggle('o', k === i)); name(next, G ? 'Next' : 'Go race'); page.scrollTop = 0; paint(); };

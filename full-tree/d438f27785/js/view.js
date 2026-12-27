@@ -234,7 +234,7 @@
     /* ---- a frame ---- */
     // a hole in whatever stands between the camera and the cars (gl.js), only when the view is turned or low: straight from behind nothing can be in the way
     function holes(c, two, v) {
-      const k = Math.max(smooth(.25, .6, Math.abs(Math.sin(c.Y / 2)) * 2), smooth(.70, .52, c.P)); if (k <= 0) return null; X.fill(0);
+      const k = Math.max(smooth(.25, .6, Math.abs(Math.sin(c.Y / 2)) * 2), smooth(.70, .52, c.P)); if (k <= 0) return null; X.fill(0); X[3] = X[7] = 100; R.near = k * Math.min(30, c.Q * .6);      // a car that is not there, or behind the camera, needs no hole. Without the 100 its hole would be everywhere
       cars.forEach((q, i) => { const p = M.pt(c.vp, [q.x, .7, q.z]); if (p[3] < 3) return; const s = i * 4; X[s] = two ? (p[0] * 2 + (v ? -1 : 1) + 1) / 4 * W + (v ? W / 2 : 0) : (p[0] + 1) / 2 * W; X[s + 1] = (p[1] + 1) / 2 * H; X[s + 2] = p[3] * c.K * 2 / H / (4.4 * k); X[s + 3] = 1 / (p[3] - 2); }); return X;
     }
     V.frame = dt => {

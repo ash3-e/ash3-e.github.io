@@ -20,26 +20,34 @@
 
   /* ---- looking around by tilting the phone (tilt.js). An iPhone wants to be asked first, and only inside a tap: every key that starts a race carries data-race ---- */
   const tilting = () => FT.tilt && set().tilt !== false, level = () => { if (tilting()) FT.tilt.zero(); };
-  addEventListener('click', e => { if (FT.tilt && FT.tilt.state === 'ask' && set().tilt === true && e.target.closest && e.target.closest('[data-race]')) FT.tilt.ask(); }, true);
-  async function mayTilt() {
-    if (!FT.tilt || FT.tilt.state !== 'ask' || set().tilt !== undefined) return; let p = null;
+  // the phone's own question lies over everything and would swallow a second tap, the one that calls the hurricane. So in Florida it comes a moment later. A phone that does not count that as a tap is asked at once the next time
+  let patient = true;
+  addEventListener('click', e => {
+    if (!FT.tilt || FT.tilt.state !== 'ask' || set().tilt !== true || !e.target.closest || !e.target.closest('[data-race]')) return;
+    if (patient && FT.weather && FT.weather.wild(S().track)) setTimeout(() => FT.tilt.ask().then(s => { patient = s !== 'ask'; }), 400); else FT.tilt.ask();
+  }, true);
+  async function mayTilt(twice) {
+    if (!FT.tilt || FT.tilt.state !== 'ask' || set().tilt !== undefined) return; let p = null; await twice;
     const yes = await ask('Tilt to look around?', 'Tip the phone a little during a race and the camera leans with it. Your phone will ask you once more.', [['No thanks', 0], ['Yes', 1, 'go', () => { p = FT.tilt.ask(); }]]);
     S().set.tilt = !!yes; FT.store.save(); try { if (p) await p; } catch (_) {}
   }
 
-  /* ---- the day of a race: weather, who is there, the flag starter (weather.js). New for every race, only the lobby may set it. A test run from the garage is always in standard weather, so times can be compared, and so is a new player's first race. On a computer at home ?wx=storm&starter=2 picks them ---- */
+  /* ---- the day of a race: weather, who is there, the flag starter (weather.js). New for every race, only the lobby may set it. A test run from the garage is always in standard weather, so times can be compared, and so is a new player's first race. On a computer at home ?wx=storm&starter=2 picks them. call = the weather somebody asked for with a second tap: that one, whatever else is said here ---- */
   const asked = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? new URLSearchParams(location.search) : new URLSearchParams();
-  function dayFor(c, id, sess) {
+  function dayFor(c, id, sess, call) {
     const W = FT.weather, calm = { seed: Math.random() * 4294967296 >>> 0, wx: 'clear', starter: -1 }; if (!W) return calm; if (sess) return c.day && W.KINDS[c.day.wx] ? c.day : calm;
-    const o = { solo: c.mode === 'solo' || c.lanes.length < 2, calm: !!c.garage || !((S().stats && S().stats.races) > 0) }; if (asked.get('wx')) o.wx = asked.get('wx'); if (asked.get('starter')) o.starter = +asked.get('starter'); return W.day(id, asked.get('seed') ? +asked.get('seed') : calm.seed, o);
+    const o = { solo: c.mode === 'solo' || c.lanes.length < 2, calm: !!c.garage || !((S().stats && S().stats.races) > 0) }; if (asked.get('wx')) o.wx = asked.get('wx'); if (asked.get('starter')) o.starter = +asked.get('starter'); if (call) o.wx = call; return W.day(id, asked.get('seed') ? +asked.get('seed') : calm.seed, o);
   }
 
   /* ---- race ---- */
   function picture() { const s = set().picture === 'sharp'; if (view) { view.sharp = s; view.resize(); } FT.showroom.sharp = s; }
-  async function start(c, sess) {
-    if (!sess) await mayTilt(); for (const l of c.lanes) if ((l.who === 'p1' || l.who === 'p2') && l.tune === undefined && FT.eco.tuneOf) l.tune = FT.eco.tuneOf(l.car);
-    const my = ++token; hush(); cancelAnimationFrame(raf); const t = FT.TRACK[c.track] || FT.TRACKS[0]; c = Object.assign({}, c, { day: dayFor(c, t.id, sess) }); cfg = c; session = sess || null; FT.showroom.stop(); const sky = FT.weather ? FT.weather.note(c) : '';
-    curtain.querySelector('b').textContent = t.name; curtain.querySelector('span').textContent = (t.place || t.where || '') + (sky ? '\n' + sky : ''); curtain.hidden = false; curtain.classList.add('on'); await wait(60); if (FT.FOLK) await Promise.race([FT.FOLK.load(), wait(1500)]);      // the people beside the strip come in one picture, loaded once
+  // a race that cannot start leads back to the menu, never to a curtain that stays closed
+  async function start(c, sess, twice) { if (!sess) await mayTilt(twice); const my = ++token; try { await ready(c, sess, my, twice); } catch (e) { if (my === token) { if (sess && sess.leave) sess.leave(); home(sess ? 'lobby' : undefined); } throw e; } }
+  async function ready(c, sess, my, twice) {
+    for (const l of c.lanes) if ((l.who === 'p1' || l.who === 'p2') && l.tune === undefined && FT.eco.tuneOf) l.tune = FT.eco.tuneOf(l.car);
+    hush(); cancelAnimationFrame(raf); const t = FT.TRACK[c.track] || FT.TRACKS[0]; c = Object.assign({}, c, { day: dayFor(c, t.id, sess) }); cfg = c; session = sess || null; FT.showroom.stop(); const say = w => { curtain.querySelector('span').textContent = (t.place || t.where || '') + (w ? '\n' + w : ''); }, sky = () => FT.weather ? FT.weather.note(c) : '';
+    curtain.querySelector('b').textContent = t.name; say(twice ? '\u00a0' : sky()); curtain.hidden = false; curtain.classList.add('on'); await wait(60); if (FT.FOLK) await Promise.race([FT.FOLK.load(), wait(1500)]);      // the people beside the strip come in one picture, loaded once
+    if (twice) { if (await twice) c.day = dayFor(c, t.id, null, 'hurricane'); say(sky() || '\u00a0'); await wait(30); }                       // only now is the weather known: a second tap on the key (ui.js) calls the hurricane
     if (my !== token) return; if (!view) { view = new FT.View($('#view')); app.gl = view.R; } picture();
     const races = (S().stats && S().stats.races) || 0; race = new FT.Race(c, { autostage: !!set().autostage, autoshift: !!set().autoshift, lag: +set().lag || 0 }); race.on = heard;
     if (view.R.tracks) for (const id of Object.keys(view.R.tracks)) if (id !== t.id && FT.untrack) FT.untrack(view.R, id);
@@ -47,7 +55,7 @@
     if (FT.ui) FT.ui.hide(); if (FT.lobby && FT.lobby.hide) FT.lobby.hide(); view.on = nature; view.set(race, t.id, c.day); view.resize();
     if (A) { A.set({ sound: set().sound !== false, beeps: set().beeps !== false }); engines = race.lanes.map((L, i) => A.engine(L.car, race.lanes.length < 2 ? 0 : i ? .45 : -.45)); if (A.ambient) A.ambient(t.id); }
     if (tilting()) FT.tilt.start(); else if (FT.tilt) FT.tilt.stop(); if (session) online(); stage = 'race'; last = 0; view.frame(0); raf = requestAnimationFrame(loop); await wait(80); if (my === token) { level(); curtain.classList.remove('on'); setTimeout(() => { if (my === token) curtain.hidden = true; }, 260); }
-    try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (_) {}
+    try { if (my === token && navigator.wakeLock) { const w = await navigator.wakeLock.request('screen'); if (my === token) wake = w; else w.release(); } } catch (_) {}
   }
   // which lane a set of controls drives: with one player it is wherever that player is
   const lane = i => race.cfg.mode === 'duo' ? i : Math.max(0, race.lanes.findIndex(L => L.human)), mine = i => race.lanes[i] && race.lanes[i].human;
@@ -99,7 +107,7 @@
     if (cfg.mode === 'duo') { home(); return; } if (session) { const res = session.leave && session.leave(); race.quit(i); if (res) race.decide(res); return; } race.quit(i); if (solo) home(cfg.garage ? 'garage' : undefined);
   }
   const hold = q => { for (const e of engines) if (e && q) e.set({ rpm: 0, gas: false, load: 0, spin: 0, v: 0, gear: 0, blown: false }); };
-  function home(screen) { if (screen === 'lobby') { home(); lobby(); return; } if (screen === 'garage') { const id = cfg && cfg.garage; home(); garage(id, false); return; } if (FT.tilt) FT.tilt.stop(); if (noteEl) note(''); token++; cancelAnimationFrame(raf); hush(); race = null; session = null; stage = 'menu'; if (view) view.clear(); if (FT.deck) FT.deck.unmount(); FT.ui.show(screen || 'home'); warm(); }
+  function home(screen) { if (screen === 'lobby') { home(); lobby(); return; } if (screen === 'garage') { const id = cfg && cfg.garage; home(); garage(id, false); return; } if (FT.tilt) FT.tilt.stop(); if (noteEl) note(''); const my = ++token; curtain.classList.remove('on'); setTimeout(() => { if (my === token) curtain.hidden = true; }, 260); try { if (wake) wake.release(); } catch (_) {} wake = null; cancelAnimationFrame(raf); hush(); race = null; session = null; stage = 'menu'; if (view) view.clear(); if (FT.deck) FT.deck.unmount(); FT.ui.show(screen || 'home'); warm(); }
   app.home = home;
 
   /* ---- online: the session (net.js) carries what this car does to the other phone and back. Lane 0 is always this phone ---- */

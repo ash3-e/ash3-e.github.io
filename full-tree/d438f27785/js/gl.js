@@ -124,9 +124,10 @@ if(uCut>0.&&t.a*vC.a<uCut)discard;
 vec3 c=mix(t.rgb*vC.rgb+vS,vC.rgb,uFlat);c=mix(c,uFogC,vF*vF);
 if(uDither>0.)c=floor(c*uDither+bay(gl_FragCoord.xy)*.9)/uDither;
 gl_FragColor=vec4(c,mix(t.a*vC.a,vC.a,uFlat)*uAlpha);}`;
-  /* The same with holes: things that stand between the camera and a car (uSee, from about a metre up) go away around it, with a dithered rim. uH = middle in pixels, 1 / radius, 1 / distance of the car.
+  /* The same with holes: things that stand between the camera and a car (uSee, from about a metre up) go away around it, with a dithered rim. uH = middle in pixels, 1 / radius, 1 / distance of the car (a hole nobody needs: 100).
+     uSee = R.near: whatever is closer than that many metres to the camera goes away as well, so no tree top ever fills the picture in the last move.
      A program of its own, so the normal race picture pays nothing for it. */
-  const VX = VS.replace('varying float vF;', 'varying float vF;varying float vY;').replace('gl_Position=', 'vY=w.y;gl_Position='), FX = FS.replace('uniform sampler2D', 'varying float vY;uniform vec4 uH[2];uniform float uSee;uniform sampler2D').replace('void main(){', `void main(){if(uSee>0.&&vY>1.1){vec2 p=gl_FragCoord.xy,d=(p-uH[0].xy)*uH[0].z,e=(p-uH[1].xy)*uH[1].z;float a=gl_FragCoord.w>uH[0].w?1.-dot(d,d):0.,b=gl_FragCoord.w>uH[1].w?1.-dot(e,e):0.;if(max(a,b)*2.4*min(vY-1.1,1.)>bay(p)+.04)discard;}
+  const VX = VS.replace('varying float vF;', 'varying float vF;varying float vY;').replace('gl_Position=', 'vY=w.y;gl_Position='), FX = FS.replace('uniform sampler2D', 'varying float vY;uniform vec4 uH[2];uniform float uSee;uniform sampler2D').replace('void main(){', `void main(){if(uSee>0.&&vY>1.1){vec2 p=gl_FragCoord.xy,d=(p-uH[0].xy)*uH[0].z,e=(p-uH[1].xy)*uH[1].z;float a=gl_FragCoord.w>uH[0].w?1.-dot(d,d):0.,b=gl_FragCoord.w>uH[1].w?1.-dot(e,e):0.;if(max(max(a,b)*2.4*min(vY-1.1,1.),gl_FragCoord.w*uSee*2.-2.)>bay(p)+.04)discard;}
 `);
 
   FT.makeRenderer = function (canvas) {
@@ -144,7 +145,7 @@ gl_FragColor=vec4(c,mix(t.a*vC.a,vC.a,uFlat)*uAlpha);}`;
     const plain = make(VS, FS); let open = null, U = plain.U, see = false;                       // open: the program with the holes, made when the menus are up (R.ready) or when it is first needed
     for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
-    const R = { gl, U, dither: 40, draws: 0, xray: null, ready() { if (!open) try { open = make(VX, FX); } catch (_) { open = plain; } } };
+    const R = { gl, U, dither: 40, draws: 0, xray: null, near: 0, ready() { if (!open) try { open = make(VX, FX); } catch (_) { open = plain; } } };
 
     // a shader program for somebody else: { pr, U }. The four attributes are always aP 0, aN 1, aU 2, aC 3. It leaves its own program on, so put R.prog back afterwards
     R.program = make;
@@ -196,7 +197,7 @@ gl_FragColor=vec4(c,mix(t.a*vC.a,vC.a,uFlat)*uAlpha);}`;
       if (o.tex2) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, o.tex2); gl.activeTexture(gl.TEXTURE0); }
       gl.uniformMatrix4fv(U.uM, false, o.m || ID); gl.uniform1f(U.uGloss, o.gloss || 0); gl.uniform1f(U.uLit, o.unlit ? 0 : 1);
       gl.uniform1f(U.uCut, o.cut || 0); gl.uniform1f(U.uAlpha, o.alpha === undefined ? 1 : o.alpha); gl.uniform1f(U.uBlur, o.tex2 ? o.blur || 0 : 0);
-      if (see) gl.uniform1f(U.uSee, o.see ? 1 : 0); gl.uniform1f(U.uFlat, o.flat ? 1 : 0); gl.uniform2f(U.uOff, o.off ? o.off[0] : 0, o.off ? o.off[1] : 0);
+      if (see) gl.uniform1f(U.uSee, o.see ? Math.max(1, R.near) : 0); gl.uniform1f(U.uFlat, o.flat ? 1 : 0); gl.uniform2f(U.uOff, o.off ? o.off[0] : 0, o.off ? o.off[1] : 0);
       if (o.blend) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, o.blend === 'add' ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); } else { gl.disable(gl.BLEND); gl.depthMask(true); }
       if (o.bias) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-o.bias, -o.bias * 2); }
       /* R.marking = true while the racing cars are drawn: their pixels are remembered. Things drawn with clear: 1 (smoke, fireballs) stay off those pixels, so nothing makes a car flicker or vanish */

@@ -1,6 +1,7 @@
 /* What the weather is like at each strip, and what it does to a race. Plain numbers and chance, no drawing and no physics, so Node and the lobby can use it too.
      FT.weather.day(track, seed, o) -> { seed, wx, starter }    the same seed gives the same day on every phone.  o: { wx: that one, starter: that one, calm: always clear, solo: nobody to race, so no hurricane and no flag }
      FT.weather.of(day)             -> its kind, see KINDS
+     FT.weather.wild(track)         -> true where a hurricane can come. There a second tap on the key that starts a race calls it (ui.js)
      FT.weather.note(cfg)           -> a line for the time slip: what the weather was and what it did to everybody, '' when there is nothing to say. 46 letters fit on the slip
    Where the chances come from and how the numbers were found: docs/WEATHER.md. */
 (function (g) {
@@ -42,7 +43,7 @@
     /* Goes up when cost, dial, mark, chill or head change: two phones may only race each other in weather when this number is the same on both. The rest of KINDS is only looks and may differ.
        The same seed gives the same day for as long as TABLE, the order in it and the order of the three throws in day() stay as they are. So the lobby sends the finished day, all of it, never just the seed. */
     RULES: 1,
-    of: day => KINDS[day && day.wx] || KINDS.clear,
+    of: day => KINDS[day && day.wx] || KINDS.clear, wild: track => !!(TABLE[track] || {}).hurricane,
     day(track, seed, o) {
       o = o || {}; seed = seed >>> 0; const r = dice(seed), T = TABLE[track] || { clear: 1 }; let sum = 0; for (const k in T) sum += T[k]; let x = r() * sum, wx = 'clear'; for (const k in T) { x -= T[k]; if (x < 0) { wx = k; break; } }
       const maybe = r(), hair = Math.floor(r() * 4); if (o.calm) wx = 'clear'; if (o.wx && Object.prototype.hasOwnProperty.call(KINDS, o.wx)) wx = o.wx; if (wx === 'hurricane' && o.solo && !o.wx) wx = 'storm';
@@ -50,7 +51,7 @@
     },
     note(cfg) {
       const k = W.of(cfg && cfg.day); if (!k.text) return '';
-      return k.text + (cfg.type === 'bracket' && cfg.lanes.length > 1 ? k.dial ? '. Dials moved up ' + sec(k.dial) : '' : k.cost >= .1 ? '. About ' + sec(k.cost) + ' slower' : '');
+      return (k.storm && cfg.lanes.length < 2 ? k.name : k.text) + (cfg.type === 'bracket' && cfg.lanes.length > 1 ? k.dial ? '. Dials moved up ' + sec(k.dial) : '' : k.cost >= .1 ? '. About ' + sec(k.cost) + ' slower' : '');
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
