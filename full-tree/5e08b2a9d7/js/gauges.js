@@ -65,12 +65,15 @@
      top: end of the scale (grows with a tuned car)   from, to, R / sq / line: the scale   w: its width   fill: colours along it, off: where the needle has not been
      cut: black lines every so many rpm (short: only the thousands go all the way)   block, lamp: art pixels from one to the next   comb: fine teeth   trace: a row of lights outside
      num: numbers in the scale (ink: black ones), big: inside it, under: below a straight one   warn: a yellow line before the red one   flag: the red pointer people set at the redline
+     out: numbers outside of it, drop: room for them on top, stem: a needle that stops short instead of going all the way to the middle
      hand: the needle, or 'arrow' and 'caret'   hub   digits   dials: small round gauges, [x, y, radius, width, colour]   bar: a second row for boost   row: lights that close in on the mark   bulb: shift light
      wake: 'sweep' = to the end and back when it comes on, else it just comes up from zero */
   const B = 0, S = 1, DEF = {
     nova: { name: 'Column tach with a red pointer at the limit', top: 6000, from: -118, to: 118, R: [36, 24], w: [8, 6], fill: ['gold', 'yellow', 'yellow', 'yellow'], cut: 1000, hand: 'white', hub: 'steel', flag: 1 },
+    ventura: { name: 'Flat fan with a red needle, like its dash', top: 6000, drop: [4, 4], from: -37, to: 37, R: [62, 42], w: [8, 6], fill: ['ivory'], off: 'dusk', comb: [500, 1000], out: [1000, 2000], hand: 'red', stem: [21, 14] },
     elcamino: { name: 'White face column tach with a blue line', top: 8000, from: [-133, -120], to: [133, 120], R: [32, 24], w: [9, 7], fill: ['ivory'], off: 'dusk', cut: 500, short: 1, num: [1000, 2000], ink: 1, stripe: 1, hand: 'red', hub: 'steel' },
     chevelle: { name: 'Round gauge of the sport dash', top: 7000, from: -108, to: 108, R: [36, 24], w: [5, 4], fill: ['yellow'], cut: 500, big: [1000, 2000], hand: 'orange', thick: 1, hub: 'coal' },
+    firebird: { name: 'Factory tach, out on the hood', top: 8000, drop: [4, 4], from: -90, to: 90, R: [31, 20], w: [8, 6], fill: ['ice'], off: 'navy', comb: [500, 1000], out: [1000, 2000], hand: 'orange', hub: 'coal' },
     mustang: { name: 'Half-round dash tach with the orange needle', top: 7000, from: -96, to: 98, R: [36, 24], w: [8, 6], fill: ['orange'], cut: 500, short: 1, num: [1000, 2000], warn: 1000, hand: 'orange', thick: 1, hub: 'coal' },
     ttype: { name: 'Factory light bars, revs over boost', top: 6000, line: [[[4, 7], [80, 7]], [[4, 6], [54, 6]]], w: [9, 6], fill: ['orange'], off: 'rust', block: [4, 3], under: [1000, 2000], hand: 'caret', digits: 'd', bar: [[4, 40, 76, 5], [4, 27, 50, 4]], word: [1, 0], wake: 'sweep' },
     gn: { name: 'Round tach with a boost gauge beside it', top: 8000, from: [-120, -118], to: [82, 80], R: [36, 24], w: [8, 6], fill: ['gold'], cut: 1000, num: [1000, 2000], hand: 'orange', hub: 'coal', dials: [[[72, 50, 9, 3.4, 'sky']], [[50, 35, 6.5, 2.6, 'sky']]] },
@@ -91,14 +94,15 @@
   function tach(spec, opt) {
     colours(); const k = opt && opt.size === 'small' ? S : B, D = DEF[spec.id] || DEF.nova, W = k ? 58 : 84, H = k ? 42 : 60, N = W * H, pick = v => Array.isArray(v) ? v[k] : v;
     const red = spec.red; let top = D.top; while (red > top * .96) top += D.grow || 1000;
-    const pad = k ? 5 : 6, R = pick(D.R) || 0, sq = D.sq && D.sq[k], cx = W / 2, cy = pad + (sq ? sq[1] : R), w = pick(D.w), line = D.line && D.line[k];
+    const pad = k ? 5 : 6, R = pick(D.R) || 0, sq = D.sq && D.sq[k], cx = W / 2, cy = pad + (pick(D.drop) || 0) + (sq ? sq[1] : R), w = pick(D.w), line = D.line && D.line[k];
     const tr = line ? along(line.length > 2 ? bend(line) : line) : round({ cx, cy, R, sq, from: pick(D.from), to: pick(D.to) });
     const P = new FT.Px(W, H), im = P.c.createImageData(W, H), px = new Uint32Array(im.data.buffer), still = new Uint32Array(N), fixed = new Uint32Array(N), mask = new Uint8Array(N), q = { t: 0, d: 0, len: 1 }, p = { x: 0, y: 0, nx: 0, ny: 0, r: 0 };
     const cells = [], area = [], RIM = k ? 2 : 3, small = [], inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 
     /* numbers, as a stencil in the scale or with a black edge inside it */
     const letters = (P, each, deep, F, C) => { for (let v = each; v < top - each * .2; v += each) { tr.point(v / top, p); const s = D.under ? String(v / 100) : String(v / 1000), wd = FT.Px.width(s, F), h = F.font === 5 ? 7 : 5; P.text(Math.round(p.x + p.nx * deep - wd / 2), Math.round(p.y + p.ny * deep - h / 2), s, C, F); } };
-    const sten = new FT.Px(W, H), over = new FT.Px(W, H), num = pick(D.num), big = pick(D.big), under = pick(D.under); if (num) letters(sten, num, w / 2, { font: 3 }, '#fff');
+    const sten = new FT.Px(W, H), over = new FT.Px(W, H), num = pick(D.num), big = pick(D.big), under = pick(D.under), out = pick(D.out), outs = []; if (num) letters(sten, num, w / 2, { font: 3 }, '#fff');
+    if (out) { const O = new FT.Px(W, H); letters(O, out, k ? -4.6 : -5.6, { font: 3 }, '#eef2f6'); O.outline('#08090c'); const d = new Uint32Array(O.c.getImageData(0, 0, W, H).data.buffer.slice(0)); for (let i = 0; i < N; i++) if (d[i]) { tr.at(i % W, i / W | 0, q); outs.push({ i, c: d[i], t: Math.round(q.t * top / out) * out / top, b: 0 }); } }
     if (big) letters(over, big, w + (k ? 5 : 6), { font: k ? 3 : 5 }, '#eef2f6'); if (under) letters(over, under, w + (k ? 9.5 : 11), { font: 3 }, '#ffd9a8');
 
     /* every pixel of the scale: from which revs on it is lit (v), where it sits (c, for the colour), how light it is (s) */
@@ -128,6 +132,7 @@
 
     over.outline('#08090c'); const od = new Uint32Array(over.c.getImageData(0, 0, W, H).data.buffer.slice(0)); for (let i = 0; i < N; i++) if (od[i] && !mask[i]) fixed[i] = od[i];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (mask[i] || fixed[i]) continue; let e = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (inside(x + a, y + b) && mask[(y + b) * W + x + a]) e = 1; if (e) fixed[i] = INK; }
+    for (const m of outs) { m.b = fixed[m.i]; if (mask[m.i]) m.c = m.b; }
     const hub = []; if (D.hub) { const r = k ? 3 : 4.4, C = paint(D.hub); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const a = x + .5 - cx, b = y + .5 - cy, m = hyp(a, b); if (m <= r + 1.2) hub.push(y * W + x, m > r ? INK : a + b * 1.4 < -r * .6 ? C[0] : a + b * 1.4 > r * .7 ? C[2] : C[1]); } }
 
     /* the scale's colours: dark, lit, and brightest right at the pointer */
@@ -154,6 +159,7 @@
     function gate(lo, hi, best, glow) {
       st.lo = lo; st.hi = hi; st.best = best; st.glow = glow; gn = 0; if (!(hi > lo)) return; const C = U.gate[glow], edge = glow > 1 ? GLOW : INK, l = lo / top, h = hi / top, side = (h - l) * mean < 9 ? 0 : k ? 1.5 : 1.7;          // a narrow stretch keeps all its green
       for (const m of nums) { const hide = m.t > l - 3.9 / mean && m.t < h + 3.9 / mean; on[m.j] = hide ? m.x : INK; peak[m.j] = hide ? m.z : INK; still[m.i] = hide ? m.y : D.ink ? INK : PALE; }      // no half numbers beside the gate
+      for (const m of outs) still[m.i] = m.t > l - 5.2 / mean && m.t < h + 5.2 / mean ? m.b : m.c;
       for (const c of area) { const a = Math.max(l - c.t, c.t - h) * c.len; if (a > 1.05) continue; if (a <= 0 && c.d > -RIM) { const f = (c.d + RIM) / (w + RIM); gi[gn] = c.i; gc[gn++] = C[f < .2 ? 0 : f < .74 ? 1 : 2]; } else if (c.d > -RIM - 1.15) { gi[gn] = c.i; gc[gn++] = edge; } }
       tr.point(best / top, p); const far = RIM + 2.6, z = Math.ceil(far + w + 2); for (let y = Math.max(0, Math.floor(p.y - z)); y < Math.min(H, p.y + z); y++) for (let x = Math.max(0, Math.floor(p.x - z)); x < Math.min(W, p.x + z); x++) {
         const X = x + .5 - p.x, Y = y + .5 - p.y, u = X * p.nx + Y * p.ny, v = Math.abs(X * -p.ny + Y * p.nx); if (u < -far - 1.1 || u > w || gn >= gi.length) continue;
@@ -162,7 +168,7 @@
     }
     function digits(v, C, edge) { let e = v > 0 ? Math.min(9999, Math.round(v / 10) * 10) : 0, x = dx + 3 * (F.w + 1); for (let j = 0; j < 4 && (e || !j); j++) { const G = F.n[e % 10]; e = Math.floor(e / 10); for (let i = 0; i < G.edge.length; i += 2) { const Y = dy + G.edge[i + 1]; if (Y < H) px[Y * W + x + G.edge[i]] = edge; } for (let i = 0; i < G.body.length; i += 3) px[(dy + G.body[i + 1]) * W + x + G.body[i]] = C[G.body[i + 2]]; x -= F.w + 1; } }
 
-    still.set(fixed); const col = paint(D.hand), core = D.core ? paint(D.core)[1] : 0, fat = D.thick ? 1.3 : 1, arrow = D.hand === 'arrow', caret = D.hand === 'caret', halo = 2.2 / mean;
+    still.set(fixed); for (const m of outs) if (!mask[m.i]) still[m.i] = m.c; else m.b = m.c = fixed[m.i]; const col = paint(D.hand), core = D.core ? paint(D.core)[1] : 0, fat = D.thick ? 1.3 : 1, arrow = D.hand === 'arrow', caret = D.hand === 'caret', halo = 2.2 / mean;
     function draw(o) {
       const lit = !!o.on, T = now(), dt = Math.min(.1, (T - st.last) / 1000), near = o.near >= 0 ? o.near : o.hi > o.lo ? 1 - Math.abs(o.rpm - o.best) / (o.hi - o.lo) * 2 : 0, glow = !lit ? 0 : near > .93 ? 3 : near > .8 ? 2 : near > .55 ? 1 : 0, spool = o.spool === null || o.spool === undefined ? 0 : clamp(o.spool, 0, 1); st.last = T;
       if (lit && !st.awake) st.t0 = T; st.awake = lit; if (o.lo !== st.lo || o.hi !== st.hi || o.best !== st.best || glow !== st.glow) gate(o.lo, o.hi, o.best, glow);
@@ -173,7 +179,7 @@
       if (lit) for (let s = 0; s < lights.length; s++) { const l = lights[s]; if (near >= l.from || e < 1) for (let i = 0; i < l.L.length; i += 2) px[l.L[i]] = l.L[i + 1]; }
       if (bulb && lit && (t > r0 * .985 || e < .8)) for (let i = 0; i < shine.length; i += 2) px[shine[i]] = shine[i + 1];
       digits(o.rpm, U.count[glow], glow > 1 ? GLOW : INK); tr.point(t, p);
-      if (arrow) hand(px, U.white, w + 1.2, w + (k ? 12 : 19), k ? 1.7 : 2.6, k ? 1.7 : 2.6, k ? 5 : 7.5, k ? 4 : 5.6, U.orange[1]); else if (caret) hand(px, U.white, w - 1, w + (k ? 6 : 9) - (D.under ? 1.5 : 0), k ? 1.3 : 2, k ? 1.3 : 2, k ? 4 : 6, k ? 3 : 4.6, 0); else hand(px, col, w - 1.4, p.r, (k ? .8 : 1) * fat, (k ? 1.7 : 2.5) * fat, 0, 0, core);
+      if (arrow) hand(px, U.white, w + 1.2, w + (k ? 12 : 19), k ? 1.7 : 2.6, k ? 1.7 : 2.6, k ? 5 : 7.5, k ? 4 : 5.6, U.orange[1]); else if (caret) hand(px, U.white, w - 1, w + (k ? 6 : 9) - (D.under ? 1.5 : 0), k ? 1.3 : 2, k ? 1.3 : 2, k ? 4 : 6, k ? 3 : 4.6, 0); else hand(px, col, w - 1.4, D.stem ? w + pick(D.stem) : p.r, (k ? .8 : 1) * fat, (k ? 1.7 : 2.5) * fat, 0, 0, core);
       for (let i = 0; i < hub.length; i += 2) px[hub[i]] = hub[i + 1];
       if (!lit) for (let i = 0; i < N; i++) if (px[i]) px[i] = ((px[i] >>> 1 & 0x7f7f7f) | 0xff000000) >>> 0;
       P.c.putImageData(im, 0, 0);

@@ -134,7 +134,7 @@
      I L O U, so it can be texted, read aloud or pasted with a whole message around it.
      Parts and settings come last, after a 1. The version before stops reading there. A code without them is an old one, or has nothing to say about them. */
   const AB = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-  const ORDER = 'nova elcamino mustang ttype chevelle challenger ctsv2 callaway ram ctsv3 charger elcaminols impala novals dragpak magnum demon gn'.split(' ');   // part of the format: only ever add at the end
+  const ORDER = 'nova elcamino mustang ttype chevelle challenger ctsv2 callaway ram ctsv3 charger elcaminols impala novals dragpak magnum demon gn ventura firebird'.split(' ');   // part of the format: only ever add at the end
   const FLAGS = ['sound', 'beeps', 'buzz', 'autostage', 'autoshift', 'lefty'];
   function sum(t) { let h = 0x811c9dc5 ^ 6400; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193); h ^= h >>> 13; } h = Math.imul(h ^ h >>> 16, 0x85ebca6b); h ^= h >>> 15; return digits(h >>> 2, 6); }
   const digits = (v, n) => { let s = ''; for (let i = 0; i < n; i++) { s = AB[v % 32] + s; v = Math.floor(v / 32); } return s; };

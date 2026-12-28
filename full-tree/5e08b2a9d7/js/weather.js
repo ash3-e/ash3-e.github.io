@@ -29,11 +29,11 @@
     hurricane: kind('Hurricane', 'Hurricane. Double money', { cost: .7, dial: .6, grip: .785, mark: .87, chill: 1.35, head: 7, cover: 1, dark: .65, sun: 0, haze: .75, rain: 1, wet: 1, wind: 34, gust: 18, bolts: 22, crowd: 0, storm: true })
   };
   /* Chances in percent. The places as they are: an October day in the hills of western Pennsylvania, a summer night in eastern Ohio, a day out of the whole year in south Florida.
-     Standard weather comes most often everywhere. The hurricane is five races in a hundred at the Florida strip, because that is what was asked for. */
+     Standard weather comes most often everywhere. The hurricane is ten races in a hundred at the Florida strip, because that is what was asked for. */
   const TABLE = {
     keystone: { clear: 36, fair: 17, overcast: 14, leaves: 10, fog: 6, drizzle: 8, rain: 7, flurries: 2 },
     quaker: { clear: 48, fair: 17, overcast: 9, fog: 8, drizzle: 4, rain: 5, storm: 9 },
-    moroso: { clear: 38, fair: 24, overcast: 7, sunshower: 11, rain: 5, storm: 10, hurricane: 5 }
+    moroso: { clear: 35, fair: 22, overcast: 7, sunshower: 11, rain: 5, storm: 10, hurricane: 10 }
   };
   const FLAG = { quaker: ['clear'] };      // where the flag starter may turn up: at the night strip, under a clear sky
   const dice = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };

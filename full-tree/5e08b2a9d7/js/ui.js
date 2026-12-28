@@ -125,42 +125,44 @@
     ram: { L: 5.2, H: 1.88, bot: .42, top: [[0, 1.08], [.008, 1.24], [.42, 1.24], [.66, 1.2], [.8, 1.18], [.975, 1.13], [1, 1.05]], cab: [.395, .42, .56, .675], w: [.2, .80, .385, .385], p: [], c: '#e6e9ea' }
   };
   const like = (a, o) => Object.assign({}, BODY[a], o);
+  BODY.ventura = like('nova', { c: '#d3151f', roof: '#eef1f4', w: [.215, .80, .365, .335] });
+  BODY.firebird = { L: 4.86, H: 1.345, top: [[0, .80], [.02, .86], [.145, .955], [.22, .985], [.5, .955], [.78, .945], [.93, .865], [1, .80]], cab: [.125, .30, .50, .622], w: [.218, .783, .36, .345], p: [.37], roof: '#efede2', c: '#7b8030' };
   BODY.novals = like('nova', { c: '#2a94e6', w: [.215, .80, .365, .335] }); BODY.gn = like('regal', { c: '#1f2129', w: [.205, .80, .365, .32] });
   BODY.dragpak = like('challenger', { c: '#eceeef', w: [.205, .80, .385, .335] }); BODY.demon = like('challenger', { c: '#7a37bd', w: [.205, .80, .37, .37] });
   const DARK = { x: ['#0a0b10', '#12141b', '#1b1e27', '#262a35', '#353a48', '#565e70', '#98a3b8'], elcamino80: ['#0a0c14', '#10141f', '#18202f', '#212b40', '#2f3c58', '#51628a', '#93a7cc'], impala: ['#0b0a10', '#14121b', '#1e1b27', '#292634', '#3a3647', '#5e586e', '#a19bb2'] };
-  const RIM7 = { drag: ['..aaa..', '.abcba.', 'abaaaba', 'acabaca', 'abaaaba', '.abcba.', '..aaa..'], five: ['..aaa..', '.acaca.', 'accacca', 'aaabaaa', 'acacaca', '.aacaa.', '..aaa..'], steel: ['..bbb..', '.baaab.', 'baacaab', 'bacacab', 'baacaab', '.baaab.', '..bbb..'], multi: ['..aaa..', '.abaca.', 'aabacba', 'acabaca', 'abcabaa', '.acaba.', '..aaa..'] };
-  const RIM6 = { drag: ['.aaaa.', 'abccba', 'acaaca', 'acaaca', 'abccba', '.aaaa.'], steel: ['.bbbb.', 'baaaab', 'baccab', 'baccab', 'baaaab', '.bbbb.'] };
-  const RIMC = { steel: ['#dde2e7', '#a7afb9', '#767f8a'], drag: ['#eef2f5', '#aab2bb', '#4d545e'], five: ['#e3e8ec', '#aab2bb', '#4d545e'], multi: ['#d9dfe4', '#98a1ab', '#565e69'], black: ['#6d7380', '#4a4f5a', '#23252c'] };
-  const RIMS = { nova: 'steel', novals: 'five', elcamino: 'five', mustang: 'multi', regal: 'five', chevelle: 'drag', challenger: 'black', impala: 'drag', cts2: 'multi', cts3: 'multi', camaro: 'black', charger: 'black', elcamino80: 'five', magnum: 'black', ram: 'five', dragpak: 'drag', demon: 'black', gn: 'drag' };
+  const RIM7 = { drag: ['..aaa..', '.abcba.', 'abaaaba', 'acabaca', 'abaaaba', '.abcba.', '..aaa..'], five: ['..aaa..', '.acaca.', 'accacca', 'aaabaaa', 'acacaca', '.aacaa.', '..aaa..'], lip: ['..aaa..', '.acbca.', 'abbcbba', 'acbbbca', 'acbcbca', '.abcba.', '..aaa..'], steel: ['..bbb..', '.baaab.', 'baacaab', 'bacacab', 'baacaab', '.baaab.', '..bbb..'], multi: ['..aaa..', '.abaca.', 'aabacba', 'acabaca', 'abcabaa', '.acaba.', '..aaa..'] };
+  const RIM6 = { lip: ['.aaaa.', 'acbbca', 'abccba', 'abccba', 'acbbca', '.aaaa.'], drag: ['.aaaa.', 'abccba', 'acaaca', 'acaaca', 'abccba', '.aaaa.'], steel: ['.bbbb.', 'baaaab', 'baccab', 'baccab', 'baaaab', '.bbbb.'] };
+  const RIMC = { steel: ['#dde2e7', '#a7afb9', '#767f8a'], drag: ['#eef2f5', '#aab2bb', '#4d545e'], five: ['#e3e8ec', '#aab2bb', '#4d545e'], multi: ['#d9dfe4', '#98a1ab', '#565e69'], black: ['#6d7380', '#4a4f5a', '#23252c'], lip: ['#e3e8ec', '#69707c', '#15161a'] };
+  const RIMS = { nova: 'steel', novals: 'five', elcamino: 'five', mustang: 'multi', regal: 'five', chevelle: 'drag', challenger: 'black', impala: 'drag', cts2: 'multi', cts3: 'multi', camaro: 'black', charger: 'black', elcamino80: 'five', magnum: 'black', ram: 'five', dragpak: 'drag', demon: 'black', gn: 'drag', ventura: 'lip', firebird: 'multi' };
   const along = (l, t) => { let i = 1; while (i < l.length - 1 && l[i][0] < t) i++; const a = l[i - 1], b = l[i], k = clamp((t - a[0]) / (b[0] - a[0] || 1), 0, 1); return a[1] + (b[1] - a[1]) * k; };
 
   // 68 x 30 pixels, nose to the right, wheels on the bottom row
   const carArt = id => memo('car' + id, () => {
     const Px = FT.Px, name = C(id).body, b = BODY[name] || BODY.nova, W = 68, G = 29, sx = 12.1, sy = 14.4, len = b.L * sx, x0 = Math.round((W - len) / 2), X = t => x0 + t * len, Y = m => G - m * sy, is = (...n) => n.includes(name);
     const p = new Px(W, 30), rgb = Px.rgb(b.c), lum = rgb[0] * .3 + rgb[1] * .59 + rgb[2] * .11, dark = lum < 60, white = lum > 200, K = '#0c0d11', CH = '#dfe5ea', CD = '#8d97a3';
-    const R = dark ? DARK[name] || DARK.x : white ? Px.ramp(b.c, 7, .42, 1.25) : Px.ramp(b.c, 7, .38, 1.6), cab = b.cab, belt = along(b.top, .5), low = b.bot || .22, rr = b.hr || b.H, bt = t => along(b.top, t);
+    const R = dark ? DARK[name] || DARK.x : white ? Px.ramp(b.c, 7, .42, 1.25) : Px.ramp(b.c, 7, .38, 1.6), RT = b.roof ? Px.ramp(b.roof, 7, .42, 1.25) : R, cab = b.cab, belt = along(b.top, .5), low = b.bot || .22, rr = b.hr || b.H, bt = t => along(b.top, t);
     const roof = t => t < cab[0] || t > cab[3] ? 0 : t < cab[1] ? bt(cab[0]) + (rr - bt(cab[0])) * Math.pow((t - cab[0]) / (cab[1] - cab[0]), .86) : t <= cab[2] ? rr + (b.H - rr) * (t - cab[1]) / (cab[2] - cab[1]) : bt(cab[3]) + (b.H - bt(cab[3])) * (1 - Math.pow((t - cab[2]) / (cab[3] - cab[2]), 1.05));
     const col = [];
     for (let x = Math.round(X(0)); x < Math.round(X(1)); x++) {
       const t = (x + .5 - x0) / len, top = Math.round(Y(Math.max(bt(t), roof(t)))), sh = Math.round(Y(bt(t))), bot = Math.round(Y(low + (t < .06 ? (.06 - t) * 2.2 : t > .94 ? (t - .94) * 2 : 0)));
       col.push([x, t, top, sh, bot]);
-      for (let y = top; y < bot; y++) { const k = (y - sh) / (bot - sh), i = y < sh ? 4.7 : k < .14 ? 5 : k < .34 ? 4 : k < .44 ? 3 : k < .62 ? 2.9 : k < .74 ? 2.5 : k < .9 ? 2 : 1, f = Math.floor(i), q = i - f; p.px(x, y, Px.mix(x, y, q < .25 ? 0 : q > .75 ? 1 : q, R[f], R[Math.min(6, f + 1)])); }
-      p.px(x, top, R[6]);
+      for (let y = top; y < bot; y++) { const k = (y - sh) / (bot - sh), i = y < sh ? 4.7 : k < .14 ? 5 : k < .34 ? 4 : k < .44 ? 3 : k < .62 ? 2.9 : k < .74 ? 2.5 : k < .9 ? 2 : 1, f = Math.floor(i), q = i - f; p.px(x, y, Px.mix(x, y, q < .25 ? 0 : q > .75 ? 1 : q, (y < sh ? RT : R)[f], (y < sh ? RT : R)[Math.min(6, f + 1)])); }
+      p.px(x, top, (top < sh ? RT : R)[6]);
     }
     const cl = Math.round(Y(belt - .14)); for (const q of col) if (q[1] > .03 && q[1] < .97) p.px(q[0], cl + (q[1] > .9 ? 1 : 0), R[6]);
     const win = [[X(cab[0] + (b.hr ? .045 : .055)), Y(bt(cab[0]) + .03)], [X(cab[1] + .012), Y(rr - .085)], [X(cab[2] - .002), Y(b.H - .085)], [X(cab[3] - .035), Y(bt(cab[3]) + .03)]];
     p.poly(win, (x, y) => { const k = (x + (y - 10) * .9) % 13; return k < 2.4 && k >= 0 ? '#3d5a70' : k >= 3.4 && k < 4.2 ? '#3d5a70' : '#16202c'; });
     const bar = (t0, h1, t1, h0, c) => p.rect(X(t0), Y(h1), Math.max(1, Math.round(X(t1)) - Math.round(X(t0))), Math.max(1, Math.round(Y(h0)) - Math.round(Y(h1))), c);
-    const four = is('impala', 'cts2', 'cts3', 'charger', 'magnum'), classic = is('nova', 'novals', 'elcamino', 'chevelle', 'elcamino80');
-    for (const t of b.p) for (let y = Math.round(Y(b.H - .07)); y < Math.round(Y(belt)); y++) p.rect(X(t), y, four ? 1 : 2, 1, dark || !four ? R[4] : K);
-    const post = (t0, t1) => { for (const q of col) if (q[1] >= t0 && q[1] < t1) for (let y = q[2] + 1; y <= q[3] + 1; y++) p.px(q[0], y, R[y < q[2] + 2 ? 5 : 4]); };
-    if (is('nova', 'novals', 'chevelle', 'challenger', 'demon', 'dragpak')) post(cab[0], b.p[0] - .075); if (is('camaro')) post(cab[0], .30); if (is('regal', 'gn')) post(cab[0], .31);
+    const four = is('impala', 'cts2', 'cts3', 'charger', 'magnum'), classic = is('nova', 'novals', 'elcamino', 'chevelle', 'elcamino80', 'ventura', 'firebird');
+    for (const t of b.p) for (let y = Math.round(Y(b.H - .07)); y < Math.round(Y(belt)); y++) p.rect(X(t), y, four ? 1 : 2, 1, dark || !four ? RT[4] : K);
+    const post = (t0, t1) => { for (const q of col) if (q[1] >= t0 && q[1] < t1) for (let y = q[2] + 1; y <= q[3] + 1; y++) p.px(q[0], y, RT[y < q[2] + 2 ? 5 : 4]); };
+    if (is('nova', 'novals', 'ventura', 'chevelle', 'challenger', 'demon', 'dragpak')) post(cab[0], b.p[0] - .075); if (is('firebird')) post(cab[0], .295); if (is('camaro')) post(cab[0], .30); if (is('regal', 'gn')) post(cab[0], .31);
     if (b.sail) for (let x = Math.round(X(b.sail)); x < Math.round(X(cab[1])); x++) { const k = (x - X(b.sail)) / (X(cab[1]) - X(b.sail)), y0 = Math.round(Y(bt(.3) + (b.H - bt(.3)) * k)); for (let y = y0; y <= Math.round(Y(bt(.3))); y++) p.px(x, y, y === y0 ? R[6] : R[4]); }
     const dr = four ? [b.p[b.p.length - (b.p.length > 2 ? 3 : 2)], b.p[b.p.length > 2 ? 1 : 1], cab[3] - .01] : b.p.length ? [b.p[0] - .02, cab[3] - .01] : [cab[1] - .02, cab[3] - .01];
     for (const d of dr) for (let y = Math.round(Y(belt - .02)); y < Math.round(Y(low + .12)); y++) p.px(X(d), y, R[1]);
     for (const d of dr.slice(0, -1)) p.rect(X(d) + 2, Y(belt - .12), 3, 1, dark ? '#9aa3b4' : white ? '#7d8590' : R[1]);
     for (const q of col) { p.px(q[0], q[4] - 1, R[0]); if (classic && q[1] > .05 && q[1] < .95) p.px(q[0], q[4] - 2, CD); }
-    const bump = is('gn') ? '#2c2f3a' : classic || is('ram') ? CH : CD; if (classic || is('regal', 'gn')) { bar(-.012, .64, .03, .49, bump); bar(.97, .64, 1.012, .49, bump); }
+    const bump = is('gn') ? '#2c2f3a' : classic || is('ram') ? CH : CD; if (classic || is('regal', 'gn')) { bar(-.012, .64, .03, .49, bump); if (!is('firebird')) bar(.97, .64, 1.012, .49, bump); }
     if (is('ram')) { bar(-.012, .78, .03, .62, CH); bar(.965, .78, 1.012, .6, CH); bar(.05, 1.09, .95, 1.04, '#2f5b45'); p.rect(X(.392), Y(1.24), 1, 9, R[1]); }
     bar(.965, belt - .16, .99, belt - .32, is('regal', 'gn') ? '#f0a43a' : '#ffe9b0'); bar(.003, belt - .14, .03, belt - .34, '#ff3a2e'); if (!classic && !is('ram')) bar(.945, belt - .34, .97, belt - .40, '#ff9a2e');
     // what makes each one itself
@@ -169,6 +171,8 @@
     if (is('demon', 'challenger', 'dragpak')) { p.rect(X(0) - 1, Y(1.2), 6, 1, K).rect(X(.02), Y(1.13), 2, 1, K); if (!is('challenger')) p.rect(X(.7), Y(1.2), 10, 2, is('dragpak') ? '#17181c' : R[2]).rect(X(.7) + 9, Y(1.2), 2, 2, K); }
     if (is('camaro')) { bar(.33, .95, .37, .72, '#b98a00'); p.rect(X(0) - 1, Y(1.18), 6, 1, K).rect(X(.03), Y(1.11), 2, 1, K); for (const q of col) if ((q[1] > cab[1] && q[1] < cab[2]) || q[1] > .64 || q[1] < .12) p.px(q[0], q[2], K); }
     if (is('chevelle')) { for (const q of col) if (q[1] > .63 && q[1] < .97) p.px(q[0], q[2], K); p.rect(X(.66), Y(1.06), 11, 1, R[5]); }
+    if (is('ventura')) { for (const q of col) if (q[1] > .64 && q[1] < .955) p.px(q[0], q[2], '#2e3138').px(q[0], q[2] + 1, '#454952'); p.rect(X(.735), Y(1.13), 9, 1, '#dfe4e9').rect(X(.715), Y(1.13) + 1, 11, 1, '#aab2bb').rect(X(.70), Y(1.13) + 2, 12, 1, '#7d858f').rect(X(.735) + 8, Y(1.13) + 1, 1, 2, K); }
+    if (is('firebird')) { bar(.978, .80, 1.008, .46, CH); bar(.978, .52, 1.008, .46, CD); p.rect(X(.80), Y(1.0), 5, 1, R[6]).rect(X(.80) + 5, Y(1.0), 1, 1, K); }
     if (is('elcamino')) for (const q of col) if (q[1] > .04 && q[1] < .96) p.px(q[0], cl, K);
     if (is('charger')) { bar(.33, .93, .62, .86, R[1]); p.rect(X(0), Y(1.18), 5, 1, K).rect(X(.7), Y(1.1), 8, 1, R[2]); }
     if (is('cts3')) p.rect(X(0), Y(1.16), 5, 1, R[6]).rect(X(.7), Y(1.08), 9, 1, R[5]); if (is('novals')) p.rect(X(.68), Y(1.05), 13, 1, R[6]).rect(X(.7), Y(1.05) - 1, 9, 1, R[4]); if (is('impala')) bar(.03, .62, .97, .58, R[5]);
@@ -345,6 +349,10 @@
 
   /* ---- setting up a race ---- */
   const TRACKS = { keystone: ['Keystone', 'Keystone Raceway Park', 'New Alexandria, PA', 'October afternoon. The leaves are turning.'], quaker: ['Quaker City', 'Quaker City Motorsports Park', 'Salem, OH', 'Friday night, under the lights.'], moroso: ['Moroso', 'Palm Beach (old Moroso)', 'Jupiter, FL', 'High noon. Palm trees do not help.'] };
+  // every new race gets a strip out of the hat. The cards under Track still change it
+  const lot = () => { const ids = Object.keys(TRACKS); return ids[roll(ids.length)]; };
+  // o is the same object when somebody comes back to this screen from the garage: then the strip stays
+  function hat(o) { if (o.drawn) return; o.drawn = true; D().track = lot(); save(); }
   function plan() {
     const d = D(), s = d.setup || (d.setup = {}), fill = (o, q) => { for (const k in q) if (o[k] == null) o[k] = q[k]; return o; };
     fill(s, { type: 'heads', tree: 'full', skill: 'medium', rival: 'auto', dials: {}, dialAt: {}, duo: {} }); fill(s.duo, { a: d.car, b: d.car, number: '2', icon: ((d.icon || 0) + 1) % catN(), money: false, bet: 100, dials: {} });
@@ -405,7 +413,7 @@
   const garageList = () => FT.CARS.filter(c => owns(c.id)).map(c => c.id), turnOf = (L, id, n) => L[(L.indexOf(id) + n + L.length) % L.length];
 
   function single(o, s) {
-    const solo = o.mode === 'solo', P = plan(), d = D(); let foe = null, spin = 0;
+    const solo = o.mode === 'solo', P = plan(), d = D(); if (!solo) hat(o); let foe = null, spin = 0;
     const deal = () => P.rival === 'random' ? any(foe && foe.car) : fair(P.skill, P.type, foe && foe.car, P.rival === 'auto' ? undefined : P.rival);
     const cfg = () => ({ mode: solo ? 'solo' : 'bot', track: d.track, type: solo ? 'heads' : P.type, tree: P.tree, bet: 0, guide: !!o.guide, lanes: solo ? [me(null)] : [me(P.type === 'bracket' ? dialOf(P.dials, d.car) : null), foe] });
     const mine = side('p1', 'You', n => { d.car = turnOf(garageList(), d.car, n); save(); if (P.rival !== 'random') foe = bot(deal(), P.skill, P.type); upd(); }, key(api.garage ? 'Garage' : 'Cars', () => toGarage(d.car), 'sm', { pic: barn(1) }));
@@ -434,7 +442,7 @@
   }
 
   function double(o, s) {
-    const P = plan(), U = P.duo, d = D();
+    const P = plan(), U = P.duo, d = D(); hat(o);
     const cfg = () => { const br = P.type === 'bracket'; return { mode: 'duo', track: d.track, type: P.type, tree: P.tree, bet: U.money ? U.bet : 0, lanes: [{ car: U.a, tune: tuneOf(U.a), who: 'p1', number: d.number, icon: d.icon || 0, dial: br ? dialOf(P.dials, U.a) : null }, { car: U.b, tune: tuneOf(U.b), who: 'p2', number: U.number, icon: U.icon, dial: br ? dialOf(U.dials, U.b) : null }] }; };
     const step = k => n => { U[k] = turnOf(garageList(), U[k], n); save(); upd(); }, id1 = h('div.u-slotted'), id2 = h('div.u-slotted');
     const A = side('p1', 'Player 1', step('a'), id1), B = side('p2', 'Player 2', step('b'), id2);
@@ -598,12 +606,14 @@
     const fit = room => { const k = Math.floor(Math.min(box.clientWidth - 32, 400) / 150 * r) / r, q = Math.floor(Math.min(k, (room - 10) / H) * r) / r; size(p.cv, q >= 1.2 ? q : k); return q >= 1.2; };
     return { el, fit, run() { const s = cur, t0 = g.performance.now(); (function go(t) { if (cur !== s) return; const q = (t - t0) / 800; draw(Math.max(0, q)); if (q < 1.4) g.requestAnimationFrame(go); else draw(2); })(t0); } };
   }
-  // what RACE AGAIN does: a rematch after a loss, somebody new after a win unless you picked the rival yourself
+  // what RACE AGAIN does: a rematch after a loss, somebody new after a win unless you picked the rival yourself. The strip is a new one out of the hat, except in Test & tune
   function again(cfg, R) {
     const n = JSON.parse(JSON.stringify(cfg)), P = plan(), d = D(), br = cfg.type === 'bracket', A = n.lanes[0], B = n.lanes[1]; n.guide = false; A.number = d.number; A.icon = d.icon || 0; A.tune = tuneOf(A.car); if (cfg.mode === 'duo') B.tune = tuneOf(B.car); if (br) A.dial = dialOf(P.dials, A.car);
     if (cfg.mode === 'bot' && R.winner === 0 && (P.rival === 'auto' || P.rival === 'random')) n.lanes[1] = bot(P.rival === 'auto' ? fair(B.skill, cfg.type, B.car) : any(B.car), B.skill, cfg.type);
-    if (cfg.mode === 'duo' && br) B.dial = dialOf(P.duo.dials, B.car); return n;
+    if (cfg.mode === 'duo' && br) B.dial = dialOf(P.duo.dials, B.car); if (cfg.lanes.length > 1) n.track = d.track = lot(); return n;
   }
+  // who and where, on one line: a long name goes without its first word (Challenger Scat Pack)
+  const versus = (car, t) => { const at = ', ' + TRACKS[t][0].split(' ')[0]; let w = 'vs ' + car + at; if (w.length > 25 && car.includes(' ')) w = 'vs ' + car.slice(car.indexOf(' ') + 1) + at; return w; };
   const passes = {};                                                                               // the last test pass of each car, to say what a change was worth
   SCR.slip = (o, s) => {
     const cfg = o.cfg, R = o.result, pay = o.pay || {}, duo = cfg.mode === 'duo', solo = cfg.lanes.length < 2, net = cfg.mode === 'online' || !!o.session, bet = duo && cfg.bet > 0, mine = Math.max(0, cfg.lanes.findIndex(l => l.who === 'p1')), my = R.lanes[mine], car = cfg.lanes[mine].car, b = bestOf(car) || {};
@@ -615,7 +625,7 @@
     const purseEl = h('span.digits', money(was)), purse2 = h('span.digits', money(was2)), list = h('ul.u-lines'), nudge = h('div.u-nudgebox'), took = lines.some(q => q.label === 'Money match' && q.amount < 0), note = solo ? 'Test and tune. No money, no pressure.' : pay.note || (took ? (duo ? 'Player 2 takes' : 'They take') + ' the bet.' : lines.length ? '' : 'Nothing earned this time.');
     list.hidden = !lines.length; list.style.minHeight = lines.length * 20 + 'px';
     const pap = paper(cfg, R, first, mine), tray = h('div.u-tray', { 'aria-label': 'Time slip' }, pap), cam = camera(cfg, R, mine), next = net ? null : again(cfg, R), foe = cfg.mode === 'bot' && C(next.lanes[1].car).name; let done = false;
-    const redo = net ? key('Back to the lobby', () => api.online && api.online(), 'go.u-race') : key(bet ? 'New bet' : solo ? 'Go again' : 'Race again', () => bet ? open('setup', { mode: 'duo', bet: true }) : launch(next, redo), 'go.u-race', { sub: foe ? 'vs ' + foe : bet ? 'same cars, new number' : duo ? 'best of three?' : 'nobody is counting', race: !net && !bet });
+    const redo = net ? key('Back to the lobby', () => api.online && api.online(), 'go.u-race') : key(bet ? 'New bet' : solo ? 'Go again' : 'Race again', () => bet ? open('setup', { mode: 'duo', bet: true }) : launch(next, redo), 'go.u-race', { sub: foe ? versus(foe, next.track) : bet ? 'same cars, new number' : duo ? 'at ' + TRACKS[next.track][0] : 'nobody is counting', race: !net && !bet });
     const shop = cfg.garage && api.garage && key('Garage', () => FT.app && FT.app.race && FT.app.home ? FT.app.home('garage') : toGarage(cfg.garage), 'go.u-race', { pic: barn(1.5), sub: 'back on the lift' }); if (shop) { redo.className = 'key u-less'; const q = redo.querySelector('small'); if (q) q.remove(); }
     const gain = h('b'), gain2 = h('b'), well = (cls, t, e, v, w) => h('div.well.u-wal' + cls + (money(v).length > 8 ? '.long' : ''), h('small', h('span', t), w), e);
     const grow = (e, w, a, b, tick) => { if (a !== b) { put(w, (b > a ? '+' : '') + money(b - a)); w.className = b < a ? 'neg' : ''; e.parentNode.classList.add('hot'); later(900, () => e.parentNode.classList.remove('hot')); } count(e, a, b, 750, a === b ? '' : tick); };
@@ -635,7 +645,7 @@
       later(cam ? 1050 : 300, function run() { if (done) return; const c = ks[i++]; if (!c) return fin(); pap.style.transform = 'translateY(' + Math.max(0, H - c.offsetTop - c.offsetHeight - (i === ks.length ? 60 : 4)) + 'px)'; snd('print'); later(i < 6 ? 60 : 95, run); });
     };
     return h('section.u-scr.u-after', { 'aria-label': 'Time slip' }, h('div.u-verdict.' + v[0], { 'aria-live': 'polite' }, h('h1', v[1]), h('p', v[2]), notes.map(t => h('p.u-tip', t))), h('div.u-printer', cam && cam.el, tray, till), nudge,
-      h('div.u-keys', shop ? [redo, shop] : [!net && key('Home', () => show('home'), 'u-less', { sound: 'back' }), !net && key('Change', () => { trail = [{ n: 'home', o: {} }]; open('setup', { mode: cfg.mode, foe: next.lanes[1] }); }, 'u-less'), redo]));
+      h('div.u-keys', shop ? [redo, shop] : [!net && key('Home', () => show('home'), 'u-less', { sound: 'back' }), !net && key('Change', () => { trail = [{ n: 'home', o: {} }]; open('setup', { mode: cfg.mode, foe: next.lanes[1], drawn: true }); }, 'u-less'), redo]));
   };
 
   /* ---- settings ---- */

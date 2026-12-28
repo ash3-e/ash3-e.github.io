@@ -130,6 +130,7 @@
       paint(p) { paint(p, ls); if (ls) { p.wheel('r', .67, five); p.wheel('f', .69, five); } else { p.wheel('r', .60, rally, { letters: 1 }); p.wheel('f', .61, rally, { letters: 1 }); } }
     };
   };
+  FT.XBODY = { LINES, EDGE, MID, SILL, follow };                           // the same shell under another badge: ventura.js
   FT.car3d('nova', def(0));
   FT.car3d('novals', def(1));
 })(typeof window !== 'undefined' ? window : globalThis);

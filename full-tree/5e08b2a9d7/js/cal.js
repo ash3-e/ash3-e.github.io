@@ -2,9 +2,11 @@
 (typeof window!=="undefined"?window:globalThis).FT.CAL={
  "ram": {"P":127217,"mu":0.66841,"et":17.1,"mph":77,"P1":412303,"mu1":1.09062,"set":{"psi":13.5,"spark":10.5,"launch":1950,"light":3500,"final":2.78,"travel":3,"boost":64.5}},
  "elcaminols": {"P":94502,"mu":0.51394,"et":16.9,"mph":80,"P1":337658,"mu1":1.03689,"set":{"psi":11,"spark":22,"launch":2900,"light":5400,"final":3.48,"travel":3.5,"boost":19,"g1":2.02,"g2":1.36}},
+ "ventura": {"P":111711,"mu":0.45628,"et":16.5,"mph":84,"P1":455734,"mu1":1.62617,"set":{"psi":10.5,"spark":37,"launch":3350,"light":5850,"final":3.43,"travel":2.25,"g1":2.24,"g2":1.42}},
  "nova": {"P":128501,"mu":0.60088,"et":15.3,"mph":89,"P1":242311,"mu1":0.92293,"set":{"psi":10,"spark":37.5,"launch":2950,"light":5250,"final":3.76,"travel":3.75,"g1":2.11,"g2":1.39}},
  "impala": {"P":169702,"mu":0.55708,"et":15.1,"mph":92,"P1":413618,"mu1":1.29067,"set":{"psi":12,"spark":26,"launch":3000,"light":6100,"final":3.86,"travel":2.75,"boost":15.5}},
  "elcamino": {"P":170357,"mu":0.55027,"et":14.8,"mph":95,"P1":278110,"mu1":0.92412,"set":{"psi":12,"spark":32.5,"launch":3100,"light":5700,"final":4.11,"travel":3.75,"g1":2.83,"g2":1.8,"g3":1.3}},
+ "firebird": {"P":175174,"mu":0.51795,"et":14.7,"mph":98,"P1":275467,"mu1":1.00118,"set":{"psi":16,"spark":38.5,"launch":2950,"light":5550,"final":3.72,"travel":3.5}},
  "mustang": {"P":152757,"mu":0.5934,"et":14.4,"mph":97,"P1":270566,"mu1":1.06129,"set":{"psi":10,"spark":19,"launch":3350,"light":5500,"final":3.61,"travel":3.25,"boost":13,"g1":2.95,"g2":1.85,"g3":1.32}},
  "chevelle": {"P":188672,"mu":0.6366,"et":14.2,"mph":98,"P1":305081,"mu1":0.94262,"set":{"psi":11,"spark":37,"launch":3050,"light":5350,"final":3.79,"travel":3.75,"g1":2.07,"g2":1.38}},
  "gn": {"P":175008,"mu":0.72867,"et":13.9,"mph":99,"P1":523443,"mu1":1.63782,"set":{"psi":11.5,"spark":22.5,"launch":3350,"light":5650,"final":3.19,"travel":2.25,"boost":35,"g1":2.18,"g2":1.4}},
