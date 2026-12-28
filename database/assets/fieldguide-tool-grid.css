@@ -1,0 +1,17 @@
+/* Measure the desktop table from its text, without stretching into spare viewport height.
+   Leave room for the guide's 2px measurement allowance before it rounds to grid cells. */
+@media (min-width: 981px) and (min-height: 611px) {
+  @media (hover: hover), (pointer: fine), (pointer: none) {
+    .fieldguide-spread:not([data-ruled]) .fieldguide-ledger {
+      height: auto;
+      align-self: start;
+    }
+    .fieldguide-spread:not([data-ruled="aligned"]) .fieldguide-ledger tbody :is(th, td) {
+      padding-block: 0;
+      line-height: calc(var(--lp-grid-cell) - 2px);
+    }
+    .fieldguide-spread[data-ruled="aligned"] .fieldguide-ledger tbody td {
+      vertical-align: top;
+    }
+  }
+}
