@@ -7,7 +7,7 @@
    D.update(dt);                 after the cars, the cameras and the weather have moved (dt = 0 while the race is paused)
    D.draw(vp, eye, c, env);      before the racing cars are drawn, once for each picture
    D.caught(i)                   lane i was too slow (race.js): the tornado takes the car now, whatever the others are doing
-   D.lost(i) -> promise          lane i has lost: what the storm does with it. Resolves when the time slip may come, never later than 6.3 s. If the car is gone already it resolves soon
+   D.lost(i) -> promise          lane i has lost: what the storm does with it. Resolves when the time slip may come, never later than 8.3 s. If the car is gone already it resolves soon
    D.free();                     everything away again, the cars as they were                                                                                     */
 (function (g) {
   const FT = g.FT = g.FT || {}; if (!FT.M || !g.document) return;
@@ -38,7 +38,7 @@
 
   FT.chase = function (V) {
     const M = FT.M, R = V.R, gl = R.gl, W = FT.twister ? FT.twister(R) : null, calm = !!(g.matchMedia && g.matchMedia('(prefers-reduced-motion: reduce)').matches), D = { crew: [], twister: W }, rnd = { a: 0, b: 0, c: 0 };
-    let race = null, T = null, B = null, cars = [], me = 0, side = 1, duo = false, night = false, t = 0, go = -1, u = 0, wide = .774, down = false, alone = 0, threat = 0, end = null, gone = false, off = 0;
+    let race = null, T = null, B = null, X = null, cars = [], me = 0, side = 1, duo = false, night = false, t = 0, go = -1, u = 0, wide = .774, down = false, alone = 0, threat = 0, end = null, gone = false, off = 0;
     const P0 = view(), P1 = view(), P2 = view(), PS = view(), M1 = view(), M2 = view(), out = [view(), view()], eye = [0, 0, 0], at = [0, 0, 0], C = [0, 0, 0], shots = [], taken = [null, null];
     const say = (type, vol, x) => { if (V.on) V.on(type, { vol, pan: clamp((x || 0) / 24, -.7, .7) }); }, shake = k => { if (V.shake) V.shake(calm ? k * .25 : k); };
     // a spring that never swings past its goal, on two numbers of o
@@ -94,7 +94,12 @@
     // the tornado has it: from close in front of the car back to where the whole circle is in the picture
     function scene(o, dt, s) {
       const q = s.q, k = q.k, sg = sideOf(k), b = smooth(.1, 1.9, q.t), Kx = lerp(lens() * 1.08, .55 * Math.pow(wide / .774, .5), b), x = lerp(k.x * .5, sg * 1.5, b), h = lerp(1.7, 2.2, b), z = k.z + lerp(12.5, 34, b), a = sg * TURN;
-      follow(s, x, h, z, a, Kx / wide, q.p, q.t < OFF ? smooth(.4, 1.1, q.t) : 1 - smooth(0, PAST * .5, q.t - OFF), .5, .18, dt); return stand(o, x, h, z, a + s.az, Kx, lerp(12.5, 30, b), 12, s.up);
+      follow(s, x, h, z, a, Kx / wide, q.p, smooth(.4, 1.1, q.t), .5, .18, dt); return stand(o, x, h, z, a + s.az, Kx, lerp(12.5, 30, b), 12, s.up);
+    }
+    // it has come down again and blown up: close to what is left of it, with the storm behind
+    function heap(o, dt, s) {
+      const k = s.k, w = X && X.of(s.i), P = w ? w.at : [k.x, 1, k.z], sg = sideOf(k), Kx = lens() * 1.08 * Math.pow(wide / .774, .5), a = sg * TURN, d = 15, n = -.05 * sg * Kx * d; if (s.gz === undefined) { s.gx = P[0]; s.gz = P[2]; s.vx = s.vz = 0; } spring(s, 'gx', 'vx', P[0], .8, dt); spring(s, 'gz', 'vz', P[2], 1.1, dt);
+      return stand(o, s.gx - n * cos(a) - d * sin(a), 2, s.gz - n * sin(a) + d * cos(a), a, Kx, d, d - 4, 0);
     }
     // the cow: the tornado, she on her way around it and the car she is going to meet, and closer to the car once she has met it
     function moo(o, dt, s) {
@@ -109,7 +114,7 @@
     function walk(dt, on) {
       const hunt = taken.find(q => q && (q.t < 1 || q.show)), S = who(), ref = hunt ? hunt.k : S, c = V.cams[0]; let low = 1, x, to, time = .9; race.lanes.forEach((L, i) => { if (!up(cars[i]) && !L.over && !L.caught && L.slack < low) low = L.slack; }); if (hunt) low = 0; else if (end) low = .3;
       threat += ((on ? 1 - low : 0) - threat) * min(1, dt * (hunt ? 4 : 1.8)); if (foot.ref !== ref) { if (foot.ref) { foot.rel = foot.z - ref.z; foot.vr += foot.v - ref.L.s.v; } else { foot.rel = -FAR - 12; foot.vr = 0; } foot.ref = ref; } foot.v = ref.L.s.v;
-      if (hunt) { to = -22 + 2.4 * max(0, hunt.t); time = .42; x = sideOf(hunt.k) * OFFSIDE; }
+      if (hunt) { to = hunt.far ? hunt.rel - 2.5 * (hunt.t - hunt.land) : -22 + 2.4 * max(0, hunt.t); time = .42; x = sideOf(hunt.k) * OFFSIDE; }
       else if (end && end.kind === 'cow') { to = end.k.z - ref.z - 31; time = .55; x = sideOf(end.k) * OFFSIDE; }
       else {
         let last = 1e9; for (const k of cars) if (!up(k)) last = min(last, k.z); if (last > 1e8) last = S.z; let z = last - (end ? 52 : FAR), prey = null, s0 = 1; race.lanes.forEach((L, i) => { const s = L.slack === undefined ? 1 : L.slack; if (up(cars[i]) || L.over || L.caught) return; if (s < s0) { s0 = s; prey = cars[i]; } z = max(z, lerp(last - FAR, cars[i].z - lerp(CLOSE, FAR, Math.pow(s, 1.35)), smooth(1, .7, s))); });
@@ -123,8 +128,9 @@
     }
 
     /* ================= a car is taken =================
-       Seconds since the storm has it: up to UP it is dragged back on smoking tires and the nose comes up; up to OFF it goes round the column, higher and faster; then it is let go on the left side of the picture, comes at the lens and has passed it after PAST */
-    const UP = .55, OFF = 3.55, PAST = .8, HALF = .62, HIGH = 17, LARGE = 2.2, SLOW = .45;
+       Seconds since the storm has it: up to UP it is dragged back on smoking tires and the nose comes up; up to OFF it goes round the column, higher and faster; then it is let go on the left side of the picture and
+       comes down on its own lane after FALL, in the picture, and blows up there (wreck.js). If the other one is still racing that happens right behind his car. SEEN = how long everybody may look at what is left of it */
+    const UP = .55, OFF = 3.1, FALL = .95, SEEN = 2, HALF = .62, HIGH = 17, LARGE = 2.2, SLOW = .45;
     function take(i, show, most) { const k = cars[i]; if (!k || taken[i]) return null; const early = go < START; if (early) { go = START; SWEEP = calm ? 1.4 : 1.6; } return taken[i] = { i, k, m: k.m, show, most: early ? 1.5 : most, least: early ? 1.4 : 0, wait: 0, t: -1, p: [k.x, HALF, k.z], yaw: 0, pitch: 0, roll: 0, s: 1, spin: 0, a0: 0, a1: 0, r0: 0, v: [0, 0, 0], q: [0, 0, 0], off: false, far: false, on: false, number: k.L.cfg.number }; }
     /* Nobody wants to look at a storm with the car behind it: on the near side everything goes round slower and in a wider bow toward the lens, on the far side quicker. An angle that runs evenly (even) and the one it is at (bent) */
     const bent = a => a - SLOW * sin(a), even = a => { let e = a; for (let i = 0; i < 14; i++) e = a + SLOW * sin(e); return e; }, bow = a => 1 + .32 * max(0, cos(a));
@@ -132,6 +138,11 @@
     function round(q, f, o) { const h = q.q[1] + HIGH * (q.show ? 1 : 1.25) * Math.pow(f, 1.45), a = bent(q.a0 + (q.a1 - q.a0) * (.62 * f + .38 * Math.pow(f, 1.7))); W.at(h, C); const r = lerp(q.r0, W.wide(h) + (q.show ? 3.2 : 6), smooth(0, .36, f)); o[0] = C[0] + sin(a) * r; o[1] = h; o[2] = C[2] + cos(a) * r * lerp(1, bow(a), smooth(0, .3, f)); q.a = a; return o; }
     // For the picture the car stops here, whatever its lane still does: a computer that has lost would drive on to the finish line without its car. The race itself is not touched
     function stop(q) { const L = q.k.L, s = Object.assign({}, L.s, { spin: 0, a: 0, gas: false }); q.lane = L; q.v0 = s.v; q.k.L = Object.assign(Object.create(L), { s, step: 'done', brake: 0, burn: null }); }
+    // down on the strip again: from here on it is a wreck, and the race view draws it. Its lane has to be where it lies
+    function land(q, Z, v) {
+      const k = q.k, d = Z - k.z; q.far = true; q.land = q.t; q.s = 0; if (foot.ref === k) foot.rel -= d; q.rel = foot.rel; k.L.s.x += d; k.z = Z; delete k.gone; say('crash', q.show ? 1 : .8, k.x);
+      if (X) X.blow(q.i, { up: q.show ? 4.4 : 3.6, side: -sideOf(k), push: [0, v], stop: q.show ? .7 : 2.4, shake: q.show ? 1 : .8 }); if (q.show) cut(heap, 1.5, { k, i: q.i });
+    }
     function carry(q, dt) {
       const k = q.k, m = q.m; if (q.t < 0) { q.wait += dt; if (k.z - foot.z < 34 && q.wait >= q.least || q.wait > q.most) { q.t = 0; k.took = true; stop(q); say('grab', 1, k.x); shake(.7); if (q.show) cut(scene, .7, { q }); } else return; }
       const was = q.t, now = q.t += dt, p = q.p, S = k.L.s; S.v = q.v0 * max(0, 1 - now / .5); S.x += S.v * dt;
@@ -148,12 +159,13 @@
         round(q, f, p); const e = smooth(0, .22, f); q.yaw = lerp(q.y0, q.a + PI / 2 + .35 * sin(now * 1.7), e); q.pitch = lerp(.46, .28 * sin(now * 2.3 + 1), e); q.roll = e * (.95 + .5 * sin(now * 2.6)); q.s = lerp(1, LARGE, smooth(0, .45, f));
         const turn = a => (was < UP || q.b === undefined ? false : q.b < a && q.a >= a); if (turn(2 * PI - .5)) say('whoosh', q.show ? .9 : .5, 0); q.b = q.a; return;
       }
-      /* let go: a curve from there, with the speed it has, to a place beside the lens and past it */
-      if (!q.off) { q.off = true; round(q, .97, eye); round(q, 1, p); const l = .03 * (OFF - UP); for (let i = 0; i < 3; i++) { q.q[i] = p[i]; q.v[i] = (p[i] - eye[i]) / l; } q.y1 = q.yaw; q.r1 = q.roll; q.p1 = q.pitch; }
-      const c = V.cams[0], len = q.show ? PAST : 1.1, g1 = (now - OFF) / len; if (g1 >= 1 && !q.far) { q.far = true; q.hear = now + .75; } if (q.far) { if (q.hear && now > q.hear) { q.hear = 0; say('crash', .55, -14); shake(.22); } q.s = 0; return; }
-      const cs = -cos(c.Y), sn = -sin(c.Y), sx = calm ? -19 : q.show ? -1.1 : -5, sy = calm ? 9 : q.show ? 1.25 : 5.5, ahead = calm ? 14 : 3, X = c.eye[0] + cs * sx - sin(c.Y) * ahead, Y = c.eye[1] + sy, Z = c.eye[2] + sn * sx + cos(c.Y) * ahead, a = g1, a2 = a * a, a3 = a2 * a, h0 = 2 * a3 - 3 * a2 + 1, h1 = a3 - 2 * a2 + a, h2 = 3 * a2 - 2 * a3, h3 = a3 - a2, vx = sin(c.Y) * 38, vz = -cos(c.Y) * 38;
-      p[0] = h0 * q.q[0] + h1 * len * q.v[0] + h2 * X + h3 * len * vx; p[1] = h0 * q.q[1] + h1 * len * q.v[1] * .4 + h2 * Y - h3 * len * 6; p[2] = h0 * q.q[2] + h1 * len * q.v[2] + h2 * Z + h3 * len * vz; q.yaw = q.y1 + g1 * 1.9; q.roll = q.r1 + g1 * 2.6; q.pitch = q.p1 + .5 * sin(g1 * 3); q.s = lerp(LARGE, 1.05, smooth(.1, .9, g1));
-      if (!q.wh && g1 > .55) { q.wh = true; say('whoosh', q.show ? 1 : .7, -8); } if (q.show && !q.sh && g1 > .86) { q.sh = true; shake(.55); }
+      if (q.far) { const w = X && X.of(q.i); S.v = w ? w.speed : 0; S.x += S.v * dt; return; }      // a wreck now. Its lane goes along with it
+      /* let go: a curve from there, with the speed it has, down to its own lane */
+      if (!q.off) { q.off = true; round(q, .97, eye); round(q, 1, p); const l = .03 * (OFF - UP); for (let i = 0; i < 3; i++) { q.q[i] = p[i]; q.v[i] = (p[i] - eye[i]) / l; } q.y1 = q.yaw; q.r1 = q.roll; q.p1 = q.pitch; const full = v => 2 * PI * Math.round(v / 2 / PI); q.y2 = full(q.yaw + 2.2); q.r2 = full(q.roll + 3.4); }
+      const o = who(), len = q.show || o === k ? FALL : 1.2, v = q.show || o === k ? 6 : o.L.s.v * .8, Z = q.show || o === k ? k.z + 19 : o.z - 9, a = min(1, (now - OFF) / len), a2 = a * a, a3 = a2 * a, h0 = 2 * a3 - 3 * a2 + 1, h1 = a3 - 2 * a2 + a, h2 = 3 * a2 - 2 * a3, h3 = a3 - a2;
+      if (a >= 1) { land(q, Z, v); return; }
+      p[0] = h0 * q.q[0] + h1 * len * q.v[0] + h2 * k.x; p[1] = h0 * q.q[1] + h1 * len * q.v[1] * .4 + h2 * HALF - h3 * len * 22; p[2] = h0 * q.q[2] + h1 * len * q.v[2] + h2 * Z + h3 * len * v; const e = smooth(0, 1, a); q.yaw = lerp(q.y1, q.y2, e); q.roll = lerp(q.r1, q.r2, e); q.pitch = q.p1 * (1 - e) + .5 * sin(e * PI); q.s = lerp(LARGE, 1, smooth(0, .85, a));      // it is level when it comes down: the wreck begins like that
+      if (!q.wh && a > .3) { q.wh = true; say('whoosh', q.show ? 1 : .7, -8); }
     }
 
     /* ================= the car that circles in it from the 1/8 mile on ================= */
@@ -175,12 +187,6 @@
     }
     const WHITE = [1, .94, .74], RED = [1, .16, .08];
 
-    /* ---- the driver comes down by himself, on a parachute, and waves ---- */
-    let dome = null, man = null;
-    function float(dt) {
-      if (!man) return; const o = man, now = o.t += dt, c = V.cams[0], s = o.o, d = 13; o.y = max(1.2, 9.6 - 1.9 * now + .15 * sin(now * 3)); o.sw = .16 * sin(now * 1.9); const f = o.side * (1.6 + .5 * sin(now * .7)); s.x = c.eye[0] - cos(c.Y) * f - sin(c.Y) * d + o.sw * 2; s.z = c.eye[2] - sin(c.Y) * f + cos(c.Y) * d; s.y = o.y; s.i = 4 + [0, 1, 2, 3, 2, 1][now * 8 % 6 | 0]; if (V.crowd && V.crowd.guest !== s) V.crowd.guest = s;
-    }
-    const chute = () => { const b = new FT.Build(), n = 10, r = 1.55, P = (i, k) => { const a = i / n * 2 * PI, q = [0, .62, .95, 1.06][k] * r; return [cos(a) * q, [1.0, .82, .42, 0][k], sin(a) * q]; }; for (let i = 0; i < n; i++) { b.color(i & 1 ? '#f2efe4' : '#d8382c'); for (let k = 0; k < 3; k++) b.quad(P(i, k + 1), P(i + 1, k + 1), P(i + 1, k), P(i, k), null, [0, -.6, 0]); b.color('#e8e4d6'); const p = P(i, 3); b.quad([p[0], p[1], p[2]], [p[0] + .035, p[1], p[2]], [.035, -2.1, 0], [0, -2.1, 0]); } return R.mesh(b); };
 
     /* ---- small marks over the cars: from the front the lanes have changed sides. YOU for a moment after the camera has come round, P1 and P2 all the way ---- */
     const marks = []; let sheet = null, card = null;
@@ -192,41 +198,42 @@
       race = r; T = track; cars = V.cars(); duo = r.cfg.mode === 'duo'; night = !!T.t.night; me = duo ? 0 : max(0, r.lanes.findIndex(L => L.human)); side = cars[me].x > 0 ? 1 : -1; const s = (day.seed || 1) >>> 0; rnd.a = s % 628 / 100; rnd.b = (s >>> 7) % 628 / 100; rnd.c = (s >>> 13) % 628 / 100;
       if (W) { W.set({ seed: day.seed || 1, night, calm, env: T.env, kind: T.kind }); W.ready(); }
       if (T.t.id === 'quaker' && FT.cow) try { B = FT.cow(V); B.ready(); } catch (e) { console.warn('no cow: ' + (e && e.message)); B = null; }
+      if (W && FT.wreck) try { X = FT.wreck(V); X.ready(); } catch (e) { console.warn('no wreck: ' + (e && e.message)); X = null; }
       // the same seed is the same car on both phones of an online race
       const pool = FT.CARS.filter(c => !r.lanes.some(L => L.car.id === c.id)), id = pool[(FT.rng ? FT.rng(s ^ 0x5eed)() : .5) * pool.length | 0].id, m = FT.carModel(R, id); if (m) ghost = { id, m, on: false, t: 0, e: even(-1.25), dim: .7, p: [0, 0, 0], yaw: 0, pitch: 0, roll: 0, s: 0, spin: 0 };
-      const b = new FT.Build(); b.color([1, 1, 1]); b.quad([0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [[0, 1], [1, 1], [1, 0], [0, 0]]); card = R.mesh(b); if (duo) marks.push(label('P1', '#ff9a2a'), label('P2', '#58b0ff')); else if (r.lanes.length > 1) marks.push(label('YOU', '#ffb41e')); dome = chute(); return D;
+      const b = new FT.Build(); b.color([1, 1, 1]); b.quad([0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [[0, 1], [1, 1], [1, 0], [0, 0]]); card = R.mesh(b); if (duo) marks.push(label('P1', '#ff9a2a'), label('P2', '#58b0ff')); else if (r.lanes.length > 1) marks.push(label('YOU', '#ffb41e')); return D;
     };
     const settle = () => { if (end && !end.over) { end.over = true; clearTimeout(end.late); end.ok(); } };
     function finale(dt) {
       const e = end; if (!e || e.over && e.kind !== 'take') return; e.t += dt; const q = taken[e.i];
-      if (e.kind === 'after') { const busy = taken.some(k => k && k.show && (!k.far || k.t < OFF + PAST + .25)); if (busy ? e.t > 6 : e.t > (taken.some(k => k && k.show) ? .1 : 1.7)) settle(); return; }      // gone already. With two people caught one after the other the second one is the show, and it is not cut short
-      if (e.kind === 'take') { if (!q && e.t > .05) { const n = take(e.i, true, 1.4); if (n) n.least = max(n.least, 1.12); } if (q && q.far && q.t > OFF + PAST + .3 || e.t > 6.1) settle(); }
+      if (e.kind === 'after') { const busy = taken.some(k => k && k.show && (!k.far || k.t < k.land + SEEN)); if (busy ? e.t > 7.5 : e.t > (taken.some(k => k && k.show) ? .1 : 1.7)) settle(); return; }      // gone already. With two people caught one after the other the second one is the show, and it is not cut short
+      if (e.kind === 'take') { if (!q && e.t > .05) { const n = take(e.i, true, 1.4); if (n) n.least = max(n.least, .95); } if (q && q.far && q.t > q.land + SEEN || e.t > 8) settle(); }
     }
     D.caught = i => {
       if (!race || gone || !W) return; const k = cars[i]; if (!k || taken[i]) return; const over = race.phase === 'done' || !race.lanes.some((L, j) => j !== i && !L.over && !(cars[j] && up(cars[j]))) || !duo && i === me; take(i, over, .9);
     };
     D.lost = i => new Promise(ok => {
-      const k = cars[i]; if (!race || gone || !W || !k || end) { ok(); return; } end = { i, k, ok, t: 0, over: false, kind: taken[i] ? 'after' : B ? 'cow' : 'take', late: setTimeout(settle, 6300) };
+      const k = cars[i]; if (!race || gone || !W || !k || end) { ok(); return; } end = { i, k, ok, t: 0, over: false, kind: taken[i] ? 'after' : B ? 'cow' : 'take', late: setTimeout(settle, 8300) };
       if (go < START) { go = START; SWEEP = calm ? 1.4 : 1.6; }
       if (end.kind === 'cow') { cut(moo, .9, { k }, .28); try { Promise.resolve(B.throw(i, W)).then(settle, settle); } catch (e) { console.warn('cow: ' + (e && e.message)); end.kind = 'take'; } }
       if (end.kind === 'take') cut(prey, .85, { k }, .28);      // a moment for the winner first
     });
     D.update = dt => {
+      if (race && !gone && V.wx && V.wx.level) V.wx.level.siren = race.lanes.some(L => L.step !== 'burn') ? 1 : 0;      // from the moment the first car rolls toward the beams until the race is over (audio.js)
       if (!race || gone || !W) return; const on = go >= START; walk(dt, on); if (!on) return;
-      try { finale(dt); for (const q of taken) if (q) carry(q, dt); circle(dt); if (ghost && ghost.on) lamps(ghost); for (const q of taken) if (q && q.on && !q.far) lamps(q); if (B) B.update(dt); const q = taken.find(q => q && q.show && q.off); if (q && !man && q.t > OFF + PAST + .1) man = { t: 0, y: 9, sw: 0, side: -sideOf(q.k), o: { n: 'sooty', x: 0, y: 9, z: 0, i: 4, k: 1.2, l: [1.05, 1.05, 1.08] } }; float(dt); } catch (e) { console.error('storm: ' + (e && e.stack || e)); settle(); }
+      try { finale(dt); for (const q of taken) if (q) carry(q, dt); if (X) X.update(dt); circle(dt); if (ghost && ghost.on) lamps(ghost); for (const q of taken) if (q && q.on && !q.far) lamps(q); if (B) B.update(dt);} catch (e) { console.error('storm: ' + (e && e.stack || e)); settle(); }
     };
     // behind the column first, then the column, then what is in front of it
     const flying = []; let shy = null;
     D.draw = (vp, eye, c, env) => {
       if (!W || gone) return; if (go < START) { if (!t) W.draw(vp, eye, c, env); return; } flying.length = 0; if (ghost && ghost.on) flying.push(ghost); for (const q of taken) if (q && q.on && !q.far) flying.push(q); const fx = -sin(c.Y), fz = cos(c.Y); for (const q of flying) { W.at(q.p[1], C); q.back = !q.off && (q.p[0] - C[0]) * fx + (q.p[2] - C[2]) * fz > 0; }
-      for (const q of flying) if (q.back) draw3d(q, env); if (B) B.draw(vp, eye, c, env, -1); W.draw(vp, eye, c, env); if (B) B.draw(vp, eye, c, env, 1); for (const q of flying) if (!q.back) draw3d(q, env);
-      if (man && dome) { const o = man.o; R.draw(dome, ghost ? ghost.m.tex : null, { m: M.chain(M.move(o.x - man.sw, man.y + 3.7, o.z), M.rz(man.sw * -cos(c.Y))), flat: 1, unlit: 1 }); }
+      for (const q of flying) if (q.back) draw3d(q, env); if (B) B.draw(vp, eye, c, env, -1); W.draw(vp, eye, c, env); if (B) B.draw(vp, eye, c, env, 1); for (const q of flying) if (!q.back) draw3d(q, env); if (X) X.draw(vp, eye, c, env);
       if (u > .7 && race.phase !== 'done') { if (duo) marks.forEach((q, i) => mark(q, cars[i], smooth(.7, 1, u), c)); else if (marks.length) mark(marks[0], cars[me], smooth(.7, 1, u) * smooth(0, .3, off) * (1 - smooth(2.4, 3, min(go - START - SWEEP, off))), c); }
     };
     D.free = () => {
-      if (gone) return; settle(); gone = true; if (B && B.free) B.free(); if (W) W.free(); if (V.wx && V.wx.level) V.wx.level.twist = 0; if (man && V.crowd && V.crowd.guest === man.o) V.crowd.guest = null; for (const q of taken) if (q && q.lane) q.k.L = q.lane; for (const k of cars) { delete k.gone; delete k.took; delete k.fling; } for (const q of marks) gl.deleteTexture(q.t); for (const m of [card, dome]) if (m) R.free(m); marks.length = shots.length = 0; race = card = dome = man = ghost = null;
+      if (gone) return; settle(); gone = true; if (B && B.free) B.free(); if (X) X.free(); if (W) W.free(); if (V.wx && V.wx.level) V.wx.level.twist = V.wx.level.siren = 0; for (const q of taken) if (q && q.lane) q.k.L = q.lane; for (const k of cars) { delete k.gone; delete k.took; delete k.fling; } for (const q of marks) gl.deleteTexture(q.t); if (card) R.free(card); marks.length = shots.length = 0; race = card = ghost = X = null;
     };
-    Object.defineProperty(D, 'state', { get: () => ({ go, u, foot, threat, alone, t, shots: shots.length, end: end && { i: end.i, t: end.t, kind: end.kind, over: end.over }, ghost: ghost && { id: ghost.id, on: ghost.on, p: ghost.p, s: ghost.s, back: !!ghost.back, m: ghost.m }, taken: taken.map(q => q && { t: q.t, wait: q.wait, p: q.p, s: q.s, on: q.on, off: q.off, far: q.far, show: q.show, back: !!q.back, m: q.m, yaw: q.yaw, pitch: q.pitch, roll: q.roll }), man: man && man.y }) });      // for tests
+    Object.defineProperty(D, 'state', { get: () => ({ wreck: X, go, u, foot, threat, alone, t, shots: shots.length, end: end && { i: end.i, t: end.t, kind: end.kind, over: end.over }, ghost: ghost && { id: ghost.id, on: ghost.on, p: ghost.p, s: ghost.s, back: !!ghost.back, m: ghost.m }, taken: taken.map(q => q && { t: q.t, wait: q.wait, p: q.p, s: q.s, on: q.on, off: q.off, far: q.far, land: q.land, show: q.show, back: !!q.back, m: q.m, yaw: q.yaw, pitch: q.pitch, roll: q.roll }) }) });      // for tests
     return D;
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -97,7 +97,7 @@ vec3 p=uFoot+vec3(cos(a)*r+c.x,h*uDim.x*(.4+.6*aN.y)+.2,sin(a)*r+c.y);vK=aN.z;gl
   FT.wx = function (R) {
     const NONE = { name: '', wind: 0, gust: 0, rain: 0, snow: 0, leaves: 0, wet: 0, bolts: 0, fog: null, storm: false };
     let K = NONE, T = null, t = 0, calm = false, side = 1, turn = 0, rs = null, cams = [], win = 0, seed = 1; const ph = new Float32Array(8);
-    const W = { on: null, flash: 0, wind: [0, 0], level: { rain: 0, wind: 0, snow: 0, storm: 0 }, gust: 0, kind: NONE };
+    const W = { get cross() { return dash && { x: cross.x, z: cross.z, t: dash.t, i: dash.i, fade: cross.fade }; }, on: null, flash: 0, wind: [0, 0], level: { rain: 0, wind: 0, snow: 0, storm: 0 }, gust: 0, kind: NONE };
 
     /* ---- wind: 0..1, how much of the gust is blowing now ---- */
     const gustAt = s => { const a = Math.sin(s * .53 + ph[0]) + .6 * Math.sin(s * 1.21 + ph[1]) + .45 * Math.sin(s * .19 + ph[2]) + .22 * Math.sin(s * 2.9 + ph[3]); return smooth(0, 1, .5 + a * .3); };
@@ -129,11 +129,11 @@ vec3 p=uFoot+vec3(cos(a)*r+c.x,h*uDim.x*(.4+.6*aN.y)+.2,sin(a)*r+c.y);vK=aN.z;gl
 
     W.set = (kind, day, track, o) => {
       K = W.kind = kind || NONE; T = track || null; t = 0; win = 0; calm = !!(o && o.calm); seed = day && day.seed || 1; cams = []; rs = FT.rng((seed ^ 0x5bd1e995) >>> 0); for (let i = 0; i < 8; i++) ph[i] = rs() * 6.2832; side = rs() < .5 ? -1 : 1; turn = (rs() - .5) * .7;      // mostly across the strip
-      W.flash = 0; lastAt = upA = upB = -9; soon = false; for (const q of now) { q.at = -9; q.top = q.from = 0; } if (K.bolts > 0) plan(true); else next.t = 1e9; blow(); for (const b of bolts) b.t0 = -9; for (const q of burns) q.t0 = -99; if (small()) breed(); junkNext = 1.2; gone.fill(0); rush.fill(0); js = FT.rng((seed ^ 0x1c80317) >>> 0); for (const q of junk) q.t0 = -9; for (const E of eyes) { E.on = false; E.v.fill(0); E.rel.fill(0); } R.wet = K.wet;
+      W.flash = 0; lastAt = upA = upB = -9; soon = false; dash = null; been = [false, false]; cross.fade = 0; cross.z = 1e9; for (const q of now) { q.at = -9; q.top = q.from = 0; } if (K.bolts > 0) plan(true); else next.t = 1e9; blow(); for (const b of bolts) b.t0 = -9; for (const q of burns) q.t0 = -99; if (small()) breed(); junkNext = 1.2; gone.fill(0); rush.fill(0); js = FT.rng((seed ^ 0x1c80317) >>> 0); for (const q of junk) q.t0 = -9; for (const E of eyes) { E.on = false; E.v.fill(0); E.rel.fill(0); } R.wet = K.wet;
     };
     W.update = (dt, o) => {
       if (!(dt > 0)) return; t += dt; if (o) { cams = o.cams || cams; win = o.win || 0; if (K.storm && !soon) { const C = o.cars; soon = win > 0; if (C) for (const q of C) if (q.L && q.L.s && (q.L.s.x > 250 || q.L.slack < .5)) soon = true; } }      // soon: somebody is about to be struck, so the other flashes leave room for that one
-      blow(); if (K.rain > 0 || K.snow > 0) look(dt); if (small()) drift(dt); if (K.leaves > 0) { gone[0] += W.wind[0] * dt * .55; gone[1] += W.wind[1] * dt * .55; const C = o && o.cars; for (let i = 0; i < 2; i++) { const q = C && C[i], s = q && q.L && q.L.s; rush[i * 4] = q ? q.x || 0 : 0; rush[i * 4 + 1] = q ? q.z || 0 : -1e4; rush[i * 4 + 2] = s ? s.v || 0 : 0; } } if (K.wind > 10 && K.rain > 0) litter(); if (K.bolts > 0) lightning();
+      blow(); if (K.rain > 0 || K.snow > 0) look(dt); if (small()) { drift(dt); zip(dt, o && o.cars); } if (K.leaves > 0) { gone[0] += W.wind[0] * dt * .55; gone[1] += W.wind[1] * dt * .55; const C = o && o.cars; for (let i = 0; i < 2; i++) { const q = C && C[i], s = q && q.L && q.L.s; rush[i * 4] = q ? q.x || 0 : 0; rush[i * 4 + 1] = q ? q.z || 0 : -1e4; rush[i * 4 + 2] = s ? s.v || 0 : 0; } } if (K.wind > 10 && K.rain > 0) litter(); if (K.bolts > 0) lightning();
       let f = 0; for (const q of now) if (q.top > 0) { const a = t - q.at; f = Math.max(f, a < RISE && q.from > 0 ? mix(q.from, q.top, smooth(0, RISE, a)) : q.top * pulse(a)); } W.flash = f < .004 ? 0 : f;
     };
 
@@ -364,6 +364,18 @@ vec3 p=uFoot+vec3(cos(a)*r+c.x,h*uDim.x*(.4+.6*aN.y)+.2,sin(a)*r+c.y);vK=aN.z;gl
         f.skirt = 1.45 * k * fat; f.r0 = .55 * k * fat; f.r1 = 6.5 * k * fat; f.x = f.x ? f.x + (f.side * x - f.x) * Math.min(1, dt * 3) : f.side * x; f.lx = f.side * .20 - (f.x - c.eye[0]) / Math.max(12, c.eye[1]);
       }
     }
+    /* The one that runs across the strip, right in front of a driver who has just passed the 1/8 mark: in at one edge of his picture, over the road and out on the other side. It never touches a car. With two players everybody gets his own, unless the other one's is still there */
+    const cross = { x: 0, y: 0, z: 1e9, h: 62, r0: 1.5, r1: 12, w: 1.1, lx: 0, lz: 0, s: .05, n: 2.3, turn: 2.4, skirt: 3.8, fade: 0 }, EIGHTH = 201.168, DASH = 1.9; let dash = null, been = [false, false];
+    function zip(dt, C) {
+      for (let i = 0; i < 2; i++) { const L = C && C[i] && C[i].L; if (been[i] || !L || !L.human || L.caught || !L.s || L.s.x < EIGHTH) continue; been[i] = true; if (!dash && !(win > .02)) dash = { t: 0, i, side: seed + i & 1 ? 1 : -1, off: null, shook: false }; }
+      if (!dash) return; const c = cams.length > 1 && cams[dash.i] && cams[dash.i].vp ? cams[dash.i] : cams[0], v = c && c.vp, q = C && C[dash.i], u = dash.t / DASH; if (!v || !q || u >= 1) { dash = null; cross.fade = 0; cross.z = 1e9; return; }
+      const hi = edgeZ(v, 1), ahead = hi > q.z + 14 ? Math.min(hi - q.z, 60) : 34, way = w => ahead * mix(.60, .22, w), e = w => { const h = Math.abs(edgeX(v, dash.side, q.z + way(w))); return (h > 7 && h < 40 ? h : 15) + 3.5; };
+      if (dash.off === null) {      // the other car may be just there, up ahead: then a little farther on, or a little nearer
+        dash.off = 0; const o = C[1 - dash.i]; if (o && o.L) { const w = clamp((1 - o.x / (dash.side * e(.5))) / 2, 0, 1), gap = way(w) - (o.z - q.z); if (Math.abs(gap) < 9) dash.off = gap < 0 && way(w) - gap - 9 > 11 ? -gap - 9 : 9 - gap; }
+      }
+      cross.z = q.z + way(u) + dash.off; cross.x = dash.side * e(u) * (1 - 2 * u); cross.fade = Math.min(1, u * 9, (1 - u) * 9); cross.lx = dash.side * .20 - .8 * (cross.x - c.eye[0]) / Math.max(12, c.eye[1]);
+      if (!dash.t) { const p = pan(cross.x, cross.z); say('pass', { pan: clamp(p, -.8, .8), to: clamp(-p, -.8, .8) }); } dash.t += dt; if (!dash.shook && u > .36) { dash.shook = true; say('sway', { k: .3 }); }
+    }
     // they keep out of the eye of the hurricane (sky.js): who comes in front of it is pushed to its edge
     function roam(o) { const E = T && T.heaven && T.heaven.eye; for (const f of away) { let a = f.a + .035 * Math.sin(t * .11 + f.n) + .012 * Math.sin(t * .37 + f.n * 2); if (E) { const q = Math.atan2(Math.sin(a - E.a), Math.cos(a - E.a)); if (Math.abs(q) < E.w) a = E.a + (q < 0 ? -1 : 1) * (E.w * .82 + Math.abs(q) * .35); } const d = f.d * (1 + .06 * Math.sin(t * .09 + f.n * 3)); f.x = Math.sin(a) * d; f.z = 420 + Math.cos(a) * d; f.y = T && T.land && T.land.high ? T.land.high(f.x, f.z) || 0 : 0; } }
 
@@ -374,7 +386,7 @@ vec3 p=uFoot+vec3(cos(a)*r+c.x,h*uDim.x*(.4+.6*aN.y)+.2,sin(a)*r+c.y);vK=aN.z;gl
     };
     W.draw = (vp, eye, c, env) => {
       if (!K.rain && !K.snow && !K.leaves && !K.fog && !K.bolts) return; begin(vp, eye); if (K.fog) banks(vp, eye, c, env); if (K.leaves > 0) autumn(vp, eye, c, env); if (K.fog || K.leaves) back(); if (K.bolts) scorched();
-      if (small()) { const i = Math.max(0, cams.indexOf(c)) * 2; if (close[i].fade > .02 || close[i + 1].fade > .02) { sky3(vp, eye, env, W.flash); for (let k = i; k < i + 2; k++) if (close[k].fade > .02 && close[k].z < 1e8) funnel(close[k], true); back(); } }
+      if (small()) { const i = Math.max(0, cams.indexOf(c)) * 2; if (close[i].fade > .02 || close[i + 1].fade > .02 || cross.fade > .02) { sky3(vp, eye, env, W.flash); for (let k = i; k < i + 2; k++) if (close[k].fade > .02 && close[k].z < 1e8) funnel(close[k], true); if (cross.fade > .02) funnel(cross, true); back(); } }
       if (K.wind > 10 && K.rain > 0) flying(vp, env, c); if (K.rain > 0) hits(vp, eye, c, env); if (K.rain > 0 || K.snow > 0) fall(vp, eye, c, env); back(); if (K.bolts) threads(false);
     };
     W.parts = made;      // for the tests: what has been made so far

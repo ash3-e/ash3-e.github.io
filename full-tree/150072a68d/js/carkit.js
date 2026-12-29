@@ -238,8 +238,9 @@
   }
 
   /* CPU-side model: everything needed to upload it or inspect it. */
+  const CAR = id => FT.CAR[id] || (FT.LOOKS || {})[id];                // a car, or the clothes one wears with every part on
   FT.carBuild = function (id) {
-    const car = FT.CAR[id], def = DEF[car.body]; if (!def) return null;
+    const car = CAR(id), def = DEF[car.body]; if (!def) return null;
     const px = new Px(S, S), p = painter(px, car, def); p.body(def.color || '#888', def.shade); def.paint(p, car); if (!def.keepColors) px.quant(def.colors || 64);
     const lit = glowing(p), sh = shape(car, def, p), T = q => [q[0] * TOY.W, q[1] * TOY.H, (q[2] - def.len / 2) * TOY.L];
     return { car, def, body: bake(sh, def), rear: axle(def, 'r', sh.wr.r), front: axle(def, 'f', sh.wr.f), rearFast: axle(def, 'r', sh.wr.r, 1), frontFast: axle(def, 'f', sh.wr.f, 1), cv: px.cv, lit, tris: sh.tris,
@@ -248,7 +249,7 @@
   };
   const OLD = [FT.carModel, FT.drawCar];                                // first drafts, for bodies that are not modelled yet
   FT.carModel = function (R, id) {
-    R.cars = R.cars || {}; if (R.cars[id]) return R.cars[id]; if (!DEF[FT.CAR[id].body] && OLD[0]) return OLD[0](R, id);
+    R.cars = R.cars || {}; if (R.cars[id]) return R.cars[id]; if (!DEF[CAR(id).body] && OLD[0]) return OLD[0](R, FT.CAR[id] ? id : CAR(id).name.toLowerCase());
     let m = null; try { m = FT.carBuild(id); } catch (e) { console.error('car ' + id + ': ' + (e && e.message)); } if (!m) return OLD[0] ? OLD[0](R, id) : null; m.kit = 1;
     for (const k of ['body', 'rear', 'front', 'rearFast', 'frontFast']) m[k] = R.mesh(m[k]);
     if (m.screen) { const b = new FT.Build(); b.color([1, 1, 1]); for (const { q, a, b: c } of m.screen) b.quad(q[0], q[1], q[2], q[3], [[a, 1], [c, 1], [c, 0], [a, 0]], [0, 0, 0]); m.num = R.mesh(b); }

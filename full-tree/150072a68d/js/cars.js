@@ -89,9 +89,20 @@
       gears: [4.71, 3.14, 2.10, 1.67, 1.29], final: 3.09, tire: 27.6, shift: 6400, red: 6700, blow: 7700, boost: 2400, air: 'sc', cyl: 8, rubber: 'radial', spark: 20, quick: .85, wind: 14.5,
       note: 'Built at a factory, for this exact purpose.' }
   ];
+  /* A car nobody is told about. It is not in the list above, so no computer driver, no lobby text and no counter ever mentions it: ui.js puts it on the lot for somebody who has gone through all the cars for sale,
+     to one end and back to the other, five times (economy.js keeps that as `found`). cost = its price, whatever it can do. dress = the body it wears once every part is on (FT.LOOKS; tune.js then says so with `look`) */
+  FT.SECRET = [
+    { id: 'bug', name: 'Bug', year: '2013', engine: '2.5 five', body: 'bug', color: 'Red', secret: true, cost: 500, dress: 'bugx',
+      hp: 150, kg: 1400, et: 17.60, mph: 78, src: 'est',
+      gears: [3.78, 2.12, 1.36, 1.03], final: 3.65, tire: 25.4, shift: 5300, red: 5900, blow: 6900, boost: 2200, air: 'na', cyl: 5, box: 'man', psi: 32, spark: 27,
+      note: 'Small, round and red. The slowest thing on this lot, and it does not seem worried about it.' }
+  ];
+  FT.LOOKS = { bugx: Object.assign(Object.create(FT.SECRET[0]), { id: 'bugx', body: 'bugx', color: 'Black' }) };
+  FT.EVERY = FT.CARS.concat(FT.SECRET);
+  FT.wears = c => c && (c.look || c.id);                               // the model and the little picture for a car as it is tuned now (FT.spec)
   // drag area (Cd x frontal area, square metres) by body
   const CDA = { ventura: .97, firebird: .90, nova: .95, novals: .92, elcamino: .98, elcamino80: .92, mustang: .74, regal: .88, gn: .88, chevelle: .96,
-    challenger: .93, dragpak: .93, demon: .98, cts2: .80, cts3: .78, camaro: .80, charger: .82, magnum: .90, impala: .80, ram: 1.35 };
+    challenger: .93, dragpak: .93, demon: .98, cts2: .80, cts3: .78, camaro: .80, charger: .82, magnum: .90, impala: .80, ram: 1.35, bug: .79 };
   FT.CAR = {};
-  FT.CARS.forEach((c, i) => { c.i = i; c.cda = CDA[c.body]; c.pk = c.shift * 0.87; FT.CAR[c.id] = c; });
+  FT.EVERY.forEach((c, i) => { c.i = i; c.cda = CDA[c.body]; c.pk = c.shift * 0.87; FT.CAR[c.id] = c; });
 })(typeof window !== 'undefined' ? window : globalThis);

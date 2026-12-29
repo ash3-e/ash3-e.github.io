@@ -18,7 +18,7 @@
              rival(id, rnd, {type, skill}) -> id               like match, but only cars as they came. For screens that do not know tunes yet
              A lane of a race may carry tune. Without one a lane of a player on this phone is the car as it stands in the garage, any other lane is a stock car. */
 (function (g) {
-  const FT = g.FT = g.FT || {}, CARS = FT.CARS, CAR = FT.CAR;
+  const FT = g.FT = g.FT || {}, CARS = FT.CARS, CAR = FT.CAR, EVERY = FT.EVERY || CARS;                  // CARS = the ones everybody is shown, EVERY = with the one nobody is told about (cars.js)
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ok = v => typeof v === 'number' && isFinite(v), five = v => Math.round(v / 5) * 5;
   const plain = v => !!v && typeof v === 'object' && !Array.isArray(v), has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), known = id => typeof id === 'string' && !!CAR[id] && CAR[id].id === id;
   const mid = a => { const s = [...a].sort((x, y) => x - y); return s.length ? (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2 : null; };
@@ -31,6 +31,7 @@
     clean: 0.18, perfect: 0.20, holeshot: 0.25, green: 0.05, best: 0.15, dead: 0.20, close: 0.10,   // extras, as a share of the car's pay
     row: 0.03, rowMax: 0.12,                          // each win in a row after the first, as a share of the purse
     duo: 0.45, duoTop: 1.3, duoClean: 0.12,           // two players on one phone earn about half
+    stranger: 1 / 3,                                  // how often the car nobody is told about comes to a challenge match it may come to, see stranger()
     pocket: 500, spot: 50, broke: 25                  // player 2 starts with this; when nearly out, the house tops the pocket up to spot
   };
 
@@ -42,6 +43,7 @@
     setup: { type: 'heads', tree: 'full', skill: 'easy', rival: 'auto' },
     set: { sound: true, beeps: true, buzz: true, picture: 'chunky', autostage: false, autoshift: false, lefty: false },
     best: {}, runs: {}, lights: [], held: null,       // runs: the last few times in each car; lights: how late the last few were; held: an online stake
+    found: false,                                     // has this player come across the car nobody is told about (ui.js, hunting)
     lost: [],                                         // what the last runs gave away against a perfect one, in any car: 1 = as much as a medium computer driver
     tune: {}, seen: ['nova'],                         // tune: parts and settings of the cars that have any; seen: the cars that have been in the tuning garage, see garage()
     stats: { races: 0, wins: 0, losses: 0, perfect: 0, reds: 0, breakouts: 0, boosts: 0, blown: 0, earned: 0, bestEt: null, bestMph: null, bestRt: null,
@@ -57,12 +59,12 @@
     const d = fresh(), r = plain(raw) ? raw : {}; extras(d, r);
     d.cash = whole(r.cash, 1e9, 0); d.pocket = whole(r.pocket, 1e9, K.pocket); if (d.pocket < K.broke) d.pocket = K.spot;
     d.owned = ['nova']; for (const id of Array.isArray(r.owned) ? r.owned : []) if (known(id) && !d.owned.includes(id)) d.owned.push(id);
-    d.car = one(r.car, d.owned, d.owned[d.owned.length - 1]);
+    d.car = one(r.car, d.owned, d.owned[d.owned.length - 1]); d.found = r.found === true || d.owned.some(id => CAR[id].secret);
     const no = (typeof r.number === 'string' || ok(r.number) ? String(r.number) : '').replace(/[^ -~]|[<>&"'`\\]/g, '').trim().slice(0, 12); if (no) d.number = no;
     d.icon = between(r.icon, 0, 255) ? Math.floor(r.icon) : null; d.track = one(r.track, TRACKS, d.track);
-    if (plain(r.setup)) { extras(d.setup, r.setup); const s = r.setup; d.setup.type = one(s.type, ['heads', 'bracket'], 'heads'); d.setup.tree = one(s.tree, ['full', 'pro'], 'full'); d.setup.skill = one(s.skill, SKILLS, 'medium'); d.setup.rival = known(s.rival) ? s.rival : 'auto'; }
+    if (plain(r.setup)) { extras(d.setup, r.setup); const s = r.setup; d.setup.type = one(s.type, ['heads', 'bracket'], 'heads'); d.setup.tree = one(s.tree, ['full', 'pro'], 'full'); d.setup.skill = one(s.skill, SKILLS, 'medium'); d.setup.rival = known(s.rival) && !CAR[s.rival].secret ? s.rival : 'auto'; }
     if (plain(r.set)) { extras(d.set, r.set); for (const k in d.set) if (typeof d.set[k] === 'boolean' && typeof r.set[k] === 'boolean') d.set[k] = r.set[k]; d.set.picture = one(r.set.picture, ['chunky', 'sharp'], 'chunky'); }
-    for (const c of CARS) {
+    for (const c of EVERY) {
       const b = plain(r.best) && plain(r.best[c.id]) ? r.best[c.id] : null, l = plain(r.runs) ? r.runs[c.id] : null;
       if (b && between(b.et, 3, 60)) { const o = d.best[c.id] = { et: b.et, mph: between(b.mph, 1, 400) ? b.mph : 0, rt: between(b.rt, 0.3, 9) ? b.rt : null }; if (b.tree === 'pro') o.tree = 'pro'; }
       if (Array.isArray(l)) { const v = l.filter(x => between(x, 3, 60)).slice(-8); if (v.length) d.runs[c.id] = v; }
@@ -134,7 +136,7 @@
      I L O U, so it can be texted, read aloud or pasted with a whole message around it.
      Parts and settings come last, after a 1. The version before stops reading there. A code without them is an old one, or has nothing to say about them. */
   const AB = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-  const ORDER = 'nova elcamino mustang ttype chevelle challenger ctsv2 callaway ram ctsv3 charger elcaminols impala novals dragpak magnum demon gn ventura firebird'.split(' ');   // part of the format: only ever add at the end
+  const ORDER = 'nova elcamino mustang ttype chevelle challenger ctsv2 callaway ram ctsv3 charger elcaminols impala novals dragpak magnum demon gn ventura firebird bug'.split(' ');   // part of the format: only ever add at the end
   const FLAGS = ['sound', 'beeps', 'buzz', 'autostage', 'autoshift', 'lefty'];
   function sum(t) { let h = 0x811c9dc5 ^ 6400; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193); h ^= h >>> 13; } h = Math.imul(h ^ h >>> 16, 0x85ebca6b); h ^= h >>> 15; return digits(h >>> 2, 6); }
   const digits = (v, n) => { let s = ''; for (let i = 0; i < n; i++) { s = AB[v % 32] + s; v = Math.floor(v / 32); } return s; };
@@ -200,7 +202,7 @@
       const n = AB.indexOf(t[i + 2]) * 32 + AB.indexOf(t[i + 3]), body = t.slice(i + 2, i + 4 + n), end = i + 4 + n;
       if (!(n > 0) || t.length < end + 6 || /[U]/.test(body) || t.slice(end, end + 6) !== sum(body)) continue;
       let d = null; try { d = decode(body.slice(2)); } catch (e) { }
-      if (d) { live = 0; if (has(data.set, 'tilt')) d.set.tilt = data.set.tilt; adopt(data, clean(d)); ran = {}; flush(); return true; }      // tilting is a matter of this phone, a code says nothing about it
+      if (d) { live = 0; if (has(data.set, 'tilt')) d.set.tilt = data.set.tilt; if (data.found) d.found = true; adopt(data, clean(d)); ran = {}; flush(); return true; }      // tilting is a matter of this phone, a code says nothing about it
     }
     return false;
   }
@@ -213,9 +215,9 @@
   /* ---------------- prices and winnings ---------------- */
   const car = id => known(id) ? CAR[id] : CAR.nova, owns = id => data.owned.includes(id), quick = c => CAR.nova.et - c.et;    // seconds quicker than the Nova
   const value = et => K.price * Math.pow(K.rise, CAR.nova.et - et);
-  /* What a car costs depends only on how quick it is when it comes from the factory. */
+  /* What a car costs depends only on how quick it is when it comes from the factory. One has a price of its own (cars.js). */
   function price(id) {
-    const c = car(id); if (c === CAR.nova) return 0;
+    const c = car(id); if (c === CAR.nova) return 0; if (c.cost) return c.cost;
     const p = value(c.et), step = p < 10000 ? 100 : p < 20000 ? 250 : 500;
     return Math.round(p / step) * step;
   }
@@ -418,6 +420,15 @@
     }
     met = best.car; return { car: best.car, tune: best.tune && { fit: Object.assign({}, best.tune.fit), set: Object.assign({}, best.tune.set) } };
   }
+  /* Who takes the other lane now and then: the car nobody is told about, every part on, black. Only against the computer, only in a challenge match, only when that came right after another race
+     (cfg.again, ui.js), and only for somebody in a car that can beat it: the quickest one of the lot with every part on, or another one of its own kind, just as complete. By chance even then.
+     main.js asks once the weather is known. The lane it comes with, or null. */
+  const summit = () => CARS.reduce((a, c) => top(c.id) < top(a.id) ? c : a).id;
+  function stranger(cfg, rnd) {
+    const c = (FT.SECRET || [])[0], L = cfg && cfg.lanes; if (!c || !shop() || !cfg.again || cfg.first || cfg.mode !== 'bot' || !L || L.length < 2 || !cfg.day || !sky(cfg).storm) return null;
+    const a = L[mine(cfg)], id = car(a.car).id; if (id !== c.id && id !== summit() || !FT.tuneFull(id, a.tune) || !((rnd || Math.random)() < K.stranger)) return null;
+    const fit = everything(c.id), tune = { fit, set: Object.assign({}, forMe(c.id, fit)) }; return Object.assign({}, L[1 - mine(cfg)], { car: c.id, tune, skill: 'stranger', dial: cfg.type === 'bracket' ? Math.round(dial(c.id, 'stranger', tune) * 100) / 100 : null });
+  }
   const rival = (id, rnd, o) => match(id, rnd, Object.assign({}, o || data.setup, { rival: null, stock: true })).car;
   const dials = new WeakMap();
   /* A dial-in for this car: a hundredth under the best of the last few runs, which wins the most (tried against the computer at every level).
@@ -434,7 +445,7 @@
     return t.sort((a, b) => a - b)[1] || c.et + 0.15;
   }
 
-  const eco = FT.eco = { price, purse, settle, maxBet, canBuy, buy, next, cashIn, hold, release, match, rival, dial, form, newNumber, tuneOf, partPrice, buyPart, fitPart, setTune, roomOf, doubles: cfg => stormy(cfg) && prize(cfg) > 0, pay: id => pay(specOf(car(id).id)), gives: (id, skill, tune) => gives(spec(car(id).id, tune || null), skill), K, forfeit: 0, money: n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toString().replace(/\B(?=(\d{3})+$)/g, ',') };
+  const eco = FT.eco = { price, purse, settle, maxBet, canBuy, buy, next, cashIn, hold, release, match, rival, stranger, summit, dial, form, newNumber, tuneOf, partPrice, buyPart, fitPart, setTune, roomOf, doubles: cfg => stormy(cfg) && prize(cfg) > 0, pay: id => pay(specOf(car(id).id)), gives: (id, skill, tune) => gives(spec(car(id).id, tune || null), skill), K, forfeit: 0, money: n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toString().replace(/\B(?=(\d{3})+$)/g, ',') };
 
   if (!last) flush();                                 // a new player: the number has to be the same one next time, also if the page is closed a second from now
   /* The app was closed in the middle of an online money match: the other side saw us leave and took the pot. */

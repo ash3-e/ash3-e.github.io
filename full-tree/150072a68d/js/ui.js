@@ -14,9 +14,11 @@
   const money = n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n || 0)).toLocaleString('en-US');
   const known = v => v != null && isFinite(v);
   const f2 = v => known(v) ? v.toFixed(2) : '--.--', f3 = v => known(v) ? v.toFixed(3).replace(/^(-?)0\./, '$1.') : '-----';
-  const C = id => FT.CAR[id] || FT.CAR.nova, title = c => c.year + ' ' + c.name, p2 = v => f2(v).replace(/^0(?=\.)/, '');
+  const C = id => FT.CAR[id] || (FT.LOOKS || {})[id] || FT.CAR.nova, title = c => c.year + ' ' + c.name, p2 = v => f2(v).replace(/^0(?=\.)/, '');
   /* a car as it really is: yours with the parts that are on it, one in a race with the tune in its lane */
-  const tuneOf = id => (FT.eco && FT.eco.tuneOf && FT.eco.tuneOf(id)) || null, spec = (id, tune) => (tune && FT.spec && FT.spec(id, tune)) || C(id), ride = id => spec(id, tuneOf(id));
+  const tuneOf = id => (FT.eco && FT.eco.tuneOf && FT.eco.tuneOf(id)) || null, spec = (id, tune) => (tune && FT.spec && FT.spec(id, tune)) || C(id), ride = id => spec(id, tuneOf(id)), suit = (id, tune) => FT.wears(spec(id, tune)), wears = id => FT.wears(ride(id));      // suit, wears = which picture: one car looks different once it has every part
+  // the cars there are, slowest first. One more turns up for whoever has found it (hunting, further down)
+  const LOT = () => (FT.SECRET || []).filter(c => D().found || owns(c.id)).concat(FT.CARS);
   const raced = (l, cfg) => { const c = l.tune === undefined && /^p/.test(l.who) ? ride(l.car) : spec(l.car, l.tune); return cfg && FT.wet && FT.weather ? FT.wet(c, FT.weather.of(cfg.day)) : c; }, dialIn = (cfg, i) => f2(FT.dialOf ? FT.dialOf(cfg, i) : cfg.lanes[i].dial), most = id => { const p = FT.PARTS && FT.PARTS[id]; return p && p.top ? p.top.et : C(id).et; };
   /* lights the way people read them: .000 is perfect, below that is red. Records from before that was so are turned into one */
   const lightOf = (s, tree) => !s ? null : known(s.light) ? s.light : FT.light(s.rt, tree), fl = l => known(l) ? FT.lightStr(l) : '-----';
@@ -125,6 +127,7 @@
     ram: { L: 5.2, H: 1.88, bot: .42, top: [[0, 1.08], [.008, 1.24], [.42, 1.24], [.66, 1.2], [.8, 1.18], [.975, 1.13], [1, 1.05]], cab: [.395, .42, .56, .675], w: [.2, .80, .385, .385], p: [], c: '#e6e9ea' }
   };
   const like = (a, o) => Object.assign({}, BODY[a], o);
+  BODY.bug = { L: 4.28, H: 1.49, top: [[0, 1], [1, 1]], cab: [.2, .4, .6, .75], w: [.201, .792, .335, .335], p: [], c: '#d11d22' }; BODY.bugx = like('bug', { w: [.201, .792, .36, .335] });
   BODY.ventura = like('nova', { c: '#d3151f', roof: '#eef1f4', w: [.215, .80, .365, .335] });
   BODY.firebird = { L: 4.86, H: 1.345, top: [[0, .80], [.02, .86], [.145, .955], [.22, .985], [.5, .955], [.78, .945], [.93, .865], [1, .80]], cab: [.125, .30, .50, .622], w: [.218, .783, .36, .345], p: [.37], roof: '#efede2', c: '#7b8030' };
   BODY.novals = like('nova', { c: '#2a94e6', w: [.215, .80, .365, .335] }); BODY.gn = like('regal', { c: '#1f2129', w: [.205, .80, .365, .32] });
@@ -133,11 +136,41 @@
   const RIM7 = { drag: ['..aaa..', '.abcba.', 'abaaaba', 'acabaca', 'abaaaba', '.abcba.', '..aaa..'], five: ['..aaa..', '.acaca.', 'accacca', 'aaabaaa', 'acacaca', '.aacaa.', '..aaa..'], lip: ['..aaa..', '.acbca.', 'abbcbba', 'acbbbca', 'acbcbca', '.abcba.', '..aaa..'], steel: ['..bbb..', '.baaab.', 'baacaab', 'bacacab', 'baacaab', '.baaab.', '..bbb..'], multi: ['..aaa..', '.abaca.', 'aabacba', 'acabaca', 'abcabaa', '.acaba.', '..aaa..'] };
   const RIM6 = { lip: ['.aaaa.', 'acbbca', 'abccba', 'abccba', 'acbbca', '.aaaa.'], drag: ['.aaaa.', 'abccba', 'acaaca', 'acaaca', 'abccba', '.aaaa.'], steel: ['.bbbb.', 'baaaab', 'baccab', 'baccab', 'baaaab', '.bbbb.'] };
   const RIMC = { steel: ['#dde2e7', '#a7afb9', '#767f8a'], drag: ['#eef2f5', '#aab2bb', '#4d545e'], five: ['#e3e8ec', '#aab2bb', '#4d545e'], multi: ['#d9dfe4', '#98a1ab', '#565e69'], black: ['#6d7380', '#4a4f5a', '#23252c'], lip: ['#e3e8ec', '#69707c', '#15161a'] };
-  const RIMS = { nova: 'steel', novals: 'five', elcamino: 'five', mustang: 'multi', regal: 'five', chevelle: 'drag', challenger: 'black', impala: 'drag', cts2: 'multi', cts3: 'multi', camaro: 'black', charger: 'black', elcamino80: 'five', magnum: 'black', ram: 'five', dragpak: 'drag', demon: 'black', gn: 'drag', ventura: 'lip', firebird: 'multi' };
+  const RIMS = { nova: 'steel', novals: 'five', elcamino: 'five', mustang: 'multi', regal: 'five', chevelle: 'drag', challenger: 'black', impala: 'drag', cts2: 'multi', cts3: 'multi', camaro: 'black', charger: 'black', elcamino80: 'five', magnum: 'black', ram: 'five', dragpak: 'drag', demon: 'black', gn: 'drag', ventura: 'lip', firebird: 'multi', bug: 'five', bugx: 'lip' };
   const along = (l, t) => { let i = 1; while (i < l.length - 1 && l[i][0] < t) i++; const a = l[i - 1], b = l[i], k = clamp((t - a[0]) / (b[0] - a[0] || 1), 0, 1); return a[1] + (b[1] - a[1]) * k; };
+
+  const hoops = (p, b, name, X, sy, G, bb) => {
+    const rk = RIMS[name] || 'five', cs = RIMC[rk];
+    [[b.w[0], b.w[2]], [b.w[1], b.w[3]]].forEach(([t, r]) => {
+      const d = Math.round(r * sy * 2.06), q = d / 2, cx = Math.round(X(t)) + (d % 2 ? .5 : 0), cy = G + 1 - q;
+      p.ell(cx, cy, q + 1, q + 1, (x, y) => y < bb ? '#0c0d11' : null); p.ell(cx, cy, q, q, (x, y) => y < cy - q + 1.6 ? '#33363f' : y > G - 1 ? '#0d0e11' : '#191a1f');
+      const M = d % 2 ? RIM7[rk] || RIM7.five : RIM6[rk] || RIM6.drag; p.map(cx - M.length / 2, cy - M.length / 2, M, { a: cs[0], b: cs[1], c: cs[2] });
+    });
+  };
+  // the round one is drawn by itself: a dome on two bubbles. x = black, with the fire on it
+  function bubble(name, x) {
+    const Px = FT.Px, b = BODY[name], p = new Px(68, 30), G = 29, sx = 12.1, sy = 14.4, len = b.L * sx, x0 = Math.round((68 - len) / 2), X = t => x0 + t * len, Y = m => G - m * sy, R = x ? DARK.x : Px.ramp(b.c, 7, .38, 1.6), K = '#0c0d11';
+    const roof = z => along([[0, .50], [.05, .76], [.14, .92], [.24, 1.005], [.42, 1.06], [.93, 1.365], [1.42, 1.465], [1.9, 1.49], [2.33, 1.47], [2.64, 1.40], [3.25, 1.02], [3.52, .99], [3.82, .91], [4.08, .76], [4.2, .62], [4.27, .5]], z);
+    const crown = z => { const f = u => Math.abs(u) < 1 ? Math.sqrt(1 - u * u) : 0; return .54 + Math.max(.44 * f((z - .86) / .84), .39 * f((z - 3.39) / .84)); };
+    for (let i = Math.round(X(0)); i < Math.round(X(1)); i++) {
+      const z = (i + .5 - x0) / sx, top = Math.round(Y(roof(z))), cr = Math.max(top, Math.round(Y(crown(z)))), bot = Math.round(Y(.22 + (z < .25 ? (.25 - z) * .5 : z > 4 ? (z - 4) * .5 : 0))), arch = Math.min(Math.abs(z - .86), Math.abs(z - 3.39)) < .85;
+      for (let y = top; y < bot; y++) { const k = (y - cr) / (bot - cr), q = y < cr ? 3.1 : arch ? 5.2 - k * 3.6 : 3.4 - k * 2.2, f = clamp(Math.floor(q), 0, 6), e = q - f; p.px(i, y, R[e > .3 && Px.mix(i, y, e, 0, 1) ? Math.min(6, f + 1) : f]); }
+      p.px(i, top, R[z > .4 && z < 3.6 ? 6 : 5]); if (cr > top + 1 && arch) p.px(i, cr - 1, R[1]).px(i, cr, R[6]); if (z > 1.3 && z < 2.95) p.px(i, bot - 1, '#14151a').px(i, bot - 2, x ? '#4d545e' : '#dfe5ea'); else p.px(i, bot - 1, R[0]);
+    }
+    p.poly([[.94, 1.02], [1.04, 1.17], [1.22, 1.285], [1.46, 1.355], [1.9, 1.385], [2.33, 1.36], [2.57, 1.30], [2.98, 1.02]].map(q => [x0 + q[0] * sx, Y(q[1])]), (i, y) => { const k = (i + (y - 10) * .9) % 13; return k < 2.4 && k >= 0 || k >= 3.4 && k < 4.2 ? '#3d5a70' : '#16202c'; });
+    p.rect(x0 + 1.63 * sx, Y(1.40), 1, 6, x ? K : R[3]); for (const z of [1.60, 2.66]) for (let y = Math.round(Y(.96)); y < Math.round(Y(z < 2 ? .42 : .62)); y++) p.px(x0 + z * sx, y, R[1]); p.rect(x0 + 1.78 * sx, Y(.86), 2, 1, x ? '#9aa3b4' : R[6]); p.rect(x0 + 2.72 * sx, Y(1.10), 2, 2, K);
+    if (x) { // [row, nose end, length]
+      const F = ['#ffd02e', '#ff8a14', '#e23a0c', '#8a1a08']; for (const [y, a, n] of [[16, 56, 7], [17, 58, 14], [18, 59, 21], [19, 59, 16], [20, 59, 11], [20, 44, 13], [21, 44, 20], [22, 44, 12], [23, 44, 16], [24, 44, 9], [16, 24, 5], [17, 14, 5], [18, 14, 7], [19, 14, 6]]) for (let i = 0; i < n; i++) { const q = i / n; if (a - i > 8) p.px(a - i, y, F[q < .34 ? 0 : q < .62 ? 1 : q < .88 ? 2 : 3]); }
+      for (let i = 0; i < 17; i++) { const z = 2.62 - i * .085, y = Math.round(Y(roof(z))); p.px(x0 + z * sx, y, F[i < 6 ? 0 : i < 10 ? 1 : i < 14 ? 2 : 3]); if (i % 4 < 2 && i < 12) p.px(x0 + z * sx, y + 1, F[i < 5 ? 1 : 2]); }
+      p.rect(X(0) + 1, Y(1.32), 8, 1, K).rect(X(0) + 5, Y(1.26), 1, 3, K).rect(X(0) - 2, Y(.42), 3, 2, '#8d97a3').rect(X(0) - 3, Y(.42), 1, 2, '#58c8ff');
+    } else p.rect(X(0), Y(1.11), 5, 1, '#1a1b20');                                                            // the wing, or the little spoiler
+    p.rect(X(1) - 3, Y(.80), 2, 3, '#fff6d2').rect(X(1) - 4, Y(.76), 1, 2, '#dfe5ea').rect(X(0), Y(.86), 2, 3, '#ff3a2e').rect(X(1) - 2, Y(.44), 2, 2, '#14151a'); if (!x) p.rect(X(1) - 5, Y(.56), 2, 1, '#ff9a2e');
+    hoops(p, b, name, X, sy, G, Math.round(Y(.22))); return p.cv;
+  }
 
   // 68 x 30 pixels, nose to the right, wheels on the bottom row
   const carArt = id => memo('car' + id, () => {
+    if (/^bug/.test(C(id).body)) return bubble(C(id).body, C(id).body === 'bugx');
     const Px = FT.Px, name = C(id).body, b = BODY[name] || BODY.nova, W = 68, G = 29, sx = 12.1, sy = 14.4, len = b.L * sx, x0 = Math.round((W - len) / 2), X = t => x0 + t * len, Y = m => G - m * sy, is = (...n) => n.includes(name);
     const p = new Px(W, 30), rgb = Px.rgb(b.c), lum = rgb[0] * .3 + rgb[1] * .59 + rgb[2] * .11, dark = lum < 60, white = lum > 200, K = '#0c0d11', CH = '#dfe5ea', CD = '#8d97a3';
     const R = dark ? DARK[name] || DARK.x : white ? Px.ramp(b.c, 7, .42, 1.25) : Px.ramp(b.c, 7, .38, 1.6), RT = b.roof ? Px.ramp(b.roof, 7, .42, 1.25) : R, cab = b.cab, belt = along(b.top, .5), low = b.bot || .22, rr = b.hr || b.H, bt = t => along(b.top, t);
@@ -177,12 +210,7 @@
     if (is('charger')) { bar(.33, .93, .62, .86, R[1]); p.rect(X(0), Y(1.18), 5, 1, K).rect(X(.7), Y(1.1), 8, 1, R[2]); }
     if (is('cts3')) p.rect(X(0), Y(1.16), 5, 1, R[6]).rect(X(.7), Y(1.08), 9, 1, R[5]); if (is('novals')) p.rect(X(.68), Y(1.05), 13, 1, R[6]).rect(X(.7), Y(1.05) - 1, 9, 1, R[4]); if (is('impala')) bar(.03, .62, .97, .58, R[5]);
     if (classic || is('regal', 'impala', 'cts2')) p.rect(win[1][0], win[1][1] - 1, win[2][0] - win[1][0], 1, is('impala') ? R[6] : CH);
-    const rk = RIMS[name] || 'five', cs = RIMC[rk];
-    [[b.w[0], b.w[2]], [b.w[1], b.w[3]]].forEach(([t, r]) => {
-      const d = Math.round(r * sy * 2.06), q = d / 2, cx = Math.round(X(t)) + (d % 2 ? .5 : 0), cy = G + 1 - q, bb = Math.round(Y(low));
-      p.ell(cx, cy, q + 1, q + 1, (x, y) => y < bb ? K : null); p.ell(cx, cy, q, q, (x, y) => y < cy - q + 1.6 ? '#33363f' : y > G - 1 ? '#0d0e11' : '#191a1f');
-      const M = d % 2 ? RIM7[rk] || RIM7.five : RIM6[rk] || RIM6.drag; p.map(cx - M.length / 2, cy - M.length / 2, M, { a: cs[0], b: cs[1], c: cs[2] });
-    });
+    hoops(p, b, name, X, sy, G, Math.round(Y(low)));
     return p.cv;
   });
 
@@ -393,7 +421,7 @@
   function side(cls, tag, step, more) {
     const nm = h('b'), yr = h('small'), pc = h('span.u-car'), et = h('span.digits'), kind = h('small'), arrow = (n, w) => key(null, () => step(n), 'icon', { icon: n < 0 ? 'back' : 'next', aria: tag + ', ' + w + ' car', sound: 'pick' });
     const ar = [arrow(-1, 'previous'), arrow(1, 'next')], e = h('div.u-side.' + cls, h('div.u-scn.well', h('div.u-tag', h('i', tag), yr), nm, pc), h('div.u-step', ar[0], h('div.u-mid', et, kind), ar[1]), more);
-    e.upd = (c, only) => { put(nm, c.name); put(yr, c.year); put(et, f2(c.et)); put(kind, c.parts ? 'built' : 'stock'); pc.replaceChildren(pic(carArt(c.id), 2)); ar.forEach(b => b.classList.toggle('dead', !!only)); };
+    e.upd = (c, only) => { put(nm, c.name); put(yr, c.year); put(et, f2(c.et)); put(kind, c.parts ? 'built' : 'stock'); pc.replaceChildren(pic(carArt(FT.wears(c)), 2)); ar.forEach(b => b.classList.toggle('dead', !!only)); };
     return e;
   }
   function trackPick() {
@@ -410,7 +438,7 @@
   }
   // some cars need nearly all of the .4 of a pro tree just to get going
   const rush = (...L) => { const e = h('p.u-hint'); e.upd = (tree, ...ids) => { const c = ids.map(ride).sort((a, b) => b.leave - a.leave)[0]; e.hidden = tree !== 'pro' || !(c.leave > .24); if (!e.hidden) put(e, (ids.length > 1 ? 'The ' + c.name : 'This car') + ' needs ' + p2(c.leave) + ' to get moving, so a pro tree leaves you ' + p2(.4 - c.leave) + ' to react.'); }; return e; };
-  const garageList = () => FT.CARS.filter(c => owns(c.id)).map(c => c.id), turnOf = (L, id, n) => L[(L.indexOf(id) + n + L.length) % L.length];
+  const garageList = () => LOT().filter(c => owns(c.id)).map(c => c.id), turnOf = (L, id, n) => L[(L.indexOf(id) + n + L.length) % L.length];
 
   function single(o, s) {
     const solo = o.mode === 'solo', P = plan(), d = D(); if (!solo) hat(o); let foe = null, spin = 0;
@@ -495,7 +523,7 @@
       h('div.u-top', h('h1', { 'aria-label': 'Full Tree' }, art.cv), badge(d.number, d.icon || 0, () => go('settings'), 'You are number ' + d.number + '. Open settings.'), wallet()),
       h('div.u-stage', s.win, h('p.u-plate', h('small', c.year), c.name)),
       h('div.u-pair', tap(h('button.key.u-barn', { type: 'button' }, barn(1.5), h('span.u-t', h('span', 'Garage'), h('small', 'Build your car')), ico('next', 1.5, '#767c87')), () => toGarage(d.car)),
-        tap(h('button.key.u-cars', { type: 'button' }, pic(carArt(next.id), 1), h('span', 'Cars', h('small', d.owned.length + ' of ' + FT.CARS.length))), () => go('cars'))),
+        tap(h('button.key.u-cars', { type: 'button' }, pic(carArt(next.id === d.car ? wears(d.car) : next.id), 1), h('span', 'Cars', h('small', d.owned.length + ' of ' + LOT().length))), () => go('cars'))),
       mod('u-main', big('cpu', 'Race the computer', 'Win money, buy cars', () => go('setup', { mode: 'bot' }), 'go'), big('duo', 'Two players', 'One phone, side by side', () => go('setup', { mode: 'duo' })),
         big('net', 'Online', FT.ONLINE ? 'Lobby, chat, money matches' : 'Race anybody', () => api.online ? api.online() : soon(), '', FT.ONLINE ? '' : 'Coming soon')),
       mod('u-more', sm('watch', 1.5, 'Test & tune', () => go('setup', { mode: 'solo' })), sm('how', 1.5, 'How to race', () => go('help'), fresh ? 'new' : ''), sm('stats', 1.5, 'Stats', () => go('stats')), sm('set', 1.5, 'Settings', () => go('settings'))));
@@ -504,17 +532,25 @@
 
   /* ---- cars: the ones you have, and the ones for sale ---- */
   const room = id => (FT.eco && FT.eco.roomOf && FT.eco.roomOf(id)) || { now: ride(id).et, stock: C(id).et, full: most(id) };
+  /* The car nobody is told about (FT.SECRET) turns up for somebody who goes through everything that is for sale all the way to the left and all the way to the right, five times each. All the way = to
+     the last car on that side, with every other one on the stage since the time before (the very first way may begin anywhere), or once around without turning. What is left out costs nothing but the
+     swipes. Nobody says so anywhere */
+  const hunt = { n: 0, last: 0, way: 0, turn: null, all: new Set() }, lost = () => { hunt.way = 0; hunt.all = new Set(); };
+  function hunting(way, from, to, L) {
+    const q = hunt; if (D().found || !(FT.SECRET || []).length || !L.length) return false; if (q.way !== way) { q.way = way; q.turn = new Set([from]); } q.turn.add(to); q.all.add(to);
+    if (q.last === way || !(q.turn.size >= L.length || to === L[way < 0 ? 0 : L.length - 1] && (!q.n || q.all.size >= L.length))) return false; q.last = way; q.all = new Set([to]); return ++q.n >= 10;
+  }
   SCR.cars = (o, s) => {
-    const d = D(), list = shop => FT.CARS.map(c => c.id).filter(id => owns(id) !== shop), nm = h('b'), yr = h('small'), text = h('p.u-note'), est = h('p.u-est', 'Estimated times'), cash = wallet(), can = id => d.cash >= price(id); let shop = !owns(o.car || d.car), L = [], i = 0, th = [];
+    const d = D(), list = shop => LOT().map(c => c.id).filter(id => owns(id) !== shop), nm = h('b'), yr = h('small'), text = h('p.u-note'), est = h('p.u-est', 'Estimated times'), cash = wallet(), can = id => d.cash >= price(id); let shop = !owns(o.car || d.car), L = [], i = 0, th = [];
     const cell = (a, unit) => { const v = h('span.digits'), u = h('i', unit); return { v, u, el: h('div.well.u-cell', h('small', a), v, u) }; }, et = cell('1/4 mile'), hp = cell('Power', 'hp'), lb = cell('Weight', 'lb'), now = h('span'), end = h('span'), bar2 = [h('i'), h('b')];
     const tabs = seg('Which cars', [[false, ' '], [true, ' ']], shop, v => { shop = v; fill(); upd(true); }), strip = h('div.well.u-strip.scroll', { role: 'listbox', 'aria-label': 'Slowest to quickest' });
-    const step = n => { if (L.length > 1) { i = (i + n + L.length) % L.length; upd(true); } }, arrow = (n, a) => key(null, () => step(n), 'icon', { icon: n < 0 ? 'back' : 'next', aria: a, sound: 'pick' }), ar = [arrow(-1, 'Slower car'), arrow(1, 'Quicker car')];
+    const step = n => { const from = L[i]; if (L.length > 1) { i = (i + n + L.length) % L.length; upd(true); } if ((shop || !list(true).length) && hunting(n, from, L[i], L)) { d.found = true; save(); shop = true; fill(FT.SECRET[0].id); upd(true); snd('best'); buzz([20, 50, 20, 50, 90]); party(); stamp('Where did that come from?'); } }, arrow = (n, a) => key(null, () => step(n), 'icon', { icon: n < 0 ? 'back' : 'next', aria: a, sound: 'pick' }), ar = [arrow(-1, 'Slower car'), arrow(1, 'Quicker car')];
     const tune = key('Garage', () => toGarage(L[i]), 'u-tune', { pic: barn(1) }), main = key(' ', act, 'go.u-act');
     s.win = h('div.u-win'); s.key = e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { snd('pick'); step(e.key === 'ArrowLeft' ? -1 : 1); } };
     // the cars of this side, with the likely one in front: the one you drive, or the best you can pay for
     function fill(id) {
       L = list(shop); const best = L.filter(can); i = Math.max(0, L.indexOf(id || (shop ? best[best.length - 1] : d.car))); [...tabs.children].forEach((b, k) => { const n = list(!!k).length; put(b, (k ? 'For sale ' : 'Yours ') + n); b.classList.toggle('dead', !n); }); tabs.set(shop); strip.hidden = L.length < 2; ar.forEach(b => b.classList.toggle('dead', L.length < 2));
-      strip.replaceChildren(...th = L.map((q, k) => tap(h('button.u-thumb', { type: 'button', role: 'option', 'aria-label': title(C(q)) }, pic(carArt(q), 1), h('i.led')), () => { i = k; upd(true); }, 'pick')));
+      strip.replaceChildren(...th = L.map((q, k) => tap(h('button.u-thumb', { type: 'button', role: 'option', 'aria-label': title(C(q)) }, pic(carArt(owns(q) ? wears(q) : q), 1), h('i.led')), () => { i = k; lost(); upd(true); }, 'pick'))); lost();
     }
     function upd(live) {
       const id = L[i], c = ride(id), R = room(id), p = price(id), b = bestOf(id), ok = !shop || can(id); o.car = id; put(nm, c.name); put(yr, c.year + ' · ' + c.engine); est.hidden = C(id).src !== 'est';
@@ -603,7 +639,7 @@
     const draw = q => {
       p.c.drawImage(bg.cv, 0, 0); cfg.lanes.forEach((l, i) => {
         const y = base[i], x = Math.round(113 - nose(l.car) - back[i] * 12.1 - (1 - Math.min(1, q)) * 170), out = q >= 1 && x + nose(l.car) < 9, s = L[i], won = two && R.winner === i, word = won ? 'WIN' : s.red ? 'RED' : s.out ? 'OUT' : '';
-        if (!out) { p.rect(x + 5, y + 1, 58, 1, '#26262c'); p.c.drawImage(carArt(l.car), x, y - 29); } else if (q >= 1) shout(p, 6, y - 9, T[i] > 1e8 ? s.caught ? 'CAUGHT' : s.blown ? 'BLEW UP' : s.left ? 'WENT HOME' : 'NO FINISH' : Math.round(back[i] * 3.281) + ' FT BACK', '#ffffff', 1);
+        if (!out) { p.rect(x + 5, y + 1, 58, 1, '#26262c'); p.c.drawImage(carArt(suit(l.car, l.tune)), x, y - 29); } else if (q >= 1) shout(p, 6, y - 9, T[i] > 1e8 ? s.caught ? 'CAUGHT' : s.blown ? 'BLEW UP' : s.left ? 'WENT HOME' : 'NO FINISH' : Math.round(back[i] * 3.281) + ' FT BACK', '#ffffff', 1);
         p.rect(120, y - 17, 29, 19, '#050607').rect(120, y - 17, 29, 1, '#5c6370').text(134, y - 14, tag[i], ink[i], { font: 5, align: 'c' }); if (q >= 1 && word) p.text(134, y - 6, word, won ? '#ffe14d' : s.red ? '#ff4338' : '#ffb52e', { font: 5, align: 'c' });
       });
       if (q >= 1 && q < 1.35) { p.c.globalAlpha = clamp((1.35 - q) / .35, 0, 1); p.rect(0, 0, 150, H, '#ffffff'); p.c.globalAlpha = 1; }
@@ -613,9 +649,9 @@
     const fit = room => { const k = Math.floor(Math.min(box.clientWidth - 32, 400) / 150 * r) / r, q = Math.floor(Math.min(k, (room - 10) / H) * r) / r; size(p.cv, q >= 1.2 ? q : k); return q >= 1.2; };
     return { el, fit, run() { const s = cur, t0 = g.performance.now(); (function go(t) { if (cur !== s) return; const q = (t - t0) / 800; draw(Math.max(0, q)); if (q < 1.4) g.requestAnimationFrame(go); else draw(2); })(t0); } };
   }
-  // what RACE AGAIN does: a rematch after a loss, somebody new after a win unless you picked the rival yourself. The strip is a new one out of the hat, except in Test & tune
+  // what RACE AGAIN does (n.again tells main.js; n.stood = who was in the other lane before somebody else took it, eco.stranger): a rematch after a loss, somebody new after a win unless you picked the rival yourself. The strip is a new one out of the hat, except in Test & tune
   function again(cfg, R) {
-    const n = JSON.parse(JSON.stringify(cfg)), P = plan(), d = D(), br = cfg.type === 'bracket', A = n.lanes[0], B = n.lanes[1]; n.guide = false; A.number = d.number; A.icon = d.icon || 0; A.tune = tuneOf(A.car); if (cfg.mode === 'duo') B.tune = tuneOf(B.car); if (br) A.dial = dialOf(P.dials, A.car);
+    const n = JSON.parse(JSON.stringify(cfg)), P = plan(), d = D(), br = cfg.type === 'bracket', A = n.lanes[0]; if (n.stood) { n.lanes[1] = n.stood; delete n.stood; } const B = n.lanes[1]; n.guide = false; n.again = true; A.number = d.number; A.icon = d.icon || 0; A.tune = tuneOf(A.car); if (cfg.mode === 'duo') B.tune = tuneOf(B.car); if (br) A.dial = dialOf(P.dials, A.car);
     if (cfg.mode === 'bot' && R.winner === 0 && (P.rival === 'auto' || P.rival === 'random')) n.lanes[1] = bot(P.rival === 'auto' ? fair(B.skill, cfg.type, B.car) : any(B.car), B.skill, cfg.type);
     if (cfg.mode === 'duo' && br) B.dial = dialOf(P.duo.dials, B.car); if (cfg.lanes.length > 1) n.track = d.track = lot(); return n;
   }
@@ -681,13 +717,13 @@
 
   /* ---- stats ---- */
   SCR.stats = o => {
-    const d = D(), t = d.stats || {}, spare = FT.eco && FT.eco.cashIn ? Math.floor(d.pocket - FT.eco.K.spot) : 0, n = k => t[k] || 0, ran = n('wins') + n('losses'), cell = (a, v, c) => h('div.well.u-cell' + (c ? '.' + c : ''), h('small', a), h('span.digits', String(v))), L = FT.CARS.filter(c => { const b = bestOf(c.id); return b && known(b.et); }).reverse(), head = q => h('div.mod-h', h('h2', q)), some = v => known(v) && v > 0, lights = Object.values(d.best || {}).map(bestLight).filter(known), light = lights.length ? Math.min(...lights) : some(t.bestRt) ? FT.oldLight(t.bestRt) : null;
+    const d = D(), t = d.stats || {}, spare = FT.eco && FT.eco.cashIn ? Math.floor(d.pocket - FT.eco.K.spot) : 0, n = k => t[k] || 0, ran = n('wins') + n('losses'), cell = (a, v, c) => h('div.well.u-cell' + (c ? '.' + c : ''), h('small', a), h('span.digits', String(v))), L = LOT().filter(c => { const b = bestOf(c.id); return b && known(b.et); }).reverse(), head = q => h('div.mod-h', h('h2', q)), some = v => known(v) && v > 0, lights = Object.values(d.best || {}).map(bestLight).filter(known), light = lights.length ? Math.min(...lights) : some(t.bestRt) ? FT.oldLight(t.bestRt) : null;
     return h('section.u-scr.u-stats', { 'aria-label': 'Stats' }, bar('Stats'), h('div.u-body.scroll',
       mod('', head('The record'), h('div.u-six', cell('Races', n('races')), cell('Wins', n('wins')), cell('Win rate', ran ? Math.round(n('wins') / ran * 100) + '%' : '--'), cell('Quickest', some(t.bestEt) ? f3(t.bestEt) : '--'), cell('Top speed', some(t.bestMph) ? f2(t.bestMph) : '--'), cell('Best light', known(light) ? fl(light) : '--'))),
       mod('', head('Habits'), h('div.u-six', cell('Perfect lights', n('perfect')), cell('Good launches', n('boosts')), cell('Best streak', n('topStreak')), cell('Red lights', n('reds'), 'bad'), cell('Breakouts', n('breakouts'), 'bad'), cell('Blown engines', n('blown'), 'bad'))),
       mod('', head('Money'), h('div.u-six.pair', cell('Money won', money(n('earned'))), cell('Wallet', money(d.cash)), cell('Money matches', n('bets')), cell('Won in bets', money(n('betWon'))), cell('Two player races', n('duo')), cell('Player 2 pocket', money(d.pocket))),
         spare > 0 && [h('p.u-dim', 'Player 2 can put winnings in the wallet, to help buy cars.'), key('Move ' + money(spare) + ' over', () => { const m = FT.eco.cashIn(); snd('buy'); open('stats', o); stamp(money(m) + ' moved'); }, 'u-wide')]),
-      mod('', head('Best times'), L.length ? h('ul.u-best', L.map(c => { const b = bestOf(c.id); return h('li', h('span.well', pic(carArt(c.id), 1)), h('span', c.name, h('small', c.year + (known(bestLight(b)) ? ', light ' + fl(bestLight(b)) : ''))), h('span.digits', f3(b.et), h('small', f2(b.mph) + ' mph'))); })) : h('div.u-none', h('p', 'No times yet. That is easy to fix.'), key('Go race', () => go('setup', { mode: 'bot' }), 'go.u-wide')))));
+      mod('', head('Best times'), L.length ? h('ul.u-best', L.map(c => { const b = bestOf(c.id); return h('li', h('span.well', pic(carArt(owns(c.id) ? wears(c.id) : c.id), 1)), h('span', c.name, h('small', c.year + (known(bestLight(b)) ? ', light ' + fl(bestLight(b)) : ''))), h('span.digits', f3(b.et), h('small', f2(b.mph) + ' mph'))); })) : h('div.u-none', h('p', 'No times yet. That is easy to fix.'), key('Go race', () => go('setup', { mode: 'bot' }), 'go.u-wide')))));
   };
 
   /* ---- how to race: a few little moving pictures, and some words ---- */
@@ -701,7 +737,7 @@
   // the player's car in the beams, with its own rev counter over the roof. Black to the right of it, for the pedal
   let tach = null;
   function online(p, rpm, near) {
-    const c = ride(D().car), w = FT.launchWin ? FT.launchWin(c, 1) : c.win; p.rect(0, 0, 150, 15, '#5fa4dc'); p.c.drawImage(roadside(), 0, 14); p.rect(20, 67, 58, 1, '#4c4a52'); p.c.drawImage(carArt(D().car), 15, 38);
+    const c = ride(D().car), w = FT.launchWin ? FT.launchWin(c, 1) : c.win; p.rect(0, 0, 150, 15, '#5fa4dc'); p.c.drawImage(roadside(), 0, 14); p.rect(20, 67, 58, 1, '#4c4a52'); p.c.drawImage(carArt(wears(D().car)), 15, 38);
     if (FT.tach) { if (!tach || tach.c !== c) tach = { c, t: FT.tach(c, { size: 'small' }) }; const T = tach.t; T.draw({ rpm, lo: c.boost - w, hi: c.boost + w, best: c.boost, spool: null, near, on: true }); p.c.drawImage(T.cv, Math.round(49 - T.ax), Math.round(47 - T.ay)); }
     else dialArt(p, 49, 25, 21, clamp(rpm / c.red, 0, 1), (c.boost - w) / c.red, (c.boost + w) / c.red);
     p.rect(96, 0, 54, 84, '#101215').rect(96, 0, 1, 84, '#2f333b'); return c;
@@ -713,12 +749,12 @@
   const GUIDE = [
     { t: 'Burnout', d: 'Hold GAS to light the tires, then tap it to keep the needle balanced. The longer you hold it, the hotter the tires and the better the grip. Tip over and half the heat is gone. SHIFT rolls you out in time.', len: 6.4, draw(p, t) {
       const on = t > .6 && t < 5, w = (t - .6) * 3.3, tip = on ? Math.sin(w) * (.36 + .12 * Math.sin(t * 1.4)) : 0, gas = on && Math.cos(w) > 0, hot = clamp((t - .9) / 3.8, 0, 1), full = hot >= 1, N = r => [49.5 + Math.sin(tip * 1.1) * r, 98 - Math.cos(tip * 1.1) * r];
-      p.c.drawImage(roadside(), 0, 0); smoke(p, t, 62, .8, 5, false); p.c.drawImage(carArt(D().car), 46 + (on ? (t * 14 | 0) & 1 : 0), 23); smoke(p, t, 60, .8, 5, true); p.rect(0, 56, 150, 28, '#101215').rect(0, 56, 150, 1, '#2f333b');
+      p.c.drawImage(roadside(), 0, 0); smoke(p, t, 62, .8, 5, false); p.c.drawImage(carArt(wears(D().car)), 46 + (on ? (t * 14 | 0) & 1 : 0), 23); smoke(p, t, 60, .8, 5, true); p.rect(0, 56, 150, 28, '#101215').rect(0, 56, 150, 1, '#2f333b');
       for (let y = 57; y < 84; y++) for (let x = 6; x < 94; x++) { const a = x - 49, b = 98 - y, d = Math.hypot(a, b), q = Math.abs(Math.atan2(a, b)) / 1.1; if (d < 30 || d > 39 || q > 1.04) continue; p.px(x, y, d > 37.8 || d < 31.2 || q > 1 ? '#050607' : q < .34 ? '#2bf06a' : q < .68 ? '#c98a1c' : '#a83228'); }
       p.line(...N(25), ...N(41), '#07080a', 4).line(...N(25), ...N(41), '#ffffff', 2); p.text(50, 76, Math.round(hot * 100) + '%', full ? '#ffb52e' : '#86ffc0', { font: 5, align: 'c' }); pedal(p, 98, 60, gas); glove(p, 132, 67, gas);
       shout(p, 6, 5, t < .6 ? '' : t < 1.4 ? 'HOLD' : full ? 'HOT' : on ? 'BALANCE' : '', full ? '#ffb52e' : '#ffffff', 1); } },
     { t: 'Roll into the beams', d: 'Hold GAS. The car creeps up until both small bulbs are lit, then it holds itself there.', len: 5, draw(p, t) {
-      p.c.drawImage(roadside(), 0, 0); const x = Math.round(clamp((t - .7) / 2, 0, 1) * 34) - 2, a = x + 57, on = t > .5; for (const b of [82, 89]) p.rect(b, 48, 3, 6, '#1b1d22').rect(b + 1, 49, 1, 2, a >= b ? '#ff4338' : '#5a1d18'); p.c.drawImage(carArt(D().car), x, 23); treeArt(p, 122, 5, { pre: a >= 82, stg: a >= 89 });
+      p.c.drawImage(roadside(), 0, 0); const x = Math.round(clamp((t - .7) / 2, 0, 1) * 34) - 2, a = x + 57, on = t > .5; for (const b of [82, 89]) p.rect(b, 48, 3, 6, '#1b1d22').rect(b + 1, 49, 1, 2, a >= b ? '#ff4338' : '#5a1d18'); p.c.drawImage(carArt(wears(D().car)), x, 23); treeArt(p, 122, 5, { pre: a >= 82, stg: a >= 89 });
       pedal(p, 46, 62, on); glove(p, 80, 69, on); if (on) shout(p, 6, 66, t > 2.9 ? 'STAGED' : 'HOLD', t > 2.9 ? '#86ffc0' : '#ff8c1f', 1); } },
     { t: 'Bring up the revs', d: 'With both cars in the beams, both start smoking their tires against the brake. Hold GAS and let go on the mark: the revs stay right there. Dead on it is quickest.', len: 6, draw(p, t) {
       const c = ride(D().car), B = c.boost, on = t > .6 && t < 2.3 || t > 4.2 && t < 4.4, v = t < .6 ? c.idle : t < 2.3 ? c.idle + (B - c.idle) * (t - .6) / 1.7 : t < 4.2 ? B * (1 - .028 * (t - 2.3)) : t < 4.4 ? B * (.947 + .27 * (t - 4.2)) : B * (1.001 - .012 * (t - 4.4));
@@ -751,7 +787,7 @@
   /* ---- plumbing ---- */
   const preview = (id, el) => { try { return api.preview ? api.preview(id, el, D().number) : id ? false : undefined; } catch (e) { return false; } };
   // show a car in the see-through box; if there is no 3D picture, a painted one takes its place
-  function aim(id) { const s = cur; s.car = id; if (!s.win) return; const q = s.win.querySelector('.u-flat'); if (q) q.remove(); if (preview(id, s.win) === false) s.win.append(pic(carArt(id), Math.max(1, Math.floor(Math.min(s.win.clientWidth / 76, s.win.clientHeight / 34))), 'u-flat')); }
+  function aim(id) { const s = cur; s.car = id; if (!s.win) return; if (owns(id)) id = wears(id); const q = s.win.querySelector('.u-flat'); if (q) q.remove(); if (preview(id, s.win) === false) s.win.append(pic(carArt(id), Math.max(1, Math.floor(Math.min(s.win.clientWidth / 76, s.win.clientHeight / 34))), 'u-flat')); }
   // to the tuning garage. When it is left again, without a test run in between, this screen comes back
   let parked = null;
   function toGarage(id) {
@@ -777,5 +813,5 @@
     root = el; api = a || {}; if (FT.cats && typeof D().icon !== 'number') { D().icon = FT.cats.random(); save(); } box = h('div.u'); root.replaceChildren(box); root.hidden = true; root.style.pointerEvents = 'none'; doc.addEventListener('keydown', onKey); doc.addEventListener('keyup', onKey);
     let w = 0; g.addEventListener('resize', () => { clearTimeout(w); w = setTimeout(() => { if (!cur) return; if (cur.fit) cur.fit(); if (cur.win) aim(cur.car); }, 60); });
   }
-  FT.ui = { mount, show, hide, get screen() { return cur ? cur.n : null; }, carPic: (id, k) => pic(carArt(id), k || 1), trackPic: (id, k) => pic(trackArt(id), k || 1), cry };
+  FT.ui = { mount, show, hide, get screen() { return cur ? cur.n : null; }, carPic: (id, k, tune) => pic(carArt(suit(id, tune || null)), k || 1), trackPic: (id, k) => pic(trackArt(id), k || 1), cry };
 })(typeof window !== 'undefined' ? window : globalThis);

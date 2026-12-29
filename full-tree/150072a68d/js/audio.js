@@ -42,7 +42,8 @@
     demon:      { l: .77, p: 8.8, cam: .07, side: .56, lag: .5, hdr: .3, pipe: [2.1, .50, .80], wide: 5, deaf: .20, lo: 1600, hi: 8000, rasp: .42, grit: 1.2, pop: 1, vol: .296, db: 1.5, air: ['sc', 6.8, .95, [.55, 1, .75, .45]] },
     gn:         { l: .64, p: 9.4, cam: .88, side: .52, lag: 1.7, hdr: .6, pipe: [1.9, .35, .60], wide: 4, deaf: .24, lo: 1500, hi: 6100, rasp: .46, grit: 1.1, pop: .35, vol: .342, db: 1, air: ['turbo', 4100, .58, .55, 3] },
     ventura:    { l: 1.09, p: 7.0, cam: 1, side: .54, lag: .4, hdr: .4, pipe: [1.15, .18, .45], wide: 2.6, deaf: .05, lo: 1350, hi: 9200, rasp: .52, grit: 1.3, pop: .85, vol: .33, db: 1.3, air: ['na', 0, .60] },
-    firebird:   { l: .82, p: 5.0, cam: .18, side: .48, lag: 1.0, hdr: .9, pipe: [2.7, .40, .80], wide: 4.5, deaf: .40, lo: 1150, hi: 5600, rasp: .31, grit: .9, pop: .3, vol: .449, db: -.6, air: ['na', 0, .36] }
+    firebird:   { l: .82, p: 5.0, cam: .18, side: .48, lag: 1.0, hdr: .9, pipe: [2.7, .40, .80], wide: 4.5, deaf: .40, lo: 1150, hi: 5600, rasp: .31, grit: .9, pop: .3, vol: .449, db: -.6, air: ['na', 0, .36] },
+    bug:        { l: .50, p: 3.8, cam: .02, side: 1, lag: .2, hdr: .9, pipe: [2.9, .55, 1.4], wide: 4.5, deaf: .60, lo: 1250, hi: 4600, rasp: .26, grit: .6, pop: 0, vol: .419, db: -3, air: ['na', 0, .20], kit: ['sc', 11, .85, [1, .12, .55, .1, .3]] }
   };
   /* Eight of them are voiced above the way they sound when they are built. This is how they leave the factory. The more of the way from stock to `to` kilowatts at the wheels is done,
      the closer they get to the voice above. hp: more than this in cars.js means the list has the car built already, and `from` is what it had before that. */
@@ -78,11 +79,11 @@
     const B = S ? V : wild(V), at = (n, x) => mix(A[n], B[n], x), hz = (n, x) => A[n] * Math.pow(B[n] / A[n], x), a = A.air, z = B.air, big = (k + b) / 2; let air;
     if (a[0] === kind && z[0] === kind) air = kind === 'na' ? ['na', 0, mix(a[2], z[2], Math.max(i, .6 * e))] : [kind, mix(a[1], z[1], b), mix(a[2], z[2], big) * (1 + .2 * i), kind === 'sc' ? a[3] : mix(a[3], z[3], big), (b > .3 ? z : a)[4]];
     else if (z[0] === kind) { air = z.slice(); air[1] *= 1.15 - .15 * b; air[2] *= .8 + .2 * b; }                       // the first, smaller turbo sings a little higher
-    else if (a[0] === kind) { air = a.slice(); air[2] += .2 * Math.max(i, .6 * e); } else { air = KIT[kind].slice(); air[1] *= 1 + .08 * b; air[2] *= .75 + .35 * b; }
+    else if (a[0] === kind) { air = a.slice(); air[2] += .2 * Math.max(i, .6 * e); } else { air = (V.kit && V.kit[0] === kind ? V.kit : KIT[kind]).slice(); air[1] *= 1 + .08 * b; air[2] *= .75 + .35 * b; }
     return { l: at('l', e), p: at('p', k), cam: at('cam', m), side: at('side', l), lag: at('lag', l), hdr: at('hdr', l), pipe: A.pipe.map((x, j) => mix(x, B.pipe[j], l)), wide: at('wide', l), deaf: at('deaf', l), lo: hz('lo', l), hi: hz('hi', l), rasp: at('rasp', (k + l) / 2), grit: at('grit', (k + l) / 2), pop: at('pop', l), db: at('db', (k + l) / 2), twin: B.twin && kind !== 'na', air };
   }
   // which bank each cylinder in firing order is on: the uneven left-right order is what makes a V8 burble
-  const BANKS = { 8: [0, 1, 1, 0, 1, 0, 0, 1], 6: [0, 1, 0, 1, 0, 1] };
+  const BANKS = { 8: [0, 1, 1, 0, 1, 0, 0, 1], 6: [0, 1, 0, 1, 0, 1], 5: [0, 0, 0, 0, 0] };
 
   /* ------------------------------------------------------------------ engine loops */
   const flow = r => r >= 1 ? 0 : r <= .54 ? .673 : Math.sqrt(8.06 * (Math.pow(r, 1.504) - Math.pow(r, 1.752)));
@@ -419,6 +420,12 @@
     'moo a': () => moo(105, 1.8, [[0, 98], [.17, 110], [.27, 206], [.38, 176], [.95, 184], [1.35, 168], [1.8, 102]], [.12, .30, 1.35, 1.75], .04),
     'moo b': () => moo(106, 1.1, [[0, 122], [.08, 136], [.16, 214], [.25, 182], [.62, 168], [1.1, 110]], [.05, .17, .75, 1.08], .025),
     // and she lands: weight, the hollow roof of a car, the roof again as it pops back, and the bell round her neck
+    // the small one that runs across the strip in the hurricane: it comes, is there and is gone, all in two seconds
+    pass: function* () {
+      const P = pad(2.5, 107, SR), near = (t, w) => Math.exp(-Math.pow((t - .95) / w, 2)), end = t => Math.min(1, t / .05) * (1 - ease(2, 2.45, t));
+      yield* gust(P, 0, 2.46, t => [1.5 * near(t, .42) * end(t) * (.8 + .2 * Math.sin(TAU * 9 * t)), 330 + 330 * near(t, .5) - 120 * ease(.95, 2, t), .8]); yield* gust(P, 0, 2.46, t => [.8 * near(t, .34) * end(t) * (.7 + .3 * Math.sin(TAU * 13 * t)), 1250 + 500 * near(t, .4) - 500 * ease(.95, 2, t), 1]);
+      yield* gust(P, 0, 2.46, t => [1.9 * near(t, .5) * end(t), 95 - 25 * ease(.95, 2, t), .9]); return P.done(.85);
+    },
     thud: function* () {
       const P = pad(1.6, 107, SR); yield* each(P, [['tone', 0, .34, 104, 41, 1, [1, .3], { at: .0025 }], ['tone', 0, .16, 190, 92, .5, SOFT, { at: .002 }], ['hiss', 0, .12, 620, 260, .7, 1.1, { low: 1 }], ['hiss', 0, .07, 1100, 640, .8, 1]]); for (const [t, v, up] of [[.004, 1, 1], [.118, .45, 1.13]]) yield* each(P, [[148, .9, .42], [231, .85, .36], [322, .8, .30], [447, .85, .26], [610, .8, .20], [905, .6, .14], [1370, .35, .09]].map(([f, l, d]) => ['tone', t, d, f * up, f * up * .965, .5 * v * l, null, { at: .0016 }]).concat([['hiss', t, .05, 1500, 700, .9, .8 * v]]));
       for (const [t, v, k] of [[.055, 1, 1], [.205, .72, 1.006], [.33, .5, .994], [.52, .34, 1], [.80, .2, 1.004]]) yield* each(P, [[[1, 1, 1]], [[1.47, .85, .85]], [[2.62, .5, .55], [3.86, .3, .38], [5.3, .12, .2]]].map(q => ['ring', t, .55, 588 * k, .32 * v, q]).concat([['hiss', t, .008, 3000, 2200, 1, .2 * v]])); return P.done(.95);
@@ -441,10 +448,10 @@
     hoist: (o, r) => { const up = o.up !== false; return [[up ? 'lift up' : 'lift down', 0, 1, 1 + .012 * r()], ['lock', 1 + .01 * r(), up ? 1 : .75, (up ? 1 : .87) * (1 + .03 * r())]]; }
   };
   const PARTS = { shift: Object.keys(GATES).flatMap(k => ['snick ' + k, 'clunk ' + k]), drill: Object.keys(SQUEEZE).map(k => 'wrench ' + k), click: ['detent'], hoist: ['lift up', 'lift down', 'lock'], thunder: ['roll a', 'roll b', 'roll c', 'crack a', 'crack b'], strike: ['zap', 'roll a', 'roll c'], siren: [], moo: ['moo a', 'moo b'] };      // the clips each of them needs
-  const TORN = ['touchdown', 'whoosh', 'grab', 'crash', 'moo', 'thud']; for (const n of TORN) PARTS[n] = PARTS[n] || [n];                               // what the tornado does, in the order in which it is needed
+  const TORN = ['touchdown', 'whoosh', 'grab', 'crash', 'moo', 'thud']; for (const n of [...TORN, 'pass']) PARTS[n] = PARTS[n] || [n];                               // what the tornado does, in the order in which it is needed
   const AGAIN = { shift: 0, drill: .02, hoist: .08, moo: .08 };                       // played again too soon: 0 = what has not sounded yet never comes (the lever did not land), else the first one fades out in this many seconds
-  const SHOTS = ['tap', 'pick', 'pre', 'stage', 'amber', 'green', 'red', 'burnout', 'launch', 'shift', 'lift', 'chat', 'cash', 'buy', 'finish', 'boom', 'win', 'lose', 'horn', 'crowd', 'drill', 'click', 'hoist', 'thunder', 'strike', 'siren', ...TORN];
-  const LATE = ['thunder', 'strike', 'siren', ...TORN];                              // only made ready when the weather asks for them, and heard through the weather's own bus
+  const SHOTS = ['tap', 'pick', 'pre', 'stage', 'amber', 'green', 'red', 'burnout', 'launch', 'shift', 'lift', 'chat', 'cash', 'buy', 'finish', 'boom', 'win', 'lose', 'horn', 'crowd', 'drill', 'click', 'hoist', 'thunder', 'strike', 'siren', 'pass', ...TORN];
+  const LATE = ['thunder', 'strike', 'siren', 'pass', ...TORN];                              // only made ready when the weather asks for them, and heard through the weather's own bus
   /* What the weather sounds like: clip, level, and how much of it there is at o = { rain, wind, snow, storm, twist }, all 0..1 (wx.js makes them: wind 1 = 43 metres a second, a day with leaves in the air .15 to .3; storm 1 = the hurricane, a thunderstorm .25. chase.js: twist .5 = the tornado at its usual distance, 1 = right on top of the car). The last one: how fast it runs, so gusts drive the howl up.
      The nearer the tornado, the less one hears of everything else. */
   const less = (o, k) => 1 - k * ease(0, .5, o.twist), BEDS = [
@@ -585,7 +592,7 @@
     if (name === 'siren') return wail(ac, to, o, t);
     const r = o.exact ? () => 0 : () => Math.random() * 2 - 1, parts = MADE[name] ? MADE[name](o, r) : [[name, 0, 1, 1 + .02 * r()]], p = panner(ac, o.pan), vol = o.vol == null ? 1 : Math.max(0, +o.vol || 0), on = []; let left = parts.length;
     const off = q => { if (q.done) return; q.done = true; q.s.disconnect(); q.k.disconnect(); if (q.f) q.f.disconnect(); if (!--left) p.disconnect(); };
-    if (p.pan && (o.to !== undefined || name === 'whoosh')) { const a = clamp(+o.pan || 0, -1, 1), b = clamp(o.to === undefined ? a : +o.to || 0, -1, 1); p.pan.setValueAtTime(o.to === undefined ? a * .3 : a, t); p.pan.linearRampToValueAtTime(b, t + (name === 'whoosh' ? .4 : 1.2)); }      // what flies past comes out of the middle of the picture and leaves to its side; to = where it ends up
+    if (p.pan && (o.to !== undefined || name === 'whoosh')) { const a = clamp(+o.pan || 0, -1, 1), b = clamp(o.to === undefined ? a : +o.to || 0, -1, 1); p.pan.setValueAtTime(o.to === undefined ? a * .3 : a, t); p.pan.linearRampToValueAtTime(b, t + (name === 'whoosh' ? .4 : name === 'pass' ? 1.9 : 1.2)); }      // what flies past comes out of the middle of the picture and leaves to its side; to = where it ends up
     for (const [n, wait, v, rate, lead, cut, bend] of parts) { const s = ac.createBufferSource(), k = ac.createGain(), q = { s, k, t: t + wait, hit: t + wait + (lead || 0) }; if (cut) { const f = q.f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; f.Q.value = -3; f.connect(k); } s.buffer = clip(ac, n); s.playbackRate.value = (o.rate || 1) * rate; if (bend) { const R = (o.rate || 1) * rate; s.playbackRate.setValueAtTime(R * bend[0], q.t); s.playbackRate.exponentialRampToValueAtTime(R * bend[1], q.t + bend[2]); } k.gain.value = vol * v; s.connect(q.f || k); k.connect(p); s.onended = () => off(q); s.start(q.t); on.push(q); }
     p.connect(to); return (now, fade) => { for (const q of on) if (!q.done) { const f = q.hit > now ? .012 : fade; if (q.t > now) { try { q.s.stop(); } catch (e) { /* never started */ } off(q); } else if (f) { q.k.gain.setTargetAtTime(0, now, f / 4); try { q.s.stop(now + f); } catch (e) { /* over */ } } } };
   }
@@ -597,28 +604,46 @@
     k.gain.setValueAtTime(0, t); k.gain.setTargetAtTime(vol, t + .05, .9); k.gain.setTargetAtTime(0, t + 6.2, 1.25); k.connect(far); far.connect(p); far.connect(echo); echo.connect(e); e.connect(p); p.connect(to); os[1].onended = () => all.forEach(n => n.disconnect());
     return (now, fade) => { k.gain.cancelScheduledValues(now); k.gain.setTargetAtTime(0, now, (fade || .5) / 4); os.forEach(s => { try { s.stop(now + (fade || .5)); } catch (e) { /* over */ } }); };
   }
+  /* The sirens of a tornado race, from the moment the first car rolls toward the beams until the race is over (level.siren, chase.js). Two of them: one at the strip, and one in the next town, a little flat and with a breath of its own.
+     The drum is spun up, runs, coasts and is caught again, so the note climbs and sinks slowly and never stands still. step(t) a few times a second; off(t) = they run down, and the next step() would spin them up again */
+  function sirens(ac, to) {
+    const G = v => { const n = ac.createGain(); n.gain.value = v; return n; }, all = []; let on = false; if (!ac.horn) ac.horn = ac.createPeriodicWave(new Float32Array(7), new Float32Array([0, 1, .42, .30, .16, .10, .05]));
+    const S = [[1, .11, -.3, 1900, 4.4, 3.4, .31], [.941, .046, .75, 900, 5.7, 4.1, .47]].map(([tone, vol, side, cut, up, down, back]) => {
+      const k = G(0), lp = ac.createBiquadFilter(), p = panner(ac, side), echo = ac.createDelay(1), e = G(.4); lp.type = 'lowpass'; lp.frequency.value = cut; lp.Q.value = -3; echo.delayTime.value = back;
+      const os = [[470, 1], [559, .8]].map(([f, v]) => { const s = ac.createOscillator(), g = G(v); s.setPeriodicWave(ac.horn); s.frequency.value = f * tone * .2; s.connect(g); g.connect(k); s.start(); all.push(s, g); return { s, f: f * tone }; });
+      k.connect(lp); lp.connect(p); lp.connect(echo); echo.connect(e); e.connect(p); p.connect(to); all.push(k, lp, p, echo, e); return { k, os, vol, up, down, next: 0, high: false };
+    });
+    const turn = (q, t, f, tf, v, tv) => { for (const o of q.os) o.s.frequency.setTargetAtTime(o.f * f, t, tf); q.k.gain.setTargetAtTime(q.vol * v, t, tv); };
+    return {
+      get on() { return on; }, S,
+      step(t) { S.forEach((q, i) => { if (!on) { q.high = false; q.next = t + i * .8; } if (t < q.next) return; q.high = !q.high; q.high ? turn(q, t, 1, 1.25, 1, .9) : turn(q, t, .5, 3.1, .6, 1.4); q.next = t + (q.high ? q.up : q.down); }); on = true; },
+      off(t) { if (on) S.forEach(q => turn(q, t, .16, 2.1, 0, 1.2)); on = false; },
+      stop(t) { S[0].os[0].s.onended = () => all.forEach(n => n.disconnect()); S.forEach(q => q.os.forEach(o => o.s.stop(t + 1.4))); }
+    };
+  }
   /* The weather over the strip. set() may be called every frame: it looks at the levels ten times a second and moves only what has changed. Every bed is one loop that runs twice, half a turn apart, left and right. */
   function sky(ac, D, hunt) {      // hunt: a tornado is coming in this race, so its sounds are made now and not when it is there
-    const bus = ac.createGain(), beds = BEDS.map(([name, v, fn, run]) => ({ name, v, fn, run, was: 0, k: null, src: [], rate: 1, idle: 0, asked: false })); let at = -9, amb = 1, call = 0, gone = false, thunder = false, rolling = [], muff = null, near = 0, away = 0; bus.connect(D.sky);
+    const bus = ac.createGain(), beds = BEDS.map(([name, v, fn, run]) => ({ name, v, fn, run, was: 0, k: null, src: [], rate: 1, idle: 0, asked: false })); let at = -9, amb = 1, call = 0, gone = false, thunder = false, rolling = [], muff = null, near = 0, away = 0, horn = null; const howl = hunt; bus.connect(D.sky);
     const lay = (b, t) => { const c = clip(ac, b.name), m = ac.createChannelMerger(2); b.k = ac.createGain(); b.k.gain.value = 0; for (let i = 0; i < 2; i++) { const s = ac.createBufferSource(); s.buffer = c; s.loop = true; s.playbackRate.value = b.rate; s.connect(m, 0, i); s.start(t, i * c.duration / 2); b.src.push(s); } m.connect(b.k); b.k.connect(bus); b.src.push(m); };
     const lift = (b, t) => { const k = b.k, src = b.src; b.k = null; b.src = []; b.was = 0; b.asked = false; src.forEach(s => { if (s.stop) s.stop(t); }); src[0].onended = () => { src.forEach(s => s.disconnect()); k.disconnect(); }; };
     return {
       ac, get beds() { return beds; }, get bus() { return bus; },
       set(now, t, ready) {
-        if (t - at < .1 && t >= at) return; at = t; const lev = v => clamp(+v || 0, 0, 1), o = { rain: lev(now.rain), wind: lev(now.wind), snow: lev(now.snow), storm: lev(now.storm), twist: lev(now.twist) }, q = calm(o); near = o.twist; if (Math.abs(q - amb) > .01) D.amb.gain.setTargetAtTime(AMB * (amb = q), t, .7);
+        if (t - at < .1 && t >= at) return; at = t; const lev = v => clamp(+v || 0, 0, 1), o = { rain: lev(now.rain), wind: lev(now.wind), snow: lev(now.snow), storm: lev(now.storm), twist: lev(now.twist), siren: lev(now.siren) }, q = calm(o); near = o.twist; if (Math.abs(q - amb) > .01) D.amb.gain.setTargetAtTime(AMB * (amb = q), t, .7);
         // snow swallows the high notes of everything around
         if (o.snow > .05 && !muff) { muff = ac.createBiquadFilter(); muff.type = 'lowpass'; muff.Q.value = -3; muff.frequency.value = 9000; muff.frequency.setTargetAtTime(mix(5000, 700, o.snow), t, 1); D.amb.disconnect(); D.amb.connect(muff); muff.connect(D.main); }
         if (hunt) { hunt = false; HERS.forEach(n => { beds.find(b => b.name === n).asked = true; }); ready(HERS); ready([].concat(...TORN.map(n => PARTS[n])), true); }
         // the time slip comes and nobody says anything about the weather any more: it moves on, and the roar with it
-        clearTimeout(away); if (near > .05) away = setTimeout(() => { if (gone) return; const T = ac.currentTime; for (const b of beds) if (b.k && b.was && HERS.includes(b.name)) b.k.gain.setTargetAtTime(b.was *= .22, T, 1.1); }, 900);
+        if (o.siren > 0) { if (!horn) horn = sirens(ac, bus); horn.step(t); } else if (horn) horn.off(t);
+        clearTimeout(away); if (near > .05 || horn && horn.on) away = setTimeout(() => { if (gone) return; const T = ac.currentTime; if (horn) horn.off(T); for (const b of beds) if (b.k && b.was && HERS.includes(b.name)) b.k.gain.setTargetAtTime(b.was *= .22, T, 1.1); }, 900);
         for (const b of beds) {
           const v = b.v * b.fn(o); if (v < .0015) { if (b.k) { if (b.was) { b.k.gain.setTargetAtTime(0, t, .4); b.was = 0; b.idle = t; } else if (t - b.idle > 3) lift(b, t); } continue; }
           if (!b.k) { if (clips.has(b.name)) lay(b, t + .02); else { if (!b.asked) { b.asked = true; ready([b.name]); } continue; } }
           if (Math.abs(v - b.was) > .02 * b.v) { b.k.gain.setTargetAtTime(v, t, b.was ? .28 : .6); b.was = v; }
           if (b.run) { const r = b.run(o); if (Math.abs(r - b.rate) > .012) { b.rate = r; b.src[0].playbackRate.setTargetAtTime(r, t, .45); b.src[1].playbackRate.setTargetAtTime(r, t, .45); } }
         }
-        if (!thunder && (o.rain > .5 || o.storm > 0)) { thunder = true; ready(PARTS.thunder.concat('zap'), true); }
-        if (o.storm > .4) { if (!call) call = t + 5 + 5 * Math.random(); else if (t > call) { call = t + 26 + 22 * Math.random(); this.keep(wail(ac, bus, { vol: .35 + .2 * Math.random(), pan: Math.random() * 1.6 - .8 }, t + .02)); } }
+        if (!thunder && (o.rain > .5 || o.storm > 0)) { thunder = true; ready(PARTS.thunder.concat('zap', o.storm > .4 && !howl ? 'pass' : []), true); }
+        if (o.storm > .4 && !howl) { if (!call) call = t + 5 + 5 * Math.random(); else if (t > call) { call = t + 26 + 22 * Math.random(); this.keep(wail(ac, bus, { vol: .35 + .2 * Math.random(), pan: Math.random() * 1.6 - .8 }, t + .02)); } }
       },
       // the lights of the tree beep: the weather holds its breath
       under(t) { const g = D.sky.gain; g.cancelScheduledValues(t); g.setTargetAtTime(.45, t, .008); g.setTargetAtTime(1, t + .34, .16); },
@@ -626,7 +651,7 @@
       nod(t) { if (near < .1) return; const g = D.sky.gain; g.cancelScheduledValues(t); g.setTargetAtTime(.6, t, .008); g.setTargetAtTime(1, t + .24, .10); },
       // thunder and sirens end with the weather
       keep(back) { rolling.push(back); if (rolling.length > 6) rolling.shift(); },
-      stop(t) { if (gone) return; gone = true; clearTimeout(away); rolling.forEach(back => back(t, .9)); D.amb.gain.setTargetAtTime(AMB, t, .5); bus.gain.setTargetAtTime(0, t, .18); setTimeout(() => { beds.forEach(b => { if (b.k) lift(b, 0); }); bus.disconnect(); }, 1300); if (muff) { D.amb.disconnect(); muff.disconnect(); D.amb.connect(D.main); } }
+      stop(t) { if (gone) return; gone = true; clearTimeout(away); if (horn) horn.stop(t); rolling.forEach(back => back(t, .9)); D.amb.gain.setTargetAtTime(AMB, t, .5); bus.gain.setTargetAtTime(0, t, .18); setTimeout(() => { beds.forEach(b => { if (b.k) lift(b, 0); }); bus.disconnect(); }, 1300); if (muff) { D.amb.disconnect(); muff.disconnect(); D.amb.connect(D.main); } }
     };
   }
   /* The sound of a place: loops of different lengths, so the pattern never settles, and a bird or a loudspeaker now and then. */
@@ -728,6 +753,6 @@
     prep(car) { if (ctx && !none) withBank(car, () => {}); },
     rev(car, pan) { if (!ready()) return; withBank(car, B => { if (!ready()) return; dip(.42, 1.6); const c = carOf(car), r = rig(ctx, D, B, pan, 1, c), t = ctx.currentTime + .03, top = Math.min(c.boost * 1.5, c.red * .62); let rpm = B.idle; for (let i = 0; i < 130; i++) { const s = i / 60, gas = (s > .45 && s < .72) || (s > 1.02 && s < 1.3); rpm += ((gas ? top * 1.25 : B.idle) - rpm) * (gas ? .085 : .06); r.set({ rpm, gas, load: .7, spin: 0, v: 0, gear: 0 }, t + s); } setTimeout(() => { if (ctx) r.stop(.5, ctx.currentTime); }, 2150); }); },
     get state() { return none ? 'none' : !cfg.sound ? 'off' : !ctx ? 'locked' : ctx.state; },
-    _: { VOICE, STOCK, KIT, built, voiceOf, sizeUp, nameOf, carOf, CLIPS, SHOTS, SCENES, GATES, MADE, PARTS, BEDS, SLOW, calm, sky, wail, pad, SR, HR, bank, banks, clips, clip, rig, desk, shot, place, loop, exhaust, puff, make, get ctx() { return ctx; }, get air() { return air; }, get desk0() { return D; } }
+    _: { VOICE, STOCK, KIT, built, voiceOf, sizeUp, nameOf, carOf, CLIPS, SHOTS, SCENES, GATES, MADE, PARTS, BEDS, SLOW, calm, sky, wail, sirens, pad, SR, HR, bank, banks, clips, clip, rig, desk, shot, place, loop, exhaust, puff, make, get ctx() { return ctx; }, get air() { return air; }, get desk0() { return D; } }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

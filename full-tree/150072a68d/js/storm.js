@@ -7,7 +7,7 @@
    D.draw(vp, eye, c, env);      before the racing cars are drawn, once for each picture
    D.caught(i)                   lane i was too slow (race.js): the bolt hits its car now, wherever it is and whatever the other one is doing. If nobody has anything left to drive for, the last picture is about it
    D.lost(i) -> promise          lane i has lost. The bolt comes when its nose is at the finish line, or where it is if it does not come: it blows up, turns over once in the air,
-                                 lands, slides on and burns, and the driver climbs out, sooty and fine. Resolves when the time slip may come, never later than 6.3 s. No car is struck twice: one that was
+                                 lands, slides on and burns. Resolves when the time slip may come, never later than 6.3 s. No car is struck twice: one that was
                                  caught before has had its bolt, then this only waits until everybody has seen it
    D.free();                     everything away again, the cars as they were                                                                                     */
 (function (g) {

@@ -140,7 +140,8 @@
     ctsv2: { head: 'knob', ring: 1, strip: 3.6, boot: 'leather', plate: 'boot', trim: 'satin', base: '#8b9097', gates: G6 }, callaway: { head: 'knob', round: 1, ring: 1, boot: 'leather', plate: 'boot', trim: 'satin', gates: G6 },
     impala: { head: 'grip', z0: 40, r0: 8.8, r1: 12.8, button: 1, boot: 'leather', plate: 'boot' }, ctsv3: { head: 'grip', z0: 42, r0: 9.4, r1: 13.2, strip: 5.4, button: 1, boot: 'leather', plate: 'boot', trim: 'chrome', weave: 1 },
     magnum: { head: 'grip', z0: 36, r0: 6.4, r1: 14, strip: 7.4, silver: 1, plate: 'gate' }, challenger: { head: 'wing', boot: 'leather', plate: 'boot', trim: 'satin' }, charger: { head: 'wing', boot: 'leather', plate: 'boot', trim: 'satin' }, demon: { head: 'wing', satin: '#3b3d43', boot: 'leather', plate: 'boot', trim: 'dark', red: 1 },
-    dragpak: { head: 'ball', bare: 1, plate: 'race' }, ram: { head: 'column', plate: 'dash' }, ventura: { head: 'column', slim: 1, plate: 'dash' }, firebird: { head: 'tee', skin: '#1d1e21', smooth: 1, plate: 'console', wood: 1 }
+    dragpak: { head: 'ball', bare: 1, plate: 'race' }, ram: { head: 'column', plate: 'dash' }, ventura: { head: 'column', slim: 1, plate: 'dash' }, firebird: { head: 'tee', skin: '#1d1e21', smooth: 1, plate: 'console', wood: 1 },
+    bug: { head: 'knob', round: 1, ring: 1, boot: 'leather', plate: 'boot', trim: 'satin', gates: G5 }
   };
   const leverOf = id => LEVERS[id] || LEVERS.gn;
   // what sort of shifter it is, for the sound: a gated stick, a lever on the steering column, a ratchet (horseshoe or race lever), or a console automatic

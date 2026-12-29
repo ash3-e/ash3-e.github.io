@@ -223,7 +223,8 @@
   FT.SKILL = {
     easy:   { heat: 0.44, heats: 0.15, rt: 0.640, rts: 0.060, boost: 0.25, off: 0.55, lift: 0.46, lifts: 0.07, rpm: -260, rpms: 260, blow: 0.02 },
     medium: { heat: 0.70, heats: 0.12, rt: 0.572, rts: 0.038, boost: 0.62, off: 0.35, lift: 0.33, lifts: 0.045, rpm: -90, rpms: 160, blow: 0.006 },
-    hard:   { heat: 0.93, heats: 0.045, rt: 0.534, rts: 0.020, boost: 0.92, off: 0.20, lift: 0.245, lifts: 0.02, rpm: -20, rpms: 60, blow: 0 }
+    hard:   { heat: 0.93, heats: 0.045, rt: 0.534, rts: 0.020, boost: 0.92, off: 0.20, lift: 0.245, lifts: 0.02, rpm: -20, rpms: 60, blow: 0 },
+    stranger: { heat: 0.70, heats: 0.10, rt: 0.584, rts: 0.034, boost: 0.60, off: 0.34, lift: 0.335, lifts: 0.04, rpm: -90, rpms: 140, blow: 0 }      // whoever drives the car nobody is told about (economy.js, stranger): good, and beatable
   };
 
   /* Decide everything a computer driver will do this pass. */

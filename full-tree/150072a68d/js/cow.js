@@ -167,7 +167,7 @@
     }
     function slam() {
       const k = S.k; S.u = 0; B.hit = 0; S.x0 = pose.x; S.y0 = pose.y; S.z0 = pose.z - k.z; S.p0 = pose.pit; S.r0 = pose.rol; S.w0 = near(pose.yaw); say('thud', 1); if (V.shake) V.shake(calm ? .15 : .55);
-      X.blow(S.i, { fuse: .07, up: calm ? 5 : 6.4, side: S.way, push: [0, 3], stop: STOP, last: true, shake: calm ? .5 : 1 }); splash(k.x, .1, k.z, 12, 5, 12);
+      X.blow(S.i, { fuse: .07, up: calm ? 5 : 6.4, side: S.way, push: [0, 3], stop: STOP, shake: calm ? .5 : 1 }); splash(k.x, .1, k.z, 12, 5, 12);
     }
     // is somebody coming on the way she wants to take? Then she waits and looks after him
     function traffic() { const cs = V.cars(); for (let i = 0; i < cs.length; i++) { const o = cs[i]; if (i === S.i || o.gone || o.took || o.x * S.way < 0 || S.px * S.way > 5.2) continue; const d = pose.z - o.z; if (d > -4.5 && d < max(7, o.L.s.v * 3)) return o; } return null; }

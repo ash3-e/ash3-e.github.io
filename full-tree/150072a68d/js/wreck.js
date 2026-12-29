@@ -1,17 +1,16 @@
-/* A car that blows up, and everything that flies around then: used by the lightning of the hurricane (storm.js) and by the cow (cow.js). Nobody gets hurt: the driver climbs out, sooty and fine, and waves.
+/* A car that blows up, and everything that flies around then: used by the lightning of the hurricane (storm.js) and by the cow (cow.js). There is never anybody to be seen in it (the owner's wish).
    The file is always there, but nothing is built unless a race has such a storm.
 
    const X = FT.wreck(V);         V = the race view (view.js). A new one for every race that may need it
    X.ready();                     paints and builds everything behind the curtain. After that nothing is made anew during a race
    X.blow(i, o) -> promise        car i blows up where it is now, at any place and any speed, also while the race goes on for the other one: a ball of fire, wheels and hood fly off, it goes up, turns over once,
-                                  lands, slides on and burns, and the driver climbs out. Every car only once; both may burn at the same time. Resolves when it has been seen: .64 s after it came down
+                                  lands, slides on and burns. Every car only once; both may burn at the same time. Resolves when it has been seen: .64 s after it came down
        o.fuse   0                 seconds from now to the bang. The car turns black meanwhile (lightning: .05)
        o.up     8.4               metres a second it is thrown up: 8.4 = 3.6 m and 1.7 s in the air. 0 = it stays down, pressed onto the road
        o.side   1 | -1            which way it rolls over. Left out: away from the middle of the strip
        o.push   [x, z]            metres a second on top of its own speed, for a blow from the side or from behind
        o.stop                     seconds after it came down until it lies still, whatever its lane does. Left out: it moves with its lane, as a car that rolls out behind the finish line
-       o.driver true              o.shake 1 = how much the picture shakes, 0..1
-       o.last   false             true = the driver is painted in X.draw and not with the crowd (V.crowd.guest): a tornado is painted after the crowd and would cover him
+                                  o.shake 1 = how much the picture shakes, 0..1
    X.update(dt);                  after the cars have moved       X.draw(vp, eye, c, env);   before the racing cars are drawn, once for each picture
    X.of(i)                        what has become of car i: null, or { i, t: seconds since the call, over: it has been seen, at: [x, y, z] its middle now, bits, ... }       X.state = the last one
    X.jolt(k)                      is called for every jolt, 0..1, and shakes the picture. Whoever moves the camera himself puts his own function there
@@ -81,16 +80,16 @@
   FT.wreck = function (V) {
     const R = V.R, gl = R.gl, calm = !!(g.matchMedia && g.matchMedia('(prefers-reduced-motion: reduce)').matches), { F, list, put, pose, look, card, send, free } = FT.heap(R);
     const RISE = 8.4, G = 9.8, H = .58, SEEN = .636, WALL = 5.3, ONE = [1, 1, 1], C3 = [0, 0, 0], HOT = [1, .92, .5], RED = [1, .5, .12], GREY = [.55, .55, .55], rnd = Math.random, side = () => rnd() - .5, all = [], X = { jolt: k => { if (V.shake) V.shake(k); } };
-    let art = null, tex = null, none = null, lit = null, own = null, men = null, wh = null, slab = null, t = 0, gone = false; const wind = [0, 0];
+    let art = null, tex = null, none = null, lit = null, own = null, wh = null, slab = null, t = 0, gone = false; const wind = [0, 0];
     const make = f => { const b = new FT.Build(); f(b, art.U); return new Float32Array(b.d); }, pan = w => clamp(-w.k.x / 6, -1, 1), say = (type, w, vol) => { if (V.on) V.on(type, { vol: vol * w.loud, pan: pan(w) }); }, jolt = (w, k) => { k *= w.shake; if (k > .01) X.jolt(k); };
     X.ready = () => {
-      if (art) return; art = sheet(); tex = R.tex(art.cv, { crisp: 1 }); none = R.tex(new Px(1, 1).cv, { flat: 1 }); lit = list(2000); own = list(1500); men = list(12);
+      if (art) return; art = sheet(); tex = R.tex(art.cv, { crisp: 1 }); none = R.tex(new Px(1, 1).cv, { flat: 1 }); lit = list(2000); own = list(1500);
       wh = make((b, U) => FT.heap.wheel(b, U, M.rz(PI / 2), 1, .62)); slab = {}; for (const n of ['plain', 'steel']) slab[n] = make((b, U) => b.box(-1, -1, -1, 1, 1, 1, { all: U[n], u: 1 }));      // boxes of any size are made out of these two
     };
     X.of = i => { for (const w of all) if (w.i === i) return w; return null; };
     X.blow = (i, o) => new Promise(ok => {
       const k = V.cars()[i]; o = o || {}; if (gone || !k || X.of(i)) { ok(); return; } X.ready(); const s = k.L.s, up = o.up === undefined ? RISE : o.up, p = o.push || [0, 0], shake = o.shake === undefined ? 1 : o.shake;
-      const w = { i, k, ok, m: k.m, t: 0, over: false, fuse: o.fuse || 0, up, air: 2 * up / G, side: o.side || (p[0] ? p[0] > 0 ? -1 : 1 : k.x > 0 ? 1 : -1), v: s.v, vx: p[0], vz: o.stop === undefined ? p[1] : 0, x: 0, z: 0, stop: o.stop, speed: s.v + p[1], own: k.z, fell: 0, driver: o.driver !== false, last: !!o.last, shake, loud: lerp(.4, 1, shake), bang: false, down: false, again: false, mid: { x: k.x, y: H, z: 0 }, bits: [], smoke: [], sparks: [], man: null, get at() { return [w.mid.x, w.mid.y, k.z + w.mid.z]; } };
+      const w = { i, k, ok, m: k.m, t: 0, over: false, fuse: o.fuse || 0, up, air: 2 * up / G, side: o.side || (p[0] ? p[0] > 0 ? -1 : 1 : k.x > 0 ? 1 : -1), v: s.v, vx: p[0], vz: o.stop === undefined ? p[1] : 0, x: 0, z: 0, stop: o.stop, speed: s.v + p[1], own: k.z, fell: 0, shake, loud: lerp(.4, 1, shake), bang: false, down: false, again: false, mid: { x: k.x, y: H, z: 0 }, bits: [], smoke: [], sparks: [], get at() { return [w.mid.x, w.mid.y, k.z + w.mid.z]; } };
       all.push(w); k.fling = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 }; k.burnt = .01; hold(w, 0, 0, 0, 0, 0, 0);
     });
     const settle = w => { if (!w.over) { w.over = true; w.ok(); } };
@@ -139,16 +138,6 @@
       }
       if (rnd() < dt * (e < AIR ? 26 : 15)) w.smoke.push({ x: w.mid.x + side() * .9, y: w.mid.y + .3, z: w.mid.z + (e < AIR ? side() * 1.6 : -1.5 - rnd() * .7), vx: side() * .8, vy: 2.2 + rnd() * 1.4, vz: -min(4, v * .12) - rnd(), t: 0, l: .9 + rnd() * .7, s: .55 + rnd() * .5, k: rnd() < .5 ? 0 : 1, d: .16 + rnd() * .16 });
       if (fx && fx.glow) fx.glow(w.mid.x, .05, k.z + w.mid.z + 1, .01, [1, .45, .1], .75 + .15 * sin(t * 8), 5.5);
-      if (w.driver && w === all[all.length - 1]) driver(w, e - AIR);
-    }
-    // the driver: up through the roof, two coughs, a hop onto it, and there he stands and waves something white. a = seconds since the car came down
-    function driver(w, a) {
-      const P = V.crowd; if (!P || a < .1) return; const k = w.k, mid = w.mid, o = w.man || (w.man = { n: 'sooty', x: 0, y: 0, z: 0, i: 0, k: 1.2, l: [1.05, 1.05, 1.08] }), hop = clamp((a - .85) / .3, 0, 1), roof = (w.m.tall || 1.3) - .15; if (!w.last) { if (P.guest !== o) P.guest = o; } else if (!o.f) { const was = P.guest; P.guest = o; P.guest = was; }      // folk.js looks up his pictures
-      o.x = mid.x; o.z = k.z + mid.z - .1; o.y = roof - 1.15 - .95 * (1 - smooth(.1, .4, a)) + 1.15 * hop + 1.6 * hop * (1 - hop) + (hop < 1 ? 0 : .06 * abs(sin(a * 9))); o.i = a < .4 ? 0 : a < .85 ? 1 + (a * 6 & 1) : hop < 1 ? 3 : 4 + [0, 1, 2, 3, 2, 1][(a - 1.15) * 9 % 6 | 0];
-    }
-    // he himself, the way folk.js does it: q = one of his pictures [x, y, width, height, where his feet are]
-    function him(o) {
-      const P = V.crowd, q = o.f && o.f[o.i]; if (!q || !P.tex) return; const s = o.k / FT.FOLK.ppm, l = q[4] * s, r = (q[2] - q[4]) * s, h = q[3] * s, sway = clamp((wind[0] * F.rx + wind[1] * F.rz) / 45, -1, 1) * .075 * h * (1 + .4 * sin(t * 5.3)), d = (l - r) / 2; card(men, o.u[o.i], o.x + F.rx * d, o.y, o.z + F.rz * d, l + r, h, -sway, o.l);
     }
     // a few flames that stand on the hood and along the body and flicker through four pictures: across, up, along, size
     const FIRE = [[0, .12, .55, 1.0], [-.42, .06, .30, .75], [.40, .06, .36, .8], [.1, .30, -.10, .62], [-.3, .0, -.62, .7], [.36, .0, -.70, .55]];
@@ -164,11 +153,11 @@
       for (const w of all) { if (cars[w.i] !== w.k) { settle(w); continue; } burn(w, dt); if (w.bang) fly(w, dt); }
     };
     X.draw = (vp, eye, c, env) => {
-      if (gone || !all.length || !tex) return; look(c); lit.n = own.n = men.n = 0;
-      for (const w of all) { if (!w.bang) continue; const z = w.k.z; for (const b of w.bits) { const m = pose(b.x, b.y, z + b.z, b.yaw, b.p, b.r, 1); m[0] *= b.sx; m[1] *= b.sx; m[2] *= b.sx; m[4] *= b.sy; m[5] *= b.sy; m[6] *= b.sy; m[8] *= b.sz; m[9] *= b.sz; m[10] *= b.sz; put(lit, b.a, m, b.c); } blaze(w); if (w.last && w.man) him(w.man); }
-      send(lit, tex, { cut: .5 }); if (men.n) send(men, V.crowd.tex, { cut: .5 }); send(own, tex, { cut: .5, unlit: 1 });
+      if (gone || !all.length || !tex) return; look(c); lit.n = own.n = 0;
+      for (const w of all) { if (!w.bang) continue; const z = w.k.z; for (const b of w.bits) { const m = pose(b.x, b.y, z + b.z, b.yaw, b.p, b.r, 1); m[0] *= b.sx; m[1] *= b.sx; m[2] *= b.sx; m[4] *= b.sy; m[5] *= b.sy; m[6] *= b.sy; m[8] *= b.sz; m[9] *= b.sz; m[10] *= b.sz; put(lit, b.a, m, b.c); } blaze(w); }
+      send(lit, tex, { cut: .5 }); send(own, tex, { cut: .5, unlit: 1 });
     };
-    X.free = () => { if (gone) return; gone = true; for (const w of all) { const k = w.k; k.m = w.m; delete k.fling; delete k.burnt; if (w.man && V.crowd && V.crowd.guest === w.man) V.crowd.guest = null; settle(w); } all.length = 0; for (const o of [lit, own, men]) if (o) free(o); for (const q of [tex, none]) if (q) gl.deleteTexture(q); tex = none = art = lit = own = men = null; };
+    X.free = () => { if (gone) return; gone = true; for (const w of all) { const k = w.k; k.m = w.m; delete k.fling; delete k.burnt; settle(w); } all.length = 0; for (const o of [lit, own]) if (o) free(o); for (const q of [tex, none]) if (q) gl.deleteTexture(q); tex = none = art = lit = own = null; };
     Object.defineProperty(X, 'state', { get: () => all[all.length - 1] || null });
     return X;
   };

@@ -19,5 +19,6 @@
  "ctsv3": {"P":404807,"mu":0.81152,"et":11.6,"mph":126,"P1":474291,"mu1":1.1222,"set":{"psi":11,"spark":21,"launch":2950,"light":6050,"final":2.08,"travel":3.25,"boost":15.5}},
  "charger": {"P":453246,"mu":0.85533,"et":11.4,"mph":127,"P1":551935,"mu1":1.21466,"set":{"psi":12.5,"spark":22.5,"launch":2850,"light":5850,"final":2.03,"travel":3,"boost":18}},
  "dragpak": {"P":365827,"mu":1.41862,"et":10.4,"mph":130,"P1":501425,"mu1":1.54387,"set":{"psi":11,"spark":36.5,"launch":4000,"light":7150,"final":4.53,"travel":2.5}},
- "demon": {"P":582326,"mu":1.58708,"et":9.65,"mph":140,"P1":610314,"mu1":1.72141,"set":{"psi":12.5,"spark":15.5,"launch":2500,"light":6100,"final":2.77,"travel":2.25,"boost":20}}
+ "demon": {"P":582326,"mu":1.58708,"et":9.65,"mph":140,"P1":610314,"mu1":1.72141,"set":{"psi":12.5,"spark":15.5,"launch":2500,"light":6100,"final":2.77,"travel":2.25,"boost":20}},
+ "bug": {"P":73563,"mu":0.4564,"et":17.6,"mph":78,"P1":408593,"mu1":1.59446,"set":{"psi":9,"spark":24,"launch":3250,"light":6500,"final":3.02,"travel":2.25,"boost":34.5}}
 };
