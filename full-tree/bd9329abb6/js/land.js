@@ -124,13 +124,12 @@ c=mix(c*vL,uFogC,vF*vF);gl_FragColor=vec4(floor(c*uDither+bay(gl_FragCoord.xy)*.
       cell('bald', 128, 80, .3, () => { for (let i = 0; i < 15; i++) { const x = 10 + i * 7.6 + rnd() * 4, e = (x - 64) / 56; bald(x, 8 + e * e * 44 + rnd() * 6, 8 + rnd() * 3, 79, .5 + (i & 1) * .08); } under(.36, 7, 122, 9); });
       for (let i = 0; i < 3; i++) cell('tree', 36, 48, .3, () => palm(17, 14 + i * 4, 47, .58)); cell('tree', 34, 48, .3, () => pine(17, 2, 13, 47, .58)); cell('tree', 34, 48, .3, () => bald(17, 3, 13, 47, .56)); cell('tree', 44, 40, .3, () => leafy(22, 3, 19, 39, .55));
       for (let i = 0; i < 2; i++) cell('bush', 30, 16, .3, () => { for (let k = 0; k < 9; k++) { const a = -3 + k * .36; for (let s = 2; s < 13; s++) { put(15 + Math.cos(a) * s, 15 + Math.sin(a) * s * .95 + s * s * .03, .62 - s * .02, Math.cos(a)); put(15 + Math.cos(a) * s, 16 + Math.sin(a) * s * .95 + s * s * .03, .3, 0); } } });
-      map('egret', .13, '..55 ..5. .55. .5.. 5555 5555 .554 .1.1 .1.1'); map('fly', .3, '5.....5 .55.55. ...5...'); map('fly', .3, '....... 5555555 ...5...'); map('fly', .3, '...5... .55555. 5.....5');
+      map('egret', .15, '..55. ..555 5555. .554. .1.1.');
     } else {
       for (let i = 0; i < 6; i++) cell('leaf', 128, 80, .3, () => { rows(i % 3 ? 4 : 5, 21, 105, 2, 17, (x, t, l) => leafy(x, t, 14 + rnd() * 5, 79, l), .57); under(.28, 7, 122, 17); });
       for (let i = 0; i < 2; i++) cell('fir', 128, 80, .3, () => { rows(7, 14, 113, 2, 18, (x, t, l) => fir(x, t, 11 + rnd() * 3, 79, l), .52); under(.24, 7, 122, 10); });
       for (let i = 0; i < 3; i++) cell('tree', 46, 48, .3, () => leafy(23, 2 + i * 4, 17 + i, 47, .56)); cell('tree', 32, 48, .3, () => fir(16, 1, 13, 47, .52)); cell('tree', 30, 44, .3, () => leafy(15, 1, 10, 43, .56));
       for (let i = 0; i < 2; i++) cell('bush', 38, 20, .3, () => { leafy(12, 4, 9, 19, .48); leafy(25, 1 + i * 3, 10, 19, .54); ball(18, 16, 14, 5, .34, 0); });
-      map('fly', .3, '1.....1 .11.11. ...1...'); map('fly', .3, '....... 1111111 ...1...'); map('fly', .3, '...1... .11111. 1.....1');
     }
     map('cow', .22, '..........1.1 .44555533.222 33445554332.2 3.3355444331. ..3.....3.... ..2.....2....'); map('cow', .22, '11........... 222.55444333. 2.33555544433 ..33355544433 ..33......33. ..22......22.'); map('bale', .22, '..4554.. .455544. 45543443 45434343 34543433 .334332. ..2221..'); cell('solid', 8, 8, .3, () => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const o = ((Y + y) * W + X + x) * 4; d[o] = 140; d[o + 3] = 255; } });
     { const q = at.solid[0].uv; at.solid[0].uv = [q[0] + 2.5 / W, q[1] + 3 / H, q[0] + 3.5 / W, q[1] + 4 / H]; } return { image: new ImageData(d, W, H), at };
@@ -275,13 +274,11 @@ c=mix(c*vL,uFogC,vF*vF);gl_FragColor=vec4(floor(c*uDither+bay(gl_FragCoord.xy)*.
       for (let i = 2; i + 3 < p.length; i += 2) { const dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], l = Math.hypot(dx, dz), n = Math.max(1, Math.ceil(l / 25)); for (let k = i > 2 ? 1 : 0; k <= n; k++) Q.push([p[i] + dx * k / n, p[i + 1] + dz * k / n, (s + l * k / n) / 32]); s += l; }
       let L0 = null; B.uv = [0, 0, 1, 1]; Q.forEach(([x, z, v], i) => { const a = Q[Math.max(0, i - 1)], b = Q[Math.min(Q.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, y = map.high(x, z), e = up ? [[x, y - .15, z], [x, y + up, z]] : [[x + nx * w, map.high(x + nx * w, z + nz * w) + .12, z + nz * w], [x - nx * w, map.high(x - nx * w, z - nz * w) + .12, z - nz * w]]; if (L0 && !(map.inBox(x, z, -2) && map.inBox(L0.x, L0.z, -2))) { B.up = true; B.color(shade('#ffffff', up ? .95 : 1)); B.quad(L0.e[0], L0.e[1], e[1], e[0], [[u0, L0.v], [u1, L0.v], [u1, v], [u0, v]]); B.up = false; } L0 = { x, z, v, e }; });
     }
-    // geese on their way south, egrets coming home: a wedge that crosses the sky, birds twice as big as real or nobody would see them. Its three wing positions are three sets of cards
-    function flock() {
-      const n = flo ? 9 : 15, r = FT.rng(5), from = cards.length; M.flock = [[], [], []].map((_, k) => { const a = cards.length; for (let i = 0; i < n; i++) { const s = i & 1 ? 1 : -1, q = (i + 1 >> 1) * (flo ? 5 : 6.4); cards.push([1e6 + k, s * q + r() * 1.6, flo ? r() * 5 : -q * .06, -q * 1.3, flo ? 1.7 : 2.3, 0, flo ? 1.5 : 1.9, S.at.fly[k].uv, flo ? ROW.white : ROW.dark, 1, 1, 0]); } return [a, n]; }); return from;
-    }
-    /* cards -> one buffer of 24 bytes a corner. Near ones first, so what they hide costs nothing. Then the groups that are not always there, then the flock */
-    function deal(fixed) {
-      const birds = cards.slice(fixed), all = cards.slice(0, fixed), part = n => all.filter(c => (c[12] || 0) === n), rest = part(0).sort((a, b) => a[0] - b[0]), cows = part(1), eg = part(2), list = rest.concat(cows, eg, birds), n = Math.min(16000, list.length), buf = new ArrayBuffer(n * 96), F = new Float32Array(buf), I = new Int16Array(buf), U = new Uint16Array(buf), B = new Uint8Array(buf), e = new Uint16Array(n * 6), r = FT.rng(6);
+    // geese on their way south, in Florida whatever the lot says: a wedge that crosses the sky, birds twice as big as real or nobody would see them (js/birds.js)
+    const UP = { move: [0, 0, 0], time: 0 }; let who = flo ? 'pelican' : 'goose'; const flock = () => { if (M.flock) M.flock.free(); M.flock = FT.birds ? FT.birds(R, FT.birds.wedge(who, flo ? 9 : 15, 5, flo ? 2 : 2.45, Math.atan2(flo ? 11 : 8, 13))) : null; };
+    /* cards -> one buffer of 24 bytes a corner. Near ones first, so what they hide costs nothing. Then the groups that are not always there */
+    function deal() {
+      const all = cards, part = n => all.filter(c => (c[12] || 0) === n), rest = part(0).sort((a, b) => a[0] - b[0]), cows = part(1), eg = part(2), list = rest.concat(cows, eg), n = Math.min(16000, list.length), buf = new ArrayBuffer(n * 96), F = new Float32Array(buf), I = new Int16Array(buf), U = new Uint16Array(buf), B = new Uint8Array(buf), e = new Uint16Array(n * 6), r = FT.rng(6);
       for (let k = 0; k < n; k++) { const c = list[k], what = c[10], uv = c[7], q = r() * 255, b = k * 4; for (let i = 0; i < 4; i++) { const o = b + i, right = i === 1 || i === 2, up = i > 1; let x = c[1], y = c[2], z = c[3], ax, ay, w = what;
           if (what === 3) { const s = right ? 1 : -1, v = up ? 1 : -1, a = c[6], d = c[11]; ax = -d * c[4] * s + a * c[5] * v; ay = a * c[4] * s + d * c[5] * v; } else if (what >= 4) { if (right) { x = c[4]; y = c[5]; z = c[6]; } ax = 0; ay = up ? 1 : -1; w = 4; } else { ax = (right ? 1 : -1) * c[4]; ay = up ? c[6] : c[5]; }
           F[o * 6] = x; F[o * 6 + 1] = y; F[o * 6 + 2] = z; I[o * 12 + 6] = Math.round(clamp(ax, -320, 320) * 100); I[o * 12 + 7] = Math.round(clamp(ay, -320, 320) * 100); const f = what < 3 ? c[11] : 0; U[o * 12 + 8] = uv[right !== !!f ? 2 : 0] * 65535; U[o * 12 + 9] = uv[up ? 1 : 3] * 65535; B[o * 24 + 20] = c[8]; B[o * 24 + 21] = clamp(c[9] / 1.6 * 255, 0, 255); B[o * 24 + 22] = q; B[o * 24 + 23] = w === 4 && what === 5 ? 5 : w; }
@@ -336,7 +333,7 @@ c=mix(c*vL,uFogC,vF*vF);gl_FragColor=vec4(floor(c*uDither+bay(gl_FragCoord.xy)*.
       try { finish(R, PR.ground, { uN: 0, uK: 1, uC: 2, uB: 3 }); finish(R, PR.card, { uT: 0, uC: 2 }); finish(R, PR.spark, {}); } catch (e) { broken = e; if (g.console) console.error('land: ' + e.message); gl.useProgram(R.prog); return; } lap('shaders');
       map = L.map; tex.grain = R.tex(grain(sun), { repeat: 1 }); lap('grain'); mixture(); tex.kinds = kinds(); tex.colour = palette(); lap('kinds'); ground(); lap('ground');
       S = pictures(flo); tex.cards = R.tex(S.image, { crisp: 1 }); lap('pictures'); tex.sheet = R.tex(sheet().image(), { crisp: 1 }); tex.road = R.tex(lanes(P).image(), { repeat: 1 }); lap('sheets');
-      const B = new Build(), G = new Build(), Q = new Build(); woods(); lap('woods'); houses(B, G); lines(Q); for (const e of D.road) strip(Q, e, e[1]); herds(); lap('houses'); deal(flock()); lap('deal'); M.houses = R.mesh(B); M.windows = R.mesh(G); M.roads = R.mesh(Q); L.info.houses = B.count + G.count; L.info.roads = Q.count; traffic(); light(); picture(); lap('all'); gl.useProgram(R.prog); S = null;
+      const B = new Build(), G = new Build(), Q = new Build(); woods(); lap('woods'); houses(B, G); lines(Q); for (const e of D.road) strip(Q, e, e[1]); herds(); lap('houses'); deal(); flock(); lap('deal'); M.houses = R.mesh(B); M.windows = R.mesh(G); M.roads = R.mesh(Q); L.info.houses = B.count + G.count; L.info.roads = Q.count; traffic(); light(); picture(); lap('all'); gl.useProgram(R.prog); S = null;
     }
     // the whole map from above, painted by the ground shader itself: what is far away is taken from here, so it doesn't flicker
     function picture() {
@@ -364,18 +361,20 @@ c=mix(c*vL,uFogC,vF*vF);gl_FragColor=vec4(floor(c*uDither+bay(gl_FragCoord.xy)*.
       draw(o) {
         if (!made) build(); if (broken) return; const k = o.kind || CALM, wet = o.wet || 0, bad = night ? 0 : Math.max(smooth(.28, .45, k.dark || 0), k.fog ? .7 : 0), puffs = night ? 0 : clamp((k.sun === undefined ? 1 : k.sun) * smooth(.1, .4, k.cover || 0) * .6, 0, .6), W = o.wind || V3; o.fx = Math.sin(o.c ? -o.c.Y : 0); o.fz = Math.cos(o.c ? o.c.Y : 0);
         gl.disable(gl.BLEND); gl.depthMask(true); { const U = PR.card.U, m = M.cards; gl.useProgram(PR.card.p); lit(U, o, k, puffs); bind(2, tex.colour); bind(0, tex.cards); gl.uniform2f(U.uWind, W[0], W[1]); gl.uniform1f(U.uSide, night ? .35 : clamp(k.sun === undefined ? 1 : k.sun, 0, 1)); gl.uniform3f(U.uMove, 0, 0, 0); gl.uniform2f(U.uStep, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, m.v); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.e); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 2, gl.SHORT, false, 24, 12); gl.vertexAttribPointer(2, 2, gl.UNSIGNED_SHORT, true, 24, 16); gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, true, 24, 20);
-          const calm = !night && (k.wind || 0) < 8 && (k.rain || 0) < .5 && !k.fog; gl.drawElements(gl.TRIANGLES, m.still + (k.storm ? 0 : m.cows) + (calm ? m.egrets : 0), gl.UNSIGNED_SHORT, 0); R.draws++; if (calm) fly(o, U, m); }
+          const calm = !night && (k.wind || 0) < 8 && (k.rain || 0) < .5 && !k.fog; gl.drawElements(gl.TRIANGLES, m.still + (k.storm ? 0 : m.cows) + (calm ? m.egrets : 0), gl.UNSIGNED_SHORT, 0); R.draws++; if (calm) fly(o, k, puffs); }
         gl.useProgram(R.prog); drive(o, k.storm ? 0 : k.dark > .5 ? .5 : 1); GLOSS.gloss = .2 * wet; ROAD.gloss = .55 * wet; if (moving.m.n) R.draw(moving.m, tex.sheet, PLAIN); R.draw(M.houses, tex.sheet, GLOSS); if (night || bad > .4) R.draw(M.windows, tex.sheet, LIT); R.draw(M.roads, tex.road, ROAD);
         bindGround(o, k, puffs); { const U = PR.ground.U; gl.uniform1f(U.uPass, 1); gl.uniform1f(U.uLift, D.tall * .74); gl.drawElements(gl.TRIANGLES, M.ground.n, gl.UNSIGNED_SHORT, 0); gl.uniform1f(U.uPass, 0); gl.uniform1f(U.uLift, 0); gl.drawElements(gl.TRIANGLES, map.inBox(o.eye[0], o.eye[2], -8) ? M.ground.n : M.ground.all, gl.UNSIGNED_SHORT, 0); R.draws += 2; } bind(3, null); bind(2, null); bind(1, null); gl.activeTexture(gl.TEXTURE0); gl.useProgram(R.prog); last = o; if (bad > .05 && o.c) shine(o, bad * .8);
       },
+      // which birds cross the sky of Florida in this race
+      cast(seed) { if (!flo || !FT.birds) return; const k = FT.birds.lot(seed); if (k !== who) { who = k; if (made) flock(); } },
       // the caller has drawn what else is far away; the lamps come on top of it
       glow() { if (broken || !made || !last || !last.c) return; shine(last, 1); },
-      free() { for (const n in M) { const m = M[n]; if (m.v) { gl.deleteBuffer(m.v); gl.deleteBuffer(m.e); } else if (m.buf) R.free(m); delete M[n]; } for (const n in tex) { gl.deleteTexture(tex[n]); delete tex[n]; } if (moving) R.free(moving.m); if (sparks) R.free(sparks.m); moving = sparks = last = null; made = false; }
+      free() { if (M.flock) M.flock.free(); delete M.flock; for (const n in M) { const m = M[n]; if (m.v) { gl.deleteBuffer(m.v); gl.deleteBuffer(m.e); } else if (m.buf) R.free(m); delete M[n]; } for (const n in tex) { gl.deleteTexture(tex[n]); delete tex[n]; } if (moving) R.free(moving.m); if (sparks) R.free(sparks.m); moving = sparks = last = null; made = false; }
     };
     let last = null;
     // the wedge comes from behind the start on the left and leaves over the strip, about once in a minute and a half
-    function fly(o, U, m) {
-      const T = 95, s = ((o.time || 0) + 34) % T, a = flo ? .9 : .35, x = -520 + s * (flo ? 11 : 8), z = -700 + s * 13, w = s * 5.2 % 4 | 0, f = M.flock[w === 3 ? 1 : w]; if (s > 80) return; const c = Math.cos(a), y = flo ? 34 : 88; gl.uniform3f(U.uMove, x, y + Math.sin(s * .4) * 3 + c * 0, z); gl.drawElements(gl.TRIANGLES, f[1] * 6, gl.UNSIGNED_SHORT, f[0] * 12); R.draws++;
+    function fly(o, k, puffs) {
+      const T = 95, s = ((o.time || 0) + 34) % T, B = M.flock; if (s > 80 || !B) return; gl.useProgram(B.P.pr); lit(B.P.U, o, k, puffs); UP.time = o.time || 0; UP.move[0] = -520 + s * (flo ? 11 : 8); UP.move[1] = (flo ? 34 : 88) + Math.sin(s * .4) * 3; UP.move[2] = -700 + s * 13; B.draw(UP);
     }
     return L;
   };

@@ -675,6 +675,21 @@
     for (let i = 0; i < (two ? 4 : 9); i++) c.fillRect(Math.round((((i * 37) % 17) / 16 - .5) * (h * 2 + 16) + Math.sin(T * 1.3 + i * 2) * 2), Math.round(y - 8 + (T * 7 + i * 11.3) % (two ? 18 : 30)), 1, 1);
     for (let i = 0; i < L.length; i++) { const q = L[i], f = flakes[q[3]][Math.floor(T * .9 + i * .37) & 1]; c.drawImage(f, Math.round(q[0] * h + q[1] + Math.sin(T * 1.1 + i * 1.7) * 1.4 - f.width / 2), Math.round(y + q[2] + Math.sin(T * .8 + i * 2.9) * 1.6 - f.height / 2)); }
   }
+  /* Stink lines over BOGGED OUT, only out of the top of the text. Each is a band of vapour that turns while it rises: where its two edges cross, it shows its other side. Breaks run up through it, so pieces of it let go and drift off.
+     h = half the width of the upper word, y = its upper edge, t = seconds since the words are there. Per line: how much of h to the side, how high, where its wave begins, how late it comes */
+  const STINK = [[[-.8, 23, 0, .03], [-.4, 30, 2.6, 0], [0, 25, 4.4, .06], [.41, 31, 1.2, .02], [.82, 23, 3.6, .05]], [[-.74, 13, 0, .02], [-.02, 17, 2.6, 0], [.74, 13, 4.6, .04]]];
+  function stink(c, h, y, two, t) {
+    const now = st.calm ? 0 : st.race.now, all = [], A = two ? 2 : 3.9, K = 6.283 / (two ? 10 : 17), T = now * 4.6;
+    STINK[two ? 1 : 0].forEach(([k, H, p, late], i) => {
+      const s0 = st.calm ? 1 : clamp((t - late) / .2, 0, 1), e = H * (1 - (1 - s0) * (1 - s0)), G = H * .62, g = (T / K + i * 7.3) % G;      // the breaks climb as fast as the wave, so every piece keeps its shape
+      for (let q = -1; q < e; q++) {
+        const u = clamp(q / H, 0, 1), s = K * q - T + p, a = A * (.3 + .7 * u), z = Math.abs((q - g + G * 9.5) % G - G / 2), near = st.calm ? 1 : clamp((z - (two ? .4 : .9)) / (two ? 2 : 3.4), 0, 1); if (!near) continue;
+        const f = near * Math.min(1, .35 + u * 2.6) * (u > .5 ? 1 - (u - .5) * 1.6 : 1), d = Math.cos(s) * a * f * .66, w = Math.max(1, Math.round(Math.abs(d) * 2 + .6)); all.push([Math.round(k * h + Math.sin(s) * a - w / 2), Math.round(y - q), w, d > 0, u]);
+      }
+    });
+    c.fillStyle = '#10240a'; for (const [x, v, w] of all) c.fillRect(x - 1, v - 1, w + 2, 3);      // the dark edge of all of them first
+    for (const [x, v, w, front, u] of all) { c.fillStyle = front ? u > .66 ? '#eaff9c' : u > .28 ? '#bdf23e' : '#8edb2c' : u > .66 ? '#a4e042' : u > .28 ? '#66b424' : '#438f1a'; c.fillRect(x, v, w, 1); }
+  }
   const ENDS = { sticky: ['STICKY', 'TIRES'], hot: ['HOT', 'TIRES'], warm: ['WARM', 'TIRES'], cold: ['COLD', 'TIRES'], left: ['BOGGED', 'OUT'], right: ['TOO MUCH', 'GAS'] };
   function meter(U, q, L, m, dt) {
     const b = L.burn, a = q.arc, two = st.n > 1, c = U.c, f = F, v = FT.app && FT.app.view, at = v && v.spot && v.spot(q.p.lane), H = two ? a.cy + 9 : a.H, sx = at ? (at[0] - U.ox) / HP : U.vw * (q.p.lane ? .72 : .25), sy = at ? (at[1] - U.oy) / HP : U.vh * .51, left = sx < U.vw / 2, half = U.vw / 2, side = 66;
@@ -686,8 +701,8 @@
     if (full) { const B = blaze(q.p.lane * 2 + (two ? 1 : 0), sw, two ? 12 : 24, two ? 8 : 13, (c, x, y) => big(c, x, y, s), dt); c.setTransform(P, 0, 0, P, Math.round(nx), ny); c.drawImage(B.cv, -(sw >> 1) - 5, (two ? -6 : -12) - B.up); c.setTransform(1, 0, 0, 1, 0, 0); }      // behind the arc and the words
     if (!b.out || bad) c.drawImage(balance(a, b, blink), x, y);
     else {                                                             // the last word, in the place of the arc
-      const key = b.fell ? b.fell < 0 ? 'left' : 'right' : FT.heatKind ? FT.heatKind(b.heat) : KINDS[warmth(b.heat)], s = st.calm ? 1 : 1 - .4 * clamp(1 - (m.overT - (b.fell ? .4 : 0)) / .12, 0, 1), hot = !b.fell && b.heat >= BOIL, W = hot || b.fell ? (two ? f.end1 : f.end2)[hot ? 1 : 4] : heated(two ? 'end1' : 'end2', key === 'cold' ? Math.min(b.heat, .1) : b.heat), lh = two ? 9 : 17, wd = Math.max(W.width(ENDS[key][0]), W.width(ENDS[key][1])) / 2 + 1, r = (a.W >> 1) - (two ? 1 : 0), words = (c, x, y) => ENDS[key].forEach((t, i) => W(c, x, y + (i - 1) * lh + 1, t, 'c')); c.setTransform(s, 0, 0, s, Math.round(left ? Math.min(X, X + r - wd) : Math.max(X, X - r + wd)), Y + (two ? 12 : 20)); 
-      if (hot) { const e = Math.ceil(wd) + 1, B = blaze(4 + q.p.lane * 2 + (two ? 1 : 0), e * 2, lh * 2, two ? 8 : 13, (c, x, y) => words(c, x + e, y + lh), dt); c.drawImage(B.cv, -e - 5, -lh - B.up); } if (key === 'cold') snow(c, W.width('COLD') >> 1, -lh + 1, two); words(c, 0, 0); c.setTransform(1, 0, 0, 1, 0, 0);
+      const key = b.fell ? b.fell < 0 ? 'left' : 'right' : FT.heatKind ? FT.heatKind(b.heat) : KINDS[warmth(b.heat)], s = st.calm ? 1 : 1 - .4 * clamp(1 - (m.overT - (b.fell ? .4 : 0)) / .12, 0, 1), hot = !b.fell && b.heat >= BOIL, W = hot || b.fell ? (two ? f.end1 : f.end2)[hot ? 1 : b.fell < 0 ? 3 : 4] : heated(two ? 'end1' : 'end2', key === 'cold' ? Math.min(b.heat, .1) : b.heat), lh = two ? 9 : 17, wd = Math.max(W.width(ENDS[key][0]), W.width(ENDS[key][1])) / 2 + 1, r = (a.W >> 1) - (two ? 1 : 0), words = (c, x, y) => ENDS[key].forEach((t, i) => W(c, x, y + (i - 1) * lh + 1, t, 'c')); c.setTransform(s, 0, 0, s, Math.round(left ? Math.min(X, X + r - wd) : Math.max(X, X - r + wd)), Y + (two ? 12 : 20)); 
+      if (hot) { const e = Math.ceil(wd) + 1, B = blaze(4 + q.p.lane * 2 + (two ? 1 : 0), e * 2, lh * 2, two ? 8 : 13, (c, x, y) => words(c, x + e, y + lh), dt); c.drawImage(B.cv, -e - 5, -lh - B.up); } if (key === 'cold') snow(c, W.width('COLD') >> 1, -lh + 1, two); if (key === 'left') stink(c, W.width('BOGGED') >> 1, -lh + 1, two, m.overT - .4); words(c, 0, 0); c.setTransform(1, 0, 0, 1, 0, 0);
     }
     c.setTransform(P, 0, 0, P, Math.round(nx), ny); big(c, -(sw >> 1), two ? -6 : -12, s); c.setTransform(1, 0, 0, 1, 0, 0); if (!two) f.whtS(c, bx, by - 1, 'GRIP');
     if (!b.out) { const n = Math.round((tw - 2) * clamp(b.left / (b.time || 5), 0, 1)); U.px.rect(tx, by, tw, 5, '#08090c').rect(tx + 1, by + 1, tw - 2, 3, '#343942'); if (n > 0) U.px.rect(tx + 1, by + 1, n, 3, low ? '#ff4a30' : b.left <= 2 ? '#ff8a1c' : '#ffd21c').rect(tx + 1, by + 1, n, 1, low ? '#ffb09c' : b.left <= 2 ? '#ffd8a0' : '#fff2a0'); }

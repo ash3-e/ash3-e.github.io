@@ -228,9 +228,9 @@
       }
     }
     // paint. It wears thin where tyres cross it
-    const lines = [0, .12, .24, .42].map(q => ink(blend(k.line, k.groove, q))), pen = (x, y, w, h, worn, c) => { for (let j = Math.floor(y); j < y + h; j++) for (let i = Math.floor(x); i < x + w; i++) { const l = lvl(i, j), q = hash(i, j, 21); if (q < (worn || 0) * (1 + l * .3)) continue; put(i, j, c ? c : lines[(q > .9 ? 1 : 0) + (l > 4.6 ? (q < .55 ? 2 : 1) : l > 2.6 && q < .3 ? 1 : 0)]); } };
-    for (const m of [6.25, -6]) pen(X(m), 0, 2, L, .035);
-    const dash0 = Y(16), dash1 = Y(FIN) - 20; for (let y = dash0; y < L; y += 64) if (y + 32 < dash1 || y > dash1 + 60) pen(55, y, 2, 32, .02);
+    const shades = c => [0, .12, .24, .42].map(q => ink(blend(c, k.groove, q))), lines = shades(k.line), along = k.along ? shades(k.along) : lines, pen = (x, y, w, h, worn, c) => { for (let j = Math.floor(y); j < y + h; j++) for (let i = Math.floor(x); i < x + w; i++) { const l = lvl(i, j), q = hash(i, j, 21); if (q < (worn || 0) * (1 + l * .3)) continue; put(i, j, typeof c === 'number' ? c : (c || lines)[(q > .9 ? 1 : 0) + (l > 4.6 ? (q < .55 ? 2 : 1) : l > 2.6 && q < .3 ? 1 : 0)]); } };
+    for (const m of [6.25, -6]) pen(X(m), 0, 2, L, .035, along);
+    const dash0 = Y(16), dash1 = Y(FIN) - 20; if (k.middle) for (const m of [k.middle, -k.middle]) pen(R(X(m)) - 1, 0, 2, L, .05, along); else for (let y = dash0; y < L; y += 64) if (y + 32 < dash1 || y > dash1 + 60) pen(55, y, 2, 32, .02);
     pen(55, Y(-60), 2, (60 + 9) * SM, .05);
     const word = (str, m, z, s, f, c, worn, sy) => { sy = sy || s; const F = glyphs(f), W = textWidth(str, { font: f, s }), x0 = R(X(m) - W / 2), y0 = R(Y(z)); [...str].forEach((ch, n) => { const q = F[ch]; for (let i = 0; i < q.length; i += 2) pen(x0 + (n * (F.w + 1) + q[i]) * s, y0 + (F.h - 1 - q[i + 1]) * sy, s, sy, worn === undefined ? .05 : worn, c); }); };
     // starting line: a bold line on the beam, a thin one where the front tyre first blocks the light
@@ -246,8 +246,8 @@
     for (const [s, key] of DIST) { const y = R(Y(FT.D[key])); pen(X(6), y, 12 * SM, 1, .04); if (s === '60') { for (const m of [1.3, -1.3]) word(s, m, FT.D[key] + .5, 1, 5, 0, .015, 2); continue; }      // beside the middle, where strips like to paint a line of their own
       for (let j = y - 4; j < y + 21; j++) for (let i = 54; i < 58; i++) over[j * SW + i] = 0; word(s, 0, FT.D[key] + .5, 2, 5, 0, .015); }
     pen(X(6), R(Y(FT.D.trap)), 12 * SM, 1, .04);
-    // finish: checkers on the line
-    { const y = R(Y(FIN)) - 2, a = X(6), w = 12 * SM, bk = ink('#17171b'); pen(a, y - 2, w, 1, 0); pen(a, y + 17, w, 1, 0); for (let j = 0; j < 4; j++) for (let i = 0; i < 24; i++) pen(a + i * 4, y + j * 4, 4, 4, .02, (i + j) & 1 ? bk : 0); word('1', LANE, FIN + 5.4, 4, 5, 0, .06); word('2', -LANE, FIN + 5.4, 4, 5, 0, .06); }
+    // the finish itself is a picture of its own (finish(), below): this one is smeared with speed, and a line across it would vanish
+    word('1', LANE, FIN + 8.4, 4, 5, 0, .06); word('2', -LANE, FIN + 8.4, 4, 5, 0, .06);
     // everything onto one sheet, plus the same surface smeared along the track for speed
     const A = new Art(1024, SH), Q = new Art(1024, SL), cr = new Float64Array((L + 1) * 3);
     for (let y = 0, i = 0; y < L; y++) { const p = y / SH | 0, o = (SH - 1 - y % SH) * 1024 + p * SP, on = y >= padFrom && y < padTo ? TP : TB, f = (y % FL) * SW; for (let x = 0; x < SW; x++, i++) { let c = over[i]; if (!c) { const l = clamp(Math.floor(lv[i] + (bay(x, y) - .47) * .9), 0, 7); c = l > 4 && S1[f + x] > .8 && S2[f + x] > .42 ? sheen : on[l * 6 + bt[i]]; } A.d[o + x] = c; } A.d[o + SW] = A.d[o + SW - 1]; }
@@ -267,7 +267,8 @@
       skip: (w, h) => { room(w + 6, h + 6); },          // leaves the place of a picture of that size free
       // paint is a finished Art, or a function that gets an empty one
       art(name, w, h, paint) { let a = paint; if (typeof paint === 'function') { a = new Art(w, h); paint(a, w, h); } const c = canvas(w, h); c.getContext('2d').putImageData(a.image(), 0, 0); return o.put(name, c, w, h); },
-      put(name, c, w, h) { const P = 3, q = room(w + P * 2, h + P * 2); if (!q) { console.warn('The picture sheet is full, no room for ' + name); return U[name] = U.white; } const [sx, sy] = q; area += (w + P * 2) * (h + P * 2); for (let i = P; i >= 1; i--) for (const d of [[-i, 0], [i, 0], [0, -i], [0, i]]) x.drawImage(c, sx + P + d[0], sy + P + d[1]); x.clearRect(sx + P, sy + P, w, h); x.drawImage(c, sx + P, sy + P); return U[name] = [(sx + P) / size, (sy + P) / size, (sx + P + w) / size, (sy + P + h) / size]; },
+      // the sponsors on the walls and on the boards beside the strip change places from race to race (T.signs), so their pictures are kept
+      pics: {}, put(name, c, w, h) { if (/^(ad\d|brand[:.])/.test(name)) o.pics[name] = c; const P = 3, q = room(w + P * 2, h + P * 2); if (!q) { console.warn('The picture sheet is full, no room for ' + name); return U[name] = U.white; } const [sx, sy] = q; area += (w + P * 2) * (h + P * 2); for (let i = P; i >= 1; i--) for (const d of [[-i, 0], [i, 0], [0, -i], [0, i]]) x.drawImage(c, sx + P + d[0], sy + P + d[1]); x.clearRect(sx + P, sy + P, w, h); x.drawImage(c, sx + P, sy + P); return U[name] = [(sx + P) / size, (sy + P) / size, (sx + P + w) / size, (sy + P + h) / size]; },
       used: () => area / size / size
     }; return o;
   }
@@ -304,7 +305,7 @@
     S.art('window', 32, 24, a => { a.rect(0, 0, 32, 24, '#e9edf0'); for (const x of [2, 17]) { a.rect(x, 2, 13, 19, t.night ? '#ffcf74' : '#33536c'); a.area(x, 2, 13, 19, (i, j) => t.night ? (j < 6 ? '#ffe9a8' : hash(i >> 2, 3, x) < .3 && j > 11 ? '#c98a3a' : 0) : wrap(i + j, 17) < 4 ? '#a9d0e4' : wrap(i + j, 17) === 5 ? '#7fb0cb' : j > 14 ? '#274256' : 0); a.rect(x, 2, 13, 1, t.night ? '#d99a40' : '#1c3040'); } a.rect(0, 21, 32, 1, '#ffffff').rect(0, 22, 32, 2, '#8f989f'); });
     S.art('door', 14, 28, a => a.rect(0, 0, 14, 28, '#4a2f1c').rect(1, 1, 12, 27, '#8f5e38').rect(3, 3, 8, 8, t.night ? '#ffcf74' : '#5f8aa6').rect(3, 3, 8, 1, '#3a2414').rect(3, 14, 8, 10, '#7a4e2c').rect(3, 14, 8, 1, '#5b3920').rect(10, 13, 2, 2, '#f0d060'));
     S.art('rolldoor', 48, 40, a => { a.rect(0, 0, 48, 40, '#c9ced3'); for (let i = 0; i < 40; i += 4) a.rect(0, i, 48, 1, '#eef1f3').rect(0, i + 3, 48, 1, '#8d959d'); a.rect(0, 0, 48, 3, '#6d757e').rect(0, 0, 2, 40, '#7d858e').rect(46, 0, 2, 40, '#7d858e').rect(21, 30, 6, 2, '#3a3f46'); gr(a, 2, 32, 44, 8, '#8d8168', (u, v) => v * .6); });
-    S.art('rail', 64, 24, a => { ['#f7f9fa', '#e6eaed', '#cdd4da', '#8b949d', '#6f7882', '#aab3bb', '#eef1f3', '#dfe4e8', '#c3cad1', '#8b949d', '#666e77'].forEach((c, i) => a.rect(0, 2 + i, 64, 1, c)); a.rect(7, 0, 4, 24, '#9aa3ac').rect(7, 0, 1, 24, '#d6dce1').rect(10, 0, 1, 24, '#666e77').rect(8, 6, 2, 3, '#ffb52a'); gr(a, 30, 3, 14, 9, '#5a5f66', .22); });
+    S.art('rail', 64, 24, a => { (t.rail === 'white' ? ['#ffffff', '#fbfbf8', '#eff0ec', '#c9ccc9', '#b3b7b5', '#e2e4e1', '#ffffff', '#f8f8f4', '#e9eae6', '#cbcecb', '#a5a9a7'] : ['#f7f9fa', '#e6eaed', '#cdd4da', '#8b949d', '#6f7882', '#aab3bb', '#eef1f3', '#dfe4e8', '#c3cad1', '#8b949d', '#666e77']).forEach((c, i) => a.rect(0, 2 + i, 64, 1, c)); const wood = t.rail === 'white'; a.rect(7, wood ? 13 : 0, 4, 24, wood ? '#8a7355' : '#9aa3ac').rect(7, wood ? 13 : 0, 1, 24, wood ? '#b39a76' : '#d6dce1').rect(10, wood ? 13 : 0, 1, 24, wood ? '#5c4a34' : '#666e77').rect(8, 6, 2, 3, '#ffb52a'); gr(a, 30, 3, 14, 9, '#5a5f66', .22); });
     S.art('fence', 64, 32, a => { a.area(0, 0, 64, 32, (x, y) => (x + y) % 6 === 0 ? '#c9d0d6' : wrap(x - y, 6) === 0 ? '#9aa3ab' : 0); a.rect(0, 0, 64, 2, '#e3e8ec').rect(0, 2, 64, 1, '#8b949d').rect(0, 0, 2, 32, '#d0d7dc').rect(2, 0, 1, 32, '#7d868f').rect(0, 31, 64, 1, '#aab2ba'); });
     S.art('bark', 16, 32, a => a.area(0, 0, 16, 32, (x, y) => tone('#6f5236', .72 + hash(x, y >> 2, 6) * .5 - x / 16 * .2))); S.art('palmbark', 16, 32, a => a.area(0, 0, 16, 32, (x, y) => tone(y & 4 ? '#a58c68' : '#bba27c', (y & 3) === 3 ? .7 : 1.05 - x / 16 * .3 + (hash(x, y, 2) - .5) * .12)));
     S.art('frond', 64, 30, a => a.area(0, 0, 64, 30, (x, y) => { const j = Math.abs(y + .5 - 15), w = 14.5 * Math.pow(Math.sin(Math.min(1, (x + 5) / 69) * Math.PI), .62), q = wrap(x - j * 1.1, 6); if (j < 1.4) return x < 60 ? '#cfe07a' : 0; if (j > w || (j > 3 && q < 1.5)) return 0; return y < 15 ? (q > 4 ? '#8fd05a' : q > 2.6 ? '#64b448' : '#47963c') : q > 4 ? '#4f9f40' : q > 2.6 ? '#358238' : '#245f2e'; }));
@@ -319,6 +320,21 @@
     S.art('awning', 32, 16, a => { for (let i = 0; i < 32; i += 8) a.rect(i, 0, 4, 16, '#2f6cbd').rect(i + 4, 0, 4, 16, '#f4f1e6'); a.rect(0, 13, 32, 1, '#1c3d70').rect(0, 0, 32, 1, '#ffffff'); });
     S.art('banner', 256, 24, a => { const c = t.bannerBg || '#1c4583'; a.grad(0, 0, 256, 24, [tone(c, 1.12), c, tone(c, .82)], 'v'); a.rect(0, 0, 256, 2, '#f5c62a').rect(0, 22, 256, 2, '#c98f14'); fit(a, 6, 3, 244, 18, t.banner, '#ffffff', { shade: tone(c, .5) }); });
     ['HOLESHOT OIL', 'TALL TIRE CO.', '6400 SPEED SHOP', 'LAST AMBER COFFEE', 'ORANGE CAT DINER', 'BOOST & SONS', 'SPOOL HALL', '60 FOOT SHOES'].forEach((n, i) => S.art('ad' + i, 120, 26, (a, w, h) => BRAND[n](a, w, h, true)));
+    /* the finish across both lanes, 12.6 x 15.6 m at 10 dots a metre (156 high, so that it shares a row of the sheet with the tall boards), from the word that is painted in front of it to the band behind it. The checkers are squares of 1.2 m: seen from the race camera nothing smaller stays a checker */
+    { const c = (t.paint || ['#c8372d'])[0], W = '#fbf8ee', K0 = '#141419', y0 = 34; S.art('finish', 126, 156, a => {
+      const worn = (x, y, q) => hash(x >> 1, y >> 1, 71) < q || (noise(x / 5, y / 26, 26, 7, 72) > .8 && hash(x, y, 73) < q * 6), groove = x => { const m = Math.abs(Math.abs(x + .5 - 63) / 10 - 2.9); return Math.abs(m - .74) < .34 ? 1 : 0; };
+      a.rect(3, y0 - 9, 120, 8, c).rect(3, y0 + 51, 120, 8, c).rect(3, y0 - 1, 120, 2, W).rect(3, y0 + 49, 120, 2, W); for (let j = 0; j < 4; j++) for (let i = 0; i < 10; i++) a.rect(3 + i * 12, y0 + 1 + j * 12, 12, 12, (i + j) & 1 ? K0 : W);
+      const F = glyphs(5), str = 'FINISH', sx = 3, sy = 7, w = str.length * 6 * sx - sx + 1; [...str].forEach((ch, n) => { const q = F[ch]; for (let i = 0; i < q.length; i += 2) a.rect((126 - w >> 1) + (n * 6 + q[i]) * sx, 97 + q[i + 1] * sy, sx + 1, sy, W); });
+      for (let y = 0; y < 156; y++) for (let x = 0; x < 126; x++) { const o = y * a.w + x; if (!a.d[o]) continue; const word = y > 94, g = groove(x); if (worn(x, y, word ? .02 + g * .05 : .012 + g * .03)) { a.d[o] = 0; continue; } if (g) a.px(x, y, tone(word ? W : y >= y0 - 1 && y < y0 + 51 ? (((x - 3) / 12 | 0) + ((y - y0 - 1) / 12 | 0) & 1 && y > y0 && y < y0 + 49 ? K0 : W) : c, .86)); }
+    }); }
+    { const c = t.bannerBg || '#1c4583', dark = t.night; S.art('scorename', 78, 24, a => { a.rect(0, 0, 78, 24, dark ? '#141418' : '#fbfbf7').frame(0, 0, 78, 24, dark ? '#5a5f68' : '#9aa3ab').rect(1, 21, 76, 2, c); const q = String(t.banner || '').split(' '), L = q.length > 2 ? [q[0], q.slice(1).join(' ')] : q; if (L.length > 1) { fit(a, 3, 2, 72, 10, L[0], dark ? '#ffffff' : c, {}); fit(a, 3, 12, 72, 8, L[1], dark ? '#ff5a48' : '#d1251f', {}); } else fit(a, 3, 2, 72, 18, L[0], dark ? '#ffffff' : c, {}); }); }
+    // the sign over the starter's hut: drivers read it on their way to the line
+    if (t.hut) S.art('hutsign', 88, 36, a => {
+      if (t.night) { a.rect(0, 0, 88, 36, '#f8f6ee').frame(0, 0, 88, 36, '#a3261f').rect(1, 27, 86, 8, '#a3261f'); fit(a, 3, 3, 82, 23, 'QUAKER CITY', ['#d6322a', '#b81f1a', '#8e1512'], {}); letters(a, 44, 29, 'BURN IT. ROLL UP. BREATHE.', '#ffffff', { font: 3, align: 'c' }); return; }
+      a.grad(0, 0, 88, 36, ['#223a78', '#1a2c60', '#121d44'], 'v'); for (const s of [0, 1]) for (const [x, y, l, h] of [[0, 1, 30, 9], [0, 9, 20, 8], [0, 17, 26, 8]]) for (let i = 0; i < l; i++) { const k = i / l, q = Math.round(h * (1 - k) * .62), v = Math.round(y + 3 * Math.sin(k * 3 + y)); a.rect(s ? 87 - i : i, v, 1, q + 1, '#f0601a').rect(s ? 87 - i : i, v, 1, 1, '#ffb03a'); }
+      a.frame(0, 0, 88, 36, '#0a1024'); letters(a, 44, 5, 'KEYSTONE', ['#ffffff', '#ffffff', '#d5dce6', '#9aa7ba'], { sx: 1, sy: 2, bold: 1, gap: 2, align: 'c', edge: '#0a1024' }); a.rect(1, 24, 86, 11, '#f8f6ee'); letters(a, 44, 27, 'CHECK YOUR DIAL-IN', '#c8461a', { font: 3, align: 'c', gap: 1 }); for (const x of [5, 78]) a.rect(x + 1, 26, 2, 4, '#c8461a').rect(x, 30, 4, 1, '#c8461a').rect(x + 1, 31, 2, 1, '#c8461a');
+    });
+    if (t.pads) { const [c, edge] = t.paint; S.art('padpaint', 12, 32, a => a.area(0, 0, 12, 32, (x, y) => x < 1 || x > 10 ? edge || '#f0f0ea' : hash(x, y, 81) < .1 ? tone(c, 1.18) : hash(x >> 1, y >> 2, 82) < .09 ? tone(c, .74) : c)); }
     S.art('checker', 32, 8, a => a.area(0, 0, 32, 8, (x, y) => (x >> 1) + (y >> 1) & 1 ? '#17181c' : '#f4f5f6'));
     S.art('hay', 24, 16, a => { a.area(0, 0, 24, 16, (x, y) => tone('#d0a840', .72 + hash(x >> 1, y, 4) * .5)); for (const x of [6, 17]) a.rect(x, 0, 1, 16, '#6e5018'); a.rect(0, 0, 24, 1, '#f3da82').rect(0, 15, 24, 1, '#7c5f22'); });
     S.art('cone', 8, 16, a => a.grad(0, 0, 8, 16, ['#ff9a3a', '#f07a1f', '#d8601a'], 'h').rect(0, 5, 8, 4, '#f6f7f8').rect(0, 14, 8, 2, '#33363d'));
@@ -458,6 +474,35 @@
       const G = ['#4fbf3e', '#36a336', '#23812f'], O = { bold: 1, gap: 1, shade: '#d9e8a8' };
       if (L) { letters(a, 31, 6, 'KEY LIME', G, { sx: 1, sy: 2, bold: 1, gap: 1, shade: '#d9e8a8' }); a.rect(w - 41, 4, 37, h - 8, '#e0337a').rect(w - 41, 4, 37, 1, '#ff86b4'); letters(a, w - 22, h / 2 - 3, 'CLUTCH', '#ffffff', { align: 'c', gap: 1, shade: '#8a1546' }); }
       else { letters(a, 5, 4, 'KEY', G, O); letters(a, 5, 13, 'LIME', G, O); a.rect(2, h - 11, w - 4, 9, '#e0337a').rect(2, h - 11, w - 4, 1, '#ff86b4'); letters(a, w >> 1, h - 10, 'CLUTCH', '#ffffff', { align: 'c', bold: 1, gap: 2, shade: '#8a1546' }); }
+    },
+    /* only at New Alexandria, where the black board stands once as well: the star that hangs on every barn there is a five-spoke wheel, and somebody has come out of his hole to have a look at the gears. The third one is a tall board (TALL) */
+    'BARN STAR WHEELS': (a, w, h, L) => {
+      a.rect(0, 0, w, h, '#9c2a1e'); for (let x = 0; x < w; x += 6) a.rect(x, 0, 1, h, '#6f1a12').rect(x + 1, 0, 1, h, '#b43a2a'); a.frame(0, 0, w, h, '#fff4dc').frame(1, 1, w - 2, h - 2, '#5a120c'); const X = L ? 15 : 14, Y = L ? h / 2 : 14, R = L ? 11 : 12;
+      a.ell(X, Y, R, R, '#0d0e11').ell(X, Y, R - 1, R - 1, '#26282e').ell(X, Y, R - 3, R - 3, '#e9eef2').ell(X, Y, R - 4, R - 4, '#1d3f78'); for (let i = 0; i < 10; i++) { const q = i / 10 * 6.283; a.px(X + Math.cos(q) * (R - 2) - .5, Y + Math.sin(q) * (R - 2) - .5, '#f2f2ea'); }
+      // the star: every ray has a light side and a dark one
+      a.ell(X, Y, R - 3.4, R - 3.4, (x, y) => { const u = x + .5 - X, v = y + .5 - Y, r = Math.hypot(u, v), q = (Math.atan2(u, -v) / 6.2832 * 5 + 10) % 1, f = Math.abs(q > .5 ? q - 1 : q) * 2; return r < (R - 3.2) * (1 - .62 * Math.pow(f, .75)) ? q < .5 ? '#ffd451' : '#d98a18' : '#1d3f78'; }); a.ell(X, Y, 1.2, 1.2, '#fff6cc');
+      const O = { gap: 1, shade: '#4a0d08' }; if (L) { letters(a, 31, 6, 'BARN STAR', '#fff4dc', { sx: 1, sy: 2, gap: 1, shade: '#4a0d08' }); a.rect(w - 37, 4, 33, h - 8, '#ffd451').rect(w - 37, 4, 33, 1, '#fff0b0'); letters(a, w - 20, h / 2 - 3, 'WHEEL', '#4a0d08', { align: 'c' }); }
+      else { letters(a, w - 5, 4, 'BARN', '#fff4dc', Object.assign({ align: 'r' }, O)); letters(a, w - 5, 14, 'STAR', '#ffd451', Object.assign({ align: 'r' }, O)); a.rect(2, h - 11, w - 4, 9, '#fff4dc').rect(2, h - 11, w - 4, 1, '#ffffff'); letters(a, w >> 1, h - 10, 'WHEELS', '#9c2a1e', { align: 'c', bold: 1, gap: 2 }); }
+    },
+    'GROUNDHOG GEARS': (a, w, h, L) => {
+      a.grad(0, 0, w, h, ['#2f8fb8', '#1f709c', '#15547f', '#0f3f66'], 'v').frame(0, 0, w, h, '#eaf6ff').frame(1, 1, w - 2, h - 2, '#0b2c4a'); const X = L ? 15 : w - 12.5, Y = L ? h / 2 : h - 12.5, R = 8.8;
+      for (let i = 0; i < 10; i++) { const q = i / 10 * 6.283 + .31, c = Math.cos(q), s = Math.sin(q); a.poly([[X + c * (R - 1.5) - s * 2, Y + s * (R - 1.5) + c * 2], [X + c * (R + 2.2) - s * 1.4, Y + s * (R + 2.2) + c * 1.4], [X + c * (R + 2.2) + s * 1.4, Y + s * (R + 2.2) - c * 1.4], [X + c * (R - 1.5) + s * 2, Y + s * (R - 1.5) - c * 2]], c * -.5 - s * .8 > 0 ? '#e3eaf0' : '#8b97a3'); }
+      a.ell(X, Y, R, R, (x, y) => (x - X) * .5 + (y - Y) * .8 < -3 ? '#f4f8fb' : (x - X) * .5 + (y - Y) * .8 < 3 ? '#c3ccd5' : '#8b97a3').ell(X, Y, R - 2.6, R - 2.6, '#1a1108');
+      a.map(X - 7, Y - 7, ['..kk......kk..', '.kbbkkkkkkbbk.', '.kbBBBBBBBBbk.', '.kBBBBBBBBBBk.', '.kBwkBBBBwkBk.', '.kBkkBBBBkkBk.', '.kBBLLkkLLBBk.', '.kBLLLkkLLLBk.', '..kLLwwwwLLk..', '..kkLwwwwLkk..', '.kbbkkkkkkbbk.', '.kbbbk..kbbbk.', '..kkk....kkk..'], { k: '#24140a', b: '#7a4a22', B: '#b07a3c', L: '#efcf94', w: '#ffffff' });
+      const G = ['#ffffff', '#fff0a8', '#ffd23a', '#ffae1c']; if (L) { letters(a, 31, 6, 'GROUNDHOG', '#ffffff', { sx: 1, sy: 2, gap: 1, shade: '#0b2c4a' }); letters(a, w - 4, 6, 'GEARS', G, { sx: 1, sy: 2, gap: 0, align: 'r', shade: '#0b2c4a' }); }
+      else { letters(a, 3, 3, 'GROUNDHOG', '#ffffff', { gap: 1, shade: '#0b2c4a' }); letters(a, 3, h - 19, 'GEARS', G, { sx: 1, sy: 2, gap: 1, edge: '#0b2c4a' }); }
+    },
+    /* only at Quaker City: the nut that Ohio is named after rolls in a bearing, and a muffler that would rather sleep. The third one is a tall board (TALL) */
+    'BUCKEYE BEARINGS': (a, w, h, L) => {
+      a.grad(0, 0, w, h, ['#c9ced4', '#aab1b9', '#8a929c'], 'v').frame(0, 0, w, h, '#ffffff').frame(1, 1, w - 2, h - 2, '#4a515a'); const nut = (x, y, R) => { a.ell(x, y, R + 1, R + 1, '#1d0f06').ell(x, y, R, R, '#5a2c12').ell(x - R * .16, y - R * .2, R * .78, R * .76, '#7d4320').ell(x + R * .18, y + R * .12, R * .5, R * .42, '#e9cf9e').ell(x + R * .1, y + R * .05, R * .28, R * .22, '#fff0cc').px(x - R * .5, y - R * .55, '#ffffff'); };
+      if (L) { nut(14, h / 2, 9); letters(a, 28, 6, 'BUCKEYE', '#b3161c', { sx: 1, sy: 2, bold: 1, gap: 1, shade: '#eef1f4' }); a.rect(w - 39, 4, 35, h - 8, '#b3161c'); letters(a, w - 21, h / 2 - 2, 'BEARINGS', '#ffffff', { font: 3, align: 'c' }); return; }
+      letters(a, w >> 1, 3, 'BUCKEYE', '#b3161c', { align: 'c', bold: 1, gap: 1, shade: '#e6eaee' }); a.rect(2, 11, w - 4, 14, '#2c3138').rect(2, 11, w - 4, 1, '#f4f7f9').rect(2, 12, w - 4, 1, '#8d97a2').rect(2, 23, w - 4, 1, '#c9d1d8').rect(2, 24, w - 4, 1, '#59626d'); for (let i = 0; i < 5; i++) nut(8 + i * 10.6, 17.6, 4); a.rect(2, h - 10, w - 4, 8, '#b3161c').rect(2, h - 10, w - 4, 1, '#e8484c'); letters(a, w >> 1, h - 9, 'BEARINGS', '#ffffff', { align: 'c' });
+    },
+    'QUIET TYPE MUFFLERS': (a, w, h, L) => {
+      a.grad(0, 0, w, h, ['#2c6e68', '#1f5752', '#16423f'], 'v').frame(0, 0, w, h, '#dff6ec').frame(1, 1, w - 2, h - 2, '#0b2a28'); const X = L ? 4 : w - 27, Y = L ? 9 : 9;
+      a.map(X, Y, ['....kkkkkkkkkkkkkk......', '...kWWWWWWWWWWWWWgk.....', '.kkkwwwwwwwwwwwwwggkkk..', '.sskwkwwkwwwkwwkwggkss..', '.sskwwkkwwwwwkkwwggkss..', '.kkkwwwwwwwwwwwwwggkkk..', '...kwwwwwwkkwwwwwggk....', '...kggggggggggggggdk....', '....kkkkkkkkkkkkkkk.....'], { k: '#0b1a1c', W: '#ffffff', w: '#dbe3e9', g: '#a5b1bc', d: '#76828e', s: '#8d99a4' }); a.text(X + 19, Y - 6, 'Z', '#ffe27a').text(X + 15, Y - 3, 'Z', '#c9b45e', { font: 3 });
+      if (L) { letters(a, 30, 6, 'QUIET TYPE', '#fff6d6', { sx: 1, sy: 2, gap: 1, shade: '#0b2a28' }); letters(a, w - 3, h - 7, 'MUFFLERS', '#ffe27a', { font: 3, align: 'r' }); return; }
+      letters(a, 4, 4, 'QUIET', '#fff6d6', { shade: '#0b2a28' }); letters(a, 4, 14, 'TYPE', '#fff6d6', { shade: '#0b2a28' }); a.rect(2, h - 11, w - 4, 9, '#ffe27a').rect(2, h - 11, w - 4, 1, '#fff6c8'); letters(a, w >> 1, h - 10, 'MUFFLERS', '#0b2a28', { align: 'c' });
     }
   };
   // the boards beside the starting line, 30 x 156, letters one above the other
@@ -468,8 +513,112 @@
       a.grad(0, 0, 30, 156, ['#0b2a1e', '#0f3b26', '#14502e', '#1b6334'], 'v'); for (const [x, y, q] of [[5, 146, 3], [24, 120, 2], [6, 98, 2], [25, 62, 3], [4, 40, 2], [24, 22, 2], [25, 148, 2], [5, 70, 1.5]]) a.ell(x, y, q + .6, q + .6, '#2f8a4a').ell(x, y, q - .3, q - .3, '#1b6334').px(x - 1, y - 1, '#b6f27a');
       a.frame(0, 0, 30, 156, '#f2ea4a').frame(1, 1, 28, 154, '#7d8a1c'); [...'SWAMP'].forEach((q, i) => letters(a, 15, 6 + i * 16, q, ['#f0ffb0', '#c8f94e', '#8fe032', '#5cb526'], { sx: 3, sy: 2, align: 'c', edge: '#04140c' })); [...'GAS'].forEach((q, i) => letters(a, 15, 106 + i * 16, q, ['#fff6c0', '#ffdb3a', '#ffad22', '#f07a1f'], { sx: 3, sy: 2, align: 'c', edge: '#04140c' }));
       a.map(3, 88, ['......kkk...............', '.....kwek..kkkk.........', '..kkkkgggkkggggkkkkkkk..', '.kggggggggggggggggggnkk.', 'kgggggggggggggggggggggk.', 'kggggkwkwkwkwkwkwkwkwk..', 'kgggkwkwkwkwkwkwkwkwk...', 'kggggkkkkkkkkkkkkkkkkk..', '.kdddddddddddddddddddk..', '..kkkkkkkkkkkkkkkkkkk...'], { k: '#04140c', g: '#57c23a', d: '#c9e87a', w: '#ffffff', e: '#d1251f', n: '#1c5a22' });
+    },
+    // headlights for people who are up late
+    'NIGHT OWL': a => {
+      a.grad(0, 0, 30, 156, ['#0a1033', '#131c4e', '#1e2a68', '#2b3a80'], 'v'); for (const [x, y] of [[4, 9], [25, 30], [3, 48], [26, 66], [5, 79], [24, 112], [4, 131], [26, 146], [25, 5]]) a.px(x, y, '#fff6c8').px(x + 1, y, '#8d98d8'); a.frame(0, 0, 30, 156, '#ffe27a').frame(1, 1, 28, 154, '#0a0d22');
+      const C = ['#ffffff', '#fff3b8', '#ffd84a', '#f2a62a'], O = { sx: 3, sy: 2, align: 'c', edge: '#070a1c' }; [...'NIGHT'].forEach((q, i) => letters(a, 15, 6 + i * 15, q, C, O)); [...'OWL'].forEach((q, i) => letters(a, 15, 108 + i * 15, q, C, O));
+      a.map(3, 83, ['..kk................kk..', '.kbbkk............kkbbk.', '.kbbbbkkkkkkkkkkkkbbbbk.', '.kbBBBBBBBBBBBBBBBBBBbk.', 'kbBByyyyyBBBBBByyyyyBBbk', 'kbByyWWWyyBBBByyWWWyyBbk', 'kbByWWWWWyBBBByWWWWWyBbk', 'kbByWWWWWyBooByWWWWWyBbk', 'kbByyWWWyyBooByyWWWyyBbk', 'kbBByyyyyBBooBByyyyyBBbk', 'kbBBBBBBBBBkkBBBBBBBBBbk', 'kbbBBLLLLLLLLLLLLLLBBbbk', 'kbbBLLbLLbLLbLLbLLbLBbbk', 'kbbBLLLLLLLLLLLLLLLLBbbk', 'kbbBLbLLbLLbLLbLLbLLBbbk', '.kbbBLLLLLLLLLLLLLLBbbk.', '.kbbbBLLbLLbLLbLLLBbbbk.', '..kkbbBBLLLLLLLLBBbbkk..', '....kkooBBBBBBBBookk....', '......ooo......ooo......'], { k: '#070a1c', b: '#5a3a22', B: '#8a5f38', L: '#d9b57c', y: '#ffc52e', W: '#fffbe0', o: '#f07a1f' });
+    },
+    // what everybody out here runs on: a kitchen tablecloth and one fresh out of the butter
+    'PIEROGI POWER': a => {
+      for (let y = 0; y < 156; y++) for (let x = 0; x < 30; x++) a.px(x, y, [['#6f0c15', '#96151f'], ['#96151f', '#bd2a33']][y / 5 & 1][x / 5 & 1]); a.frame(0, 0, 30, 156, '#fff4dc').frame(1, 1, 28, 154, '#4a060c');
+      [...'PIEROGI'].forEach((q, i) => letters(a, 15, 5 + i * 16, q, ['#ffffff', '#fff3c4', '#ffdf7a', '#ffc23a'], { sx: 3, sy: 2, align: 'c', edge: '#2a0408' }));
+      a.ell(15, 133, 13, 9, '#2a0408').ell(15, 132, 12.4, 8.4, '#e6edf2').ell(15, 131.4, 10.6, 6.8, '#ffffff'); a.map(4, 121, ['......kkkkkkkkkk......', '...kkkyyyYYYYyyykkk...', '..kyyyYYYYYYYYYyyyyk..', '.kyyYYYbYYYYYYbYYyyyk.', '.kyyYYYYYYbYYYYYYYyyk.', 'kyyYYbYYYYYYYYYbYYyyyk', 'kyyyyyyyyyyyyyyyyyyyyk', 'koyyoyyoyyoyyoyyoyyook', 'kkookkookkookkookkookk', '..kk..kk..kk..kk..kk..'], { k: '#4a1c06', y: '#f0b848', Y: '#ffe08a', b: '#c47a24', o: '#d8922e' });
+      a.rect(2, 144, 26, 10, '#2a0408'); letters(a, 15, 147, 'POWER', '#ffdf7a', { font: 3, align: 'c', gap: 2 });
     }
   };
+  /* ---- the four boards at the start ---- two tall ones along the walls and two that lean on them. Every race draws them anew (FT.startSigns): the black one stands in one of the four places, the others come out of this pool of eleven and the three
+     that belong to the strip (HOME). What belongs to one strip never turns up at another */
+  Object.assign(TALL, {
+    'DONUTS': a => {
+      a.grad(0, 0, 30, 156, ['#8a4d2c', '#6b3620', '#532815'], 'v'); for (let i = 0; i < 46; i++) { const x = 2 + hash(i, 1, 91) * 26 | 0, y = 3 + hash(i, 2, 91) * 150 | 0; a.rect(x, y, hash(i, 3, 91) < .5 ? 2 : 1, hash(i, 3, 91) < .5 ? 1 : 2, ['#ff9cc4', '#ffe27a', '#8fd8ff', '#ffffff'][i & 3]); } a.frame(0, 0, 30, 156, '#ffd0e2').frame(1, 1, 28, 154, '#3a1808');
+      [...'DONUTS'].forEach((q, i) => letters(a, 15, 6 + i * 16, q, ['#ffffff', '#ffe3ee', '#ff9cc4', '#f0609c'], { sx: 3, sy: 2, align: 'c', edge: '#2a1008' }));
+      for (const [x, y, r] of [[5, 141, 3.4], [25, 141, 3.4], [10, 143, 4.2], [20, 143, 4.2], [15, 145, 4]]) a.ell(x, y, r, r * .8, '#f1ece4').ell(x - 1, y - 1, r * .6, r * .45, '#ffffff'); a.ell(15, 126, 13, 13, '#0e0f12').ell(15, 126, 12, 12, '#26282e'); for (let i = 0; i < 16; i++) { const q = i / 16 * 6.283; a.px(15 + Math.cos(q) * 11.6 - .5, 126 + Math.sin(q) * 11.6 - .5, '#565b64'); }
+      a.ell(15, 126, 9.8, 9.8, '#c98444').ell(15, 126, 9.2, 9.2, (x, y) => { const q = Math.atan2(y - 125.5, x - 14.5), d = Math.hypot(x - 14.5, y - 125.5); return d < 8.3 + Math.sin(q * 7) * .9 ? '#ff86b8' : '#d9954e'; }).ell(13.5, 122.6, 5, 2, '#ffb3d3').ell(15, 126, 3.6, 3.6, '#a8652f').ell(15, 126, 2.6, 2.6, '#1a0c06'); for (const [x, y, c] of [[9, 123, 0], [12, 131, 1], [20, 121, 2], [21, 129, 3], [9, 128, 2], [16, 120, 1], [18, 132, 0]]) a.rect(x, y, 2, 1, ['#ffe27a', '#8fd8ff', '#ffffff', '#b6f27a'][c]);
+    },
+    'WHEELIE BARS': a => {
+      for (let y = 0; y < 156; y++) for (let x = 0; x < 30; x++) a.px(x, y, (x + y) % 18 < 9 ? '#f58220' : '#ffa52e'); a.frame(0, 0, 30, 156, '#fff0c0').frame(1, 1, 28, 154, '#5a2408'); [...'WHEELIE'].forEach((q, i) => letters(a, 15, 5 + i * 15, q, ['#ffffff', '#fff6cc', '#ffe27a'], { sx: 3, sy: 2, align: 'c', edge: '#5a2408' }));
+      a.rect(6, 112, 18, 26, '#2c1206').rect(7, 113, 16, 24, '#6b3616'); for (let j = 0; j < 3; j++) for (let i = 0; i < 2; i++) a.rect(8 + i * 8, 114 + j * 5, 6, 4, '#8a4a22').rect(8 + i * 8, 114 + j * 5, 6, 1, '#b06a36'); a.ell(23.5, 113, 4, 3.4, '#f58220'); a.poly([[6, 128], [9, 126], [12, 129], [15, 126], [18, 129], [21, 126], [24, 128], [24, 138], [6, 138]], '#e8342a').rect(6, 132, 18, 3, '#ffffff'); for (const x of [8.5, 21.5]) a.ell(x, 139.5, 3.4, 3.4, '#15161a').ell(x, 139.5, 1.5, 1.5, '#d5dce2');
+      a.rect(2, 145, 26, 9, '#5a2408'); letters(a, 15, 147, 'BARS', '#ffe27a', { font: 3, align: 'c', gap: 2 });
+    },
+    // he picks your car up, and he is good at bills
+    'PELICAN': a => {
+      a.grad(0, 0, 30, 156, ['#1c86b8', '#38a8d0', '#8fdcd8', '#d8f4e4'], 'v').rect(0, 131, 30, 12, '#1c8fa8'); for (let y = 132; y < 142; y += 3) for (let x = 0; x < 30; x++) if ((x + y * 2) % 9 < 4) a.px(x, y, '#a8f0e8'); [...'PELICAN'].forEach((q, i) => letters(a, 15, 4 + i * 15, q, ['#ffffff', '#fff8e0', '#ffe08a'], { sx: 3, sy: 2, align: 'c', edge: '#08394a' }));
+      const y = 109, k = '#08242e', E = (c, L) => L.forEach(([X, Y, r, s]) => a.ell(X, y + Y, r + (c ? 1.1 : 0), (s || r) + (c ? 1.1 : 0), c || '#ffffff')), body = [[19, 19.5, 7.6, 6.4], [15.5, 14.5, 3.2], [15, 11, 2.8], [16.5, 8, 2.7], [18, 5, 3.6, 3.2]];
+      a.rect(16, y + 24, 3, 6, k).rect(21, y + 24, 3, 6, k).rect(12, y + 28, 15, 6, k).rect(13, y + 29, 13, 5, '#8a5a2c').rect(13, y + 29, 13, 1, '#c08a50').rect(16, y + 31, 1, 3, '#6b4316').rect(22, y + 30, 1, 4, '#6b4316'); a.poly([[23, y + 15], [29, y + 21], [28, y + 25], [22, y + 25]], k); E(k, body);
+      a.poly([[17, y + 2], [17, y + 6], [0, y + 6], [0, y + 3]], k).poly([[17, y + 8], [1, y + 9], [1, y + 17], [5, y + 22], [10, y + 21], [15, y + 14]], k); E(0, body); a.ell(20, y + 19, 6, 4.8, '#dfe8ee').ell(21, y + 20, 5.4, 3.8, '#b8c6d0').poly([[23, y + 17], [28, y + 21], [27, y + 24], [21, y + 23]], '#39434d'); a.rect(17, y + 25, 1, 4, '#ff8a1a').rect(22, y + 25, 1, 4, '#ff8a1a').rect(15, y + 28, 4, 1, '#ff8a1a').rect(20, y + 28, 4, 1, '#ff8a1a');
+      a.rect(3, y + 7, 11, 5, k).rect(5, y + 5, 7, 3, k).rect(6, y + 6, 5, 3, '#a8e0f4').rect(8, y + 6, 1, 3, '#e8342a').rect(4, y + 9, 9, 3, '#e8342a').rect(4, y + 9, 9, 1, '#ff7a6a').px(4, y + 10, '#fff2a0'); a.rect(1, y + 4, 15, 1, '#ffd24a').rect(1, y + 5, 15, 1, '#e8941a').px(0, y + 5, '#e8941a').px(0, y + 6, '#c8501a');
+      a.poly([[16, y + 11], [2, y + 11], [2, y + 17], [6, y + 21], [10, y + 20], [14, y + 14]], '#ff9a2e').poly([[13, y + 12], [3, y + 12], [3, y + 15], [6, y + 18]], '#ffc05a').rect(2, y + 11, 13, 1, '#ffe08a'); a.ell(18.5, y + 4.5, 1.6, 1.6, '#ffd24a').rect(18, y + 4, 1, 1, '#101216').rect(20, y + 1, 3, 1, '#ffe08a').rect(21, y + 2, 3, 1, '#ffe08a');
+      a.rect(0, 143, 30, 13, '#08394a').rect(0, 143, 30, 1, '#ffd24a').frame(0, 0, 30, 156, '#ffffff').frame(1, 1, 28, 154, '#08394a'); letters(a, 15, 146, 'TOWING', '#ffffff', { font: 3, align: 'c' });
+    },
+    // black smoke out of a chrome stack, six in a row and no spark plugs
+    'TURBO DIESEL': a => {
+      a.grad(0, 0, 30, 156, ['#6e140d', '#a82014', '#cc3220', '#8c1a10'], 'v'); a.rect(25, 40, 4, 58, '#2a2c32').rect(25, 40, 3, 58, '#8d98a3').rect(26, 40, 1, 58, '#f4f8fa').rect(24, 60, 5, 2, '#4b545e').rect(24, 82, 5, 2, '#4b545e');
+      for (const [x, y, r] of [[15, 5, 12], [4, 13, 8], [25, 14, 9], [14, 19, 10], [5, 27, 6], [23, 27, 8], [26, 36, 5]]) a.ell(x, y, r, r * .8, '#101114').ell(x - 1, y - 1, r * .82, r * .62, '#25272d').ell(x - 2, y - 2, r * .5, r * .34, '#3d414a'); a.frame(0, 0, 30, 156, '#f0e6cc').frame(1, 1, 28, 154, '#2a0a06');
+      [...'TURBO'].forEach((q, i) => letters(a, 14, 5 + i * 16, q, ['#ffffff', '#fff3c8', '#ffd84a'], { sx: 3, sy: 2, align: 'c', edge: '#17060a' }));
+      a.rect(3, 89, 22, 24, '#17181c'); for (let i = 0; i < 6; i++) a.rect(3 + i * 3.7, 88, 3, 4, '#c9d2d9').rect(3 + i * 3.7, 88, 3, 1, '#ffffff'); a.rect(3, 92, 22, 5, '#e8e0c8').rect(3, 96, 22, 1, '#a89c78').rect(3, 97, 22, 11, '#e8452c').rect(3, 97, 22, 1, '#ff8a6a').rect(3, 107, 22, 1, '#8c1a10'); for (let i = 0; i < 6; i++) a.rect(4 + i * 3.6, 101, 2, 3, '#7a140c'); a.rect(5, 108, 18, 4, '#2a2c32').rect(5, 108, 18, 1, '#4b545e');
+      a.ell(23.5, 102, 5.6, 5.6, '#17181c').ell(23.5, 102, 4.8, 4.8, '#aeb8c1').ell(23.5, 102, 3.2, 3.2, '#3d444d').ell(23.5, 102, 1.4, 1.4, '#f4f8fa').px(21, 99, '#ffffff'); a.ell(4, 104, 3.4, 3.4, '#17181c').ell(4, 104, 1.6, 1.6, '#8d98a3');
+      a.rect(2, 116, 26, 14, '#fff3d6').rect(2, 116, 26, 1, '#17060a').rect(2, 129, 26, 1, '#17060a'); letters(a, 15, 118, 'DIESEL', '#a81810', { font: 3, sx: 1, sy: 2, align: 'c' }); ['NO', 'SPARK', 'PLUGS'].forEach((q, i) => letters(a, 15, 133 + i * 7, q, '#ffd84a', { font: 3, align: 'c', gap: 2 }));
+    },
+    // the needle has never been anywhere else
+    'SLOPAR': a => {
+      a.grad(0, 0, 30, 156, ['#2f86de', '#1c58b0', '#103a7c'], 'v').rect(0, 95, 30, 61, '#f2efe4').rect(0, 95, 30, 2, '#ff7a1a').frame(0, 0, 30, 156, '#ffffff').frame(1, 1, 28, 154, '#0b1f44'); [...'SLOPAR'].forEach((q, i) => letters(a, 15, 4 + i * 15, q, ['#ffffff', '#f2f8ff', '#b8dcff'], { sx: 3, sy: 2, align: 'c', edge: '#0b1f44' }));
+      a.ell(15, 112, 13, 13, '#17181c').ell(15, 112, 12.2, 12.2, '#c9d2d9').ell(15, 112, 10.8, 10.8, '#17181c').ell(15, 112, 10, 10, '#20242b'); for (let i = 0; i <= 8; i++) { const q = 2.36 + i * .589, s = Math.cos(q), n = Math.sin(q); for (let d = 7.4; d < 9.6; d += .5) if (i % 2 === 0 || d > 8.3) a.px(14.5 + s * d, 111.5 + n * d, i > 6 ? '#ff4a30' : '#ffffff'); }
+      letters(a, 15, 104, 'MPH', '#aeb8c1', { font: 3, align: 'c' }); a.line(15, 110, 8, 117, '#ff5a1a', 1).line(15, 111, 9, 117, '#ffa05a', 1).line(14, 110, 8, 116, '#c83c0c', 1); a.ell(15, 111, 2.2, 2.2, '#c9d2d9').px(14, 110, '#ffffff');
+      letters(a, 15, 127, 'SLOW', '#0b1f44', { align: 'c' }); letters(a, 15, 136, 'CAR', '#0b1f44', { align: 'c' }); letters(a, 15, 146, 'GAUGE', '#d8480e', { font: 3, align: 'c', gap: 2 });
+    }
+  });
+  const LEAN = {
+    'BADBUICK': (a, w, h) => { a.rect(0, 0, w, h, '#0b0c0f').grad(2, 2, w - 4, h - 4, ['#2a2e35', '#101216', '#08090b'], 'v').frame(0, 0, w, h, '#eef2f6').frame(1, 1, w - 2, h - 2, '#59626d'); letters(a, 29, 7, 'BADBUICK', CHROME, { sx: 1, sy: 2, align: 'c', edge: '#000000', gap: 1, bold: 0 }); a.rect(4, 25, 50, 1, '#ff2a20').rect(4, 26, 50, 1, '#8c0f0c'); for (let i = 0; i < 6; i++) a.rect(6 + i * 8, 30, 5, 1, '#59626d'); },
+    // to break out: to run quicker than the time you have written on your window
+    'BREAKOUT CREAM': (a, w, h) => {
+      a.grad(0, 0, w, h, ['#ffffff', '#e6fbf5', '#c6f2e6'], 'v').frame(0, 0, w, h, '#e0337a').frame(1, 1, w - 2, h - 2, '#ffc2da'); letters(a, 5, 5, 'BREAKOUT', '#e0337a', { shade: '#ffd6e6' }); letters(a, 5, 16, 'CREAM', ['#1aa394', '#12877c', '#0c665e'], { sx: 1, sy: 2, gap: 1, shade: '#ffffff' });
+      a.map(37, 14, ['...........kkkk...', '..........kppppk..', '.........kpPpppk..', '........kwwwpppk..', '.......kwWwwwppk..', '......kwWwttwwk...', '.....kwWwtttwk....', '....kwWwwttwk.....', '...kwWwwwwwk......', '..kwWwwwwwk.......', '..kggwwwwk........', '..kgggwwk.........', '..kkggkk..........', '..kGkkk...........', '..kkk.cc..........', '....ccCCc.........', '...cCCCCCc........', '....ccccc.........'], { k: '#5a1230', p: '#e0337a', P: '#ff86b4', w: '#f4f7f9', W: '#ffffff', t: '#e0337a', g: '#c3ccd5', G: '#8d98a3', c: '#9fd8ca', C: '#ffffff' });
+    },
+    // to leave before the green: somebody has to talk you out of it
+    'RED LIGHT LAWYERS': (a, w, h) => {
+      a.grad(0, 0, w, h, ['#1c2b60', '#14204a', '#0d1634'], 'v'); for (let x = 4; x < w; x += 5) a.rect(x, 2, 1, h - 4, '#2a3b78'); a.frame(0, 0, w, h, '#f0c45a').frame(1, 1, w - 2, h - 2, '#6b4f14'); letters(a, 4, 4, 'RED LIGHT', '#ff5a48', { gap: 1, shade: '#070c20' }); letters(a, 4, 15, 'LAWYERS', ['#fff6dc', '#ffe2a0', '#e0b04a'], { sx: 1, sy: 2, gap: 1, shade: '#070c20' });
+      a.rect(4, 31, 41, 1, '#f0c45a'); a.ell(50.5, 20, 5.6, 5.6, '#4a0f14').ell(50.5, 20, 4.8, 4.8, '#8c0f0c').ell(50.5, 20, 4, 4, '#ff2a1a').rect(48, 17, 2, 2, '#ffb3a4').px(48, 17, '#ffffff'); a.rect(49, 26, 3, 2, '#f0c45a').rect(48, 28, 5, 1, '#f0c45a').rect(50, 29, 1, 3, '#b08a30');
+    },
+    // .000 on the slip
+    'PERFECT LIGHT BULBS': (a, w, h) => {
+      a.grad(0, 0, w, h, ['#123420', '#0c2416', '#07160d'], 'v').frame(0, 0, w, h, '#5dff8a').frame(1, 1, w - 2, h - 2, '#0a4a22'); for (const [r, c] of [[12, '#14552c'], [9, '#1c8a42']]) a.ell(47, 17, r, r, (x, y) => (x + y) & 1 && y > 1 && x < w - 2 ? c : 0); letters(a, 4, 4, 'PERFECT', '#ffffff', { shade: '#04100a' }); letters(a, 4, 15, 'LIGHT', '#5dff8a', { shade: '#04100a' }); a.ell(47, 17.5, 5.6, 5.6, '#0a4a22').ell(47, 17.5, 4.8, 4.8, '#2fe05a').ell(47, 17.5, 3.2, 3.2, '#a8ffc0').rect(45, 15, 2, 2, '#ffffff').rect(45, 22, 5, 4, '#8d98a3').rect(45, 23, 5, 1, '#4b545e').rect(45, 25, 5, 1, '#4b545e'); a.rect(2, h - 10, w - 4, 8, '#5dff8a').rect(2, h - 10, w - 4, 1, '#d5ffe0'); letters(a, 5, h - 9, 'BULBS', '#07160d', { bold: 0 }); letters(a, w - 4, h - 8, '.000', '#07160d', { font: 3, align: 'r', gap: 2 });
+    },
+    // the cat of the player icons with his game face on, and what he is really like
+    'HELL CAT': (a, w, h) => {
+      a.grad(0, 0, w, h, ['#160406', '#3c0a0c', '#7c180e'], 'v'); const fire = (c, k, o) => { for (let i = 0; i < 15; i++) { const x = 2 + i * 3.9 + o, H = (17 + hash(i, 3, 57) * 14) * k * (i < 6 ? .62 : 1), W = 5.4 * k; a.poly([[x - W, h], [x - W * .7, h - H * .45], [x - 1.2 + (i & 1) * 2.4, h - H], [x + W * .7, h - H * .4], [x + W, h]], c); } }; fire('#c8241c', 1.16, 0); fire('#ff7a1a', .88, .6); fire('#ffd23a', .58, 0);
+      const f = FT.cats && FT.cats.face ? FT.cats.face() : null; if (f) a.map(26, 7, f.rows, Object.assign({}, f.pal, { e: '#ffe23a', E: '#ff9a1a', b: '#5a0a06', s: '#f6cfa6', S: '#d08a60', p: '#ff9a7a', q: '#e0543a' }));
+      for (const s of [0, 1]) a.map(s ? 43 : 34, 3, ['k......', 'rk.....', 'krk....', 'krrk...', 'krrk...', 'kRrrk..', '.kRrrk.', '.kRrrrk', '..kRrrk', '..kRRrk', '...kkk.'], { k: '#2a0406', r: '#ff4a34', R: '#a8100c' }, { flip: s }); a.frame(0, 0, w, h, '#ff7a1a').frame(1, 1, w - 2, h - 2, '#2a0406');
+      const C = ['#ffffff', '#ffe98a', '#ffb02e', '#ff5a20'], O = { sx: 1, sy: 2, align: 'c', edge: '#17060a' }; letters(a, 15, 4, 'HELL', C, O); letters(a, 15, 19, 'CAT', C, O);
+    },
+    // the game's own garage, with something old behind the big door
+    'BARN FIND': (a, w, h) => {
+      a.grad(0, 0, w, 25, ['#2a80d8', '#4aa4ec', '#a4d8fa'], 'v').ell(52.5, 6, 4, 4, '#ffe88a').ell(52.5, 6, 3, 3, '#fffbe0').rect(5, 4, 9, 2, '#ffffff').rect(7, 3, 5, 1, '#ffffff').rect(5, 6, 9, 1, '#cfe6f8'); for (const [x, y, r] of [[4, 15, 5.5], [11, 13, 4.5], [47, 12, 4], [54, 15, 5.5]]) a.ell(x, y, r, r, '#23582a').ell(x - .6, y - 1, r * .84, r * .8, '#4a9a38').ell(x - 1.4, y - 2, r * .5, r * .44, '#8ccc52');
+      const roof = x => 4 + Math.abs(x - 30) * .43; a.area(6, 0, 48, 25, (x, y) => y < roof(x) ? 0 : y < roof(x) + 3 ? '#bd9762' : x % 3 === 0 ? '#cda671' : x % 3 === 1 ? '#fbe9c0' : '#ecd2a0'); for (let x = 4; x < 56; x++) { const y = Math.round(roof(x)); a.px(x, y - 1, x > 30 ? '#dba36a' : '#c08a58').rect(x, y, 1, 2, '#5a3418'); }
+      a.map(27, 6, ['...b...', '...b...', 'aaaabbb', '.aaabb.', '..aab..', '.aa.bb.', '.a...b.'], { a: '#f07030', b: '#a03f18' }); a.rect(9, 14, 17, 11, '#48290f').rect(10, 15, 15, 10, '#160d08').rect(10, 15, 15, 2, '#a8683a').rect(10, 16, 15, 1, '#7a4722');      // the big door, open
+      a.rect(12, 20, 11, 4, '#7c94a4').rect(13, 18, 9, 2, '#5a6e7c').rect(14, 18, 7, 1, '#b4d8ec').rect(12, 20, 11, 1, '#b8ccd8').rect(15, 21, 5, 2, '#2a333c').rect(13, 21, 2, 2, '#fff2a0').rect(20, 22, 2, 1, '#8c7a4a').rect(12, 24, 2, 1, '#0a0605').rect(21, 24, 2, 1, '#0a0605').px(10, 17, '#d8d4cc').px(11, 18, '#d8d4cc').px(11, 17, '#8a857c');
+      a.rect(29, 15, 5, 10, '#48290f').rect(30, 16, 3, 9, '#b57444').px(32, 20, '#ffe88a'); a.rect(38, 15, 13, 10, '#48290f').rect(39, 16, 11, 9, '#a8683a'); for (let y = 18; y < 25; y += 2) a.rect(39, y, 11, 1, '#7a4722'); for (let x = 40; x < 50; x += 3) a.rect(x, 16, 2, 1, '#cfeeff'); a.rect(0, 24, w, 1, '#ece4d0');
+      a.rect(0, 25, w, 11, '#8c2f14').rect(0, 25, w, 1, '#d8683a'); letters(a, w >> 1, 27, 'BARN FIND', '#fff2d0', { align: 'c', shade: '#4a1408' }); a.frame(0, 0, w, h, '#fff2d0').frame(1, 1, w - 2, h - 2, '#4a2a14');
+    },
+    // he does transmissions too
+    'MOOSE MECHANIC': (a, w, h) => {
+      a.grad(0, 0, w, h, ['#1f6a4a', '#17543a', '#0e3a28'], 'v'); for (let i = 0; i < 6; i++) a.poly([[i * 11 - 2, 25], [i * 11 + 4, 11 + (i % 2) * 4], [i * 11 + 10, 25]], '#0f4430'); a.frame(0, 0, w, h, '#ffe2a0').frame(1, 1, w - 2, h - 2, '#0a2a1c'); letters(a, 3, 4, 'MOOSE', ['#ffffff', '#fff0c8', '#ffd27a'], { sx: 1, sy: 2, shade: '#06180f' });
+      a.rect(9, 21, 17, 3, '#59626d').rect(9, 20, 17, 3, '#c9d2d9').rect(9, 20, 17, 1, '#ffffff').ell(7, 21.5, 3.6, 3.6, '#8d98a3').ell(7, 21, 3.2, 3.2, '#dfe6ea').rect(3, 20, 4, 3, '#14482f').ell(28, 21.5, 3, 3, '#8d98a3').ell(28, 21, 2.6, 2.6, '#dfe6ea').ell(28, 21, 1.2, 1.2, '#14482f');
+      a.map(32, 2, ['.k.k.k..........k.k.k..', 'kAkAkAk..kkkkk..kAkAkAk', 'kAaAaAak.kRRRRRk.kAaAaAa', 'kAaaaaakkRrwwwrRkkaaaaak', '.kAaaaakkRrwwwrRkkaaaak.', '..kkaaakkrrrrrrrkkaakk..', '....kkakkkkkkkkkkkakk...', '.kkk..kkmmmmmmmkk..kkk..', 'kmMmk..kmmmmmmmk..kmMmk.', 'kmppmkkmwkmmmkwmkkmppmk.', '.kmmmmmmkkmmmkkmmmmmmk..', '..kkkkmmmmmmmmmmmkkkk...', '......kmmmmmmmmmk.......', '......kmmmmmmmmmk.......', '.....kmnnnnnnnnnmk......', '.....knnnnnnnnnnnk......', '....knnkknnnnnkknnk.....', '....knnkknnnnnkknnk.....', '....knnnnnnnnnnnnnk.....', '....knnNkkkkkkkNnnk.....', '.....knnNrrrrrNnnk......', '......kknnnnnnnkk.......', '.......kkkmmmkkk........', '.........kmmmk..........'], { k: '#24130a', A: '#ffe6a8', a: '#d8ae62', R: '#ff5a3a', r: '#c8241c', w: '#ffffff', m: '#7c4a26', M: '#5c341a', p: '#d89a78', n: '#c0905e', N: '#8a5c36' });
+      a.rect(2, 25, w - 4, 9, '#ffd27a').rect(2, 25, w - 4, 1, '#fff6dc'); letters(a, w >> 1, 26, 'MECHANIC', '#0a2a1c', { align: 'c' });
+    }
+  };
+  const POOL = { tall: Object.keys(TALL).filter(n => !['BADBUICK', 'SWAMP GAS', 'PIEROGI POWER', 'NIGHT OWL'].includes(n)), lean: Object.keys(LEAN).filter(n => n !== 'BADBUICK') };
+  const HOME = { keystone: { tall: ['PIEROGI POWER'], lean: ['BARN STAR WHEELS', 'GROUNDHOG GEARS'] }, quaker: { tall: ['NIGHT OWL'], lean: ['BUCKEYE BEARINGS', 'QUIET TYPE MUFFLERS'] }, moroso: { tall: ['SWAMP GAS'], lean: ['SUNBURN TIRES', 'KEY LIME CLUTCH'] } };
+  /* The four of one race: [tall on the left, leaning on the left, tall on the right, leaning on the right]. Each comes half the time out of what belongs to the strip, and the black one is part of that, or else out of the pool. One of the four always
+     comes out of the pool, and nothing hangs there twice. The same seed gives the same four on both phones */
+  FT.startSigns = (id, seed) => {
+    const r = FT.rng((seed >>> 0 ^ 0x5165) >>> 0), h = HOME[id] || { tall: [], lean: [] }, own = { tall: ['BADBUICK', ...h.tall], lean: ['BADBUICK', ...h.lean] }, any = { tall: POOL.tall, lean: POOL.lean }; r(); const must = r() * 4 | 0;
+    return [0, 1, 2, 3].map(i => { const k = i & 1 ? 'lean' : 'tall', hat = i === must || !own[k].length || r() < .5 ? any : own, n = hat[k][r() * hat[k].length | 0]; for (const q of [own, any]) for (const s of ['tall', 'lean']) q[s] = q[s].filter(x => x !== n); return n; });
+  };
+  Object.assign(FT.startSigns, { POOL, HOME, art: (i, name) => startArt(i, name) });
+  const startArt = (i, name) => { if (i & 1) { const a = new Art(58, 36); (LEAN[name] || BRAND[name])(a, 58, 36); return a; } const a = new Art(30, 156); TALL[name](a); return a; };
   const BRANDS = ['6400 SPEED SHOP', 'HOLESHOT OIL', 'TURBO SIX GARAGE', 'BURNOUT PIZZA', 'NINE SECOND WAGON WORKS', 'TALL TIRE CO.', 'ORANGE CAT DINER', 'GAP IT SPARK PLUGS', 'BIG END BANK', 'STALL SPEED CONVERTERS', 'LAST AMBER COFFEE', 'SLOW ROLL TOWING', 'FIRST ROUND AUTO PARTS', 'DIAL-IN RADIO 96.4', 'BOOST & SONS', 'SPOOL HALL', '60 FOOT SHOES', 'BADBUICK'];
 
   // words split over lines so a small sign ends up about twice as wide as high
@@ -527,7 +676,7 @@
     };
     K.board = (z0, side, w, h, name, style, o) => {
       o = o || {}; style = style || 'wall'; const lit = t.night && (o.lit || name === 'BADBUICK') ? 1.35 : 1, edge = name === 'BADBUICK' ? 'white' : o.edge || 'white';
-      if (style === 'lean' || style === 'angle') { const turn = style === 'angle' ? -side * .5 : 0; K.panel(o.wide && name !== 'BADBUICK' ? cell('wide:' + name, () => { const a = new Art(58, 36); BRAND[name](a, 58, 36); return a; }) : o.wide ? cell('brand1', () => { const a = new Art(58, 32); a.rect(0, 0, 58, 32, '#0b0c0f').grad(2, 2, 54, 28, ['#2a2e35', '#101216', '#08090b'], 'v').frame(0, 0, 58, 32, '#eef2f6').frame(1, 1, 56, 30, '#59626d'); letters(a, 29, 5, name, CHROME, { sx: 1, sy: 2, align: 'c', edge: '#000000', gap: 1, bold: 0 }); a.rect(4, 22, 50, 1, '#ff2a20').rect(4, 23, 50, 1, '#8c0f0c'); for (let i = 0; i < 6; i++) a.rect(6 + i * 8, 26, 5, 1, '#59626d'); return a; }) : brand(name, w / h > 2.4), side * ((o.x || 7.3) + w / 2 * Math.cos(turn) + (turn ? .1 : 0)), o.y === undefined ? .5 : o.y, z0 + (turn ? w / 2 * Math.sin(.5) : 0), w, h, turn, o.lean === undefined ? .62 : o.lean, { edge, l: lit, legs: 2 }); return; }
+      if (style === 'lean' || style === 'angle') { const turn = style === 'angle' ? -side * .5 : 0; K.panel(o.slot ? cell(o.slot, () => { const a = new Art(58, 36); (LEAN[name] || BRAND[name])(a, 58, 36); return a; }) : brand(name, w / h > 2.4), side * ((o.x || 7.3) + w / 2 * Math.cos(turn) + (turn ? .1 : 0)), o.y === undefined ? .5 : o.y, z0 + (turn ? w / 2 * Math.sin(.5) : 0), w, h, turn, o.lean === undefined ? .62 : o.lean, { edge, l: lit, legs: 2 }); return; }
       const far = style === 'fence', x0 = side * (o.x || (far ? 8.2 : 6.99)), y0 = far ? 1.25 : .96, a = far ? .8 : .56, x1 = x0 + side * h * Math.cos(a), y1 = y0 + h * Math.sin(a), z1 = z0 + w, zl = side > 0 ? z0 : z1, zr = side > 0 ? z1 : z0, d = dim(x0) * lit, c = brand(name, w / h > 2.4);
       face(c, [x0, y0, zl], [x0, y0, zr], [x1, y1, zr], [x1, y1, zl], d); face(edge, [x1, y1, zl], [x1, y1, zr], [x1 + side * .1, y1 - .04, zr], [x1 + side * .1, y1 - .04, zl], d * .95);
       const lo = far ? y0 - .15 : .3; for (const z of [z0, z1]) { const B = P(z), k = d * (z === z0 ? .62 : .5); B.color([k, k, k]); B.rect(U.dgrey); B.quad([x0, lo, z], [x1, lo, z], [x1, y1 - .03, z], [x0, y0 - .03, z], null, [x0, 0, (z0 + z1) / 2]); B.uv = [0, 0, 1, 1]; }
@@ -536,8 +685,8 @@
       K.cast([[x0, y0, z0], [x0, y0, z1], [x1, y1, z1], [x1, y1, z0]]);
     };
     // the black board that runs along the wall beside the starting line, letters one above the other so they stand upright for the race camera
-    K.tallBoard = (z0, z1, side, name) => {
-      name = TALL[name] ? name : 'BADBUICK'; const c = cell(name === 'BADBUICK' ? 'tall' : 'tall:' + name, () => { const a = new Art(30, 156); TALL[name](a); return a; });
+    K.tallBoard = (z0, z1, side, name, slot) => {
+      name = TALL[name] ? name : 'BADBUICK'; const c = cell(slot || 'tall:' + name, () => { const a = new Art(30, 156); TALL[name](a); return a; });
       const a = side * 7.02, b = side * 8.6, y0 = .97, y1 = 1.3, l = t.night ? 1.3 : 1, L = side > 0 ? [b, y1] : [a, y0], Rr = side > 0 ? [a, y0] : [b, y1]; face(c, [L[0], L[1], z0], [Rr[0], Rr[1], z0], [Rr[0], Rr[1], z1], [L[0], L[1], z1], l);
       for (const [p, q, y2, y3, k] of [[a, b, y0, y1, .6]]) { const B = P(z0); B.color([k, k, k]); B.rect(U.dgrey); B.quad([p, .2, z0], [q, .2, z0], [q, y3 - .02, z0], [p, y2 - .02, z0], null, [p, 0, z1]); B.quad([b, .2, z0], [b, .2, z1], [b, y1, z1], [b, y1, z0], null, [a, 0, z1]); B.uv = [0, 0, 1, 1]; }
       K.cast([[a, y0, z0], [a, y0, z1], [b, y1, z1], [b, y1, z0]]);
@@ -669,6 +818,8 @@
       },
       bush(x, z, s) { x = clear(x, z); const B = P(z), i0 = B.d.length, d = dim(x), mid = [x, s * .3, z], l = d * (.94 + r() * .12); B.rect(U[leafCell(t.florida ? 'bushfl' : t.night ? 'dusk' : 'bush', r() * 2 | 0)]); for (let i = 0; i < 3; i++) { const a = i * 2.094 + r(), c = Math.cos(a), e = Math.sin(a); puff(B, [x + c * s * .4, s * .3, z + e * s * .4], [c * .7, .71, e * .7], s * .62, l * .94, mid, s); } puff(B, [x, s * .62, z], [0, 1, 0], s * .55, l * 1.06, mid, s); loose(B.d, i0, tall(0, s * .9, .09), 1); B.uv = [0, 0, 1, 1]; K.blob(x, z, s * .85, s * .85, s * .4); },
       // a place for a person. Who stands there is drawn new for every race (js/folk.js). o = { y, l, pool, empty (0..1 how often nobody is there), n (always this kind) }
+      // a bird on the ground (js/birds.js): it looks to one side or the other, with a little of its own. The kind 'any' is drawn by lot for every race. A flock in the air says how it flies
+      bird(kind, x, z, size, o) { o = o || {}; const q = hash(x * 13 | 0, z * 7 | 0, 5); K.birds.push({ kind, x, y: o.y || 0, z, size, yaw: (o.flip ? -1 : 1) * (1.2 + q * .9) + (q * 7 % 1 < .25 ? 3.1416 : 0), shift: hash(z * 11 | 0, x * 17 | 0, 9) }); }, flock(o) { K.flocks.push(o); },
       who(x, z, pool, o) { if (Math.abs(x) < 7.4) return; K.folk.push(Object.assign({ x, z, y: 0, l: dim(x) * 1.06, pool: pool || 'mix' }, o)); },          // nobody stands on the track, ever
       man(x, z, o) {
         if (Math.abs(x) < 7.4) return; if (z > .3 && z < 17.5 && Math.abs(x) < 10.2) x = x < 0 ? -10.3 : 10.3;     // nor in front of the boards at the starting line
@@ -750,17 +901,23 @@
     for (const z of [FT.D.ft660, FT.D.ft1320]) for (const x of [-WALL + .4, 0, WALL - .4]) K.box('orange', x - .12, 0, z - .1, x + .12, .5, z + .1, { sh: 0 });
     // the finish: scoreboards, win lights on the wall, tall checkered posts at the sides
     for (const s of [-1, 1]) {
-      const x = s * SBX; K.box('black', x - 1.17, 2.05, 408, x + 1.17, 5.25, 408.4, {}); K.box('yellow', x - 1.27, 5.25, 407.9, x + 1.27, 5.5, 408.5, { sh: 0 }); for (const q of [-.8, .8]) K.box('steel', x + q - .1, 0, 408.4, x + q + .1, 5.2, 408.6, { sh: 0 });
-      K.box('checker', s * 7.75 - .34, 0, FIN + 2.6, s * 7.75 + .34, 4.4, FIN + 2.9, {}); K.box('red', s * 7.75 - .4, 4.4, FIN + 2.5, s * 7.75 + .4, 4.65, FIN + 3, { sh: 0 });
+      // the boards as they stand there: two posts in the color of the strip, the numbers on a dark panel in two halves, and the name on top
+      const x = s * SBX, post = t.night ? 'black' : t.florida ? 'steel' : 'blue'; K.box('black', x - 1.17, 2.05, 408, x + 1.17, 5.25, 408.4, {}); K.box(post, x - 1.2, 3.62, 407.9, x + 1.2, 3.72, 408.02, { sh: 0 }); K.box('white', x - 1.45, 5.42, 408.05, x + 1.45, 6.32, 408.35, { b: 'scorename', f: 'scorename', sh: 0, l: t.night ? 1.5 : 1 }); for (const q of [-1.27, 1.27]) K.box(post, x + q - .1, 0, 408.05, x + q + .1, 6.4, 408.3, { sh: 0 });
       K.box('steel', s * 7.45 - .05, 0, FIN - .3, s * 7.45 + .05, 1.35, FIN - .2, { sh: 0 }); K.box('dgrey', s * 7.45 - .3, 1.35, FIN - .5, s * 7.45 + .3, 1.95, FIN, { sh: 0 }); K.box('yellow', s * 7.45 - .22, 1.42, FIN - .53, s * 7.45 + .22, 1.88, FIN - .5, { sh: 0, l: .62 });
     }
-    for (let i = 0; i < 6; i++) K.cone(0, 36 + i * 60);
+    K.decal('finish', -6.3, FIN - 7.2, 6.3, FIN + 8.4, .0236); if (t.id !== 'quaker') for (const s of [1, -1]) K.walltop(s, FIN - 24, FIN, 'check');
+    if (t.hut) {      // between the lanes, behind the cars that wait at the line
+      const [base, roof, trim] = t.hut, z0 = -8.6, z1 = -6.9; K.box(base, -.95, 0, z0, .95, 1.05, z1, { t: 'dgrey' }); K.box(trim, -1, 1.02, z0 - .04, 1, 1.12, z1 + .04, { sh: 0 }); for (const x of [-.95, .85]) for (const z of [z0, z1 - .1]) K.box('white', x, 1.1, z, x + .1, 2.45, z + .1, { sh: 0, skip: 't' });
+      K.box('dgrey', -1.12, 2.42, z0 - .14, 1.12, 3.32, z0 - .02, { b: 'hutsign', sh: 0, l: t.night ? 1.45 : 1 }); K.box(roof, -1.12, 2.42, z0 - .02, 1.12, 3.30, z1 + .12, { sh: 0, t: t.night ? 'roofred' : 'dgrey' }); K.shade(-1.1, z0, 1.1, z1, 3.3);
+    }
+    if (t.pads) for (const [a, b] of t.pads.x) for (let z = .4; z < t.pads.to; z += 3.7) K.decal('padpaint', a, z, b, Math.min(t.pads.to, z + 3.7), .0225);
+    for (let i = 0; i < 6; i++) if (!t.pads || 36 + i * 60 > t.pads.to) K.cone(0, 36 + i * 60);
     // signs every strip has: distances on both sides, and the big black boards at the start
     for (const s of [1, -1]) {
       for (const [z, l] of [[FT.D.ft60, '60 FT'], [FT.D.ft330, '330 FT'], [FT.D.ft660, '1/8 MILE'], [FT.D.ft1000, '1000 FT'], [FT.D.ft1320, 'FINISH']]) { if (l === '60 FT' && t.florida && s > 0) K.fair(() => K.marker(z, s, l)); else K.marker(z, s, l); }
       // on the left of the Florida strip the storm crew sets up here, so this board goes in before a hurricane
-      // Florida has the black board only once, on the left where a single player rolls up, and three signs of its own instead of the others
-      const here = t.florida ? { 1: ['BADBUICK', 'SUNBURN TIRES'], [-1]: ['SWAMP GAS', 'KEY LIME CLUTCH'] }[s] : ['BADBUICK', 'BADBUICK'], lean = () => K.board(12.6, s, 2.6, 1.62, here[1], 'lean', { lit: 1, x: 7.1, wide: 1 }); K.tallBoard(2.4, 11, s, here[0]); if (t.florida && s > 0) K.fair(lean); else lean();
+      // four places, two on each side. What is on them is drawn anew for every race (T.day)
+      const at = s > 0 ? 0 : 2, first = FT.startSigns(t.id, t.seed), lean = () => K.board(12.6, s, 2.6, 1.62, first[at + 1], 'lean', { lit: 1, x: 7.1, slot: 'start' + (at + 1) }); K.tallBoard(2.4, 11, s, first[at], 'start' + at); if (t.florida && s > 0) K.fair(lean); else lean();
     }
     // the people who work here, all of them behind the wall
     [[7.9, -2.6, 0], [-7.9, -1.4], [8.1, -5.2], [-8.0, -6.4], [8.3, -9.8], [-8.4, -11.5]].forEach(p => K.man(p[0], p[1], { n: p[2], pool: 'start' }));
@@ -798,13 +955,13 @@
     R.tracks = R.tracks || {}; if (R.tracks[id]) return R.tracks[id];
     const t = Object.assign({}, FT.TRACK[id]); t.lamps = (t.lamps || []).slice(); const e = t.env = Object.assign({}, t.env, { fog: t.env.fog.slice() }), haze = e.fog.slice(), t0fog = e.fog.slice(), sy = FT.V.norm(e.sun)[1], hi = Math.max(...[0, 1, 2].map(i => e.sky[i] + e.sunC[i] * sy));
     if (hi > 1.05) for (const k of ['sky', 'sunC', 'gnd']) e[k] = e[k].map(v => v * 1.03 / hi);                    // flat ground shows its painted colours, no brighter
-    const S = new Scene(), sh = props(t), K = kit(t, S, sh.U, sh), tx = {}, art = {}, G = t.ground; K.parked = [];
+    const S = new Scene(), sh = props(t), K = kit(t, S, sh.U, sh), tx = {}, art = {}, G = t.ground; K.parked = []; K.birds = []; K.flocks = [];
     K.rvAt = (x, z, H) => { const y = H(x, z) - .25, k = ['rv', 'trailer'][K.r() * 2 | 0], f = k === 'rv' ? 'rvface' : 'trailerdoor'; K.box(k, x - 1.3, y + .35, z - 3.3, x + 1.3, y + 3, z + 3.3, { t: 'rvtop', f, b: f, sh: 0 }); K.box('black', x - 1.1, y - .4, z - 3, x + 1.1, y + .4, z + 3, { sh: 0 }); if (K.r() < .6) K.man(x + (x > 0 ? -2.4 : 2.4), z, { y: H(x + (x > 0 ? -2.4 : 2.4), z) }); };
     const wet = n => { if (n !== 'field') return false; if (G[n].call) return !!t.florida; const c = rgb(G[n][0][1]); return c[2] > c[0] * 1.3; }, tools = { mottle, pixels, noise, hash, Art, tone, blend, grass: (c, o) => grassTile(c, o || {}, t.seed).image(), gravel: (c, o) => gravelTile(c, o || {}, t.seed).image(), asphalt: (c, o) => asphaltTile(c, o || {}, t.seed).image(), crop: (c, o) => fieldTile(c, o || {}, t.seed).image(), water: (c, o) => waterTile(c, o || {}, t.seed).image() };
     for (const n in G) { const o = G[n].call ? {} : Object.assign({}, G[n][1]); if (n === 'gravel' && !o.weeds && G.grass && !G.grass.call) o.weeds = G.grass[0]; const pic = G[n].call ? G[n](tools) : PAINT[o.kind] || PAINT[wet(n) ? 'water' : n] ? (PAINT[o.kind] || PAINT[wet(n) ? 'water' : n])(G[n][0], o, t.seed + n.length).image() : mottle(128, G[n][0], t.seed + n.length, o); K.tiles[n] = G[n].call ? 128 : pic.width;                                   // a picture a track paints itself keeps the size it was made for
       tx[n] = R.tex(pic, { repeat: 1 }); if (FT.KEEPART) (art.ground = art.ground || []).push(pic); }
     K.ground('grass', -44, -96, 44, 790, 0, 16, { step: 11 }); K.ground('grass', 43, -96, 130, 790, -.012, 16, { step: 22 }); K.ground('grass', -130, -96, -43, 790, -.012, 16, { step: 22 });
-    t.build(K, S); common(K, S, t);
+    t.build(K, S); common(K, S, t); const birds = FT.birds ? FT.birds.sky(R, K.birds, K.flocks, e.sun) : null;
     const strip = paintStrip(t); tx.strip = R.tex(strip.A.image(), {}); tx.fast = R.tex(strip.Q.image(), {}); tx.props = R.tex(sh.cv, {});
     const lamps = t.lamps.map(l => Array.isArray(l) ? { x: l[0], y: l[1], z: l[2] } : l).filter(l => l && isFinite(l.x));
     // night: floodlight lies on the ground in pools, it is darker between and beyond them
@@ -835,11 +992,21 @@
         const calm = !(T.kind && T.kind.storm), d = (l, tex, o) => S.draw(R, l, tex, o, z0, z1), gl = R.gl, now = T.time === undefined ? performance.now() / 1000 : T.time; R.blow(T.wind, now);
         d('grass', tx.grass); for (const n of ['field', 'gravel', 'road', ...Object.keys(G)]) if (tx[n] && n !== 'grass' && (n !== 'field' && n !== 'gravel' && n !== 'road' || !d[n])) { d[n] = 1; d(n, tx[n], wet(n) ? { gloss: .3, off: [0, now * .02 % 1] } : {}); }
         d('mid', tx.strip, { tex2: tx.fast, blur: blur || 0 }); if (T.wet > 0 && T.wx && T.wx.road) T.wx.road(z0, z1, blur || 0); d('decals', tx.props, { bias: 1, cut: .5 }); if (calm) d('decals~', tx.props, { bias: 1, cut: .5 });
-        gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); d('shade', tx.glow, { blend: 'mix', unlit: 1, flat: 1, alpha: t.env.shade, bias: 2 }); if (calm) d('shade~', tx.glow, { blend: 'mix', unlit: 1, flat: 1, alpha: t.env.shade, bias: 2 }); if (T.crowd) T.crowd.shade(z0, z1, t.env.shade); gl.disable(gl.STENCIL_TEST);
-        d('props', tx.props, { cut: .4 }); if (calm) d('props~', tx.props, { cut: .4 }); if (z1 > 380 && z0 < 412) for (let i = 0; i < 2; i++) if (score[i].t) R.draw(sb[i], score[i].t, { unlit: 1 });
+        gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); d('shade', tx.glow, { blend: 'mix', unlit: 1, flat: 1, alpha: t.env.shade, bias: 2 }); if (calm) d('shade~', tx.glow, { blend: 'mix', unlit: 1, flat: 1, alpha: t.env.shade, bias: 2 }); if (T.crowd) T.crowd.shade(z0, z1, t.env.shade); if (birds) birds.all(z0, z1, now, calm, T.kind, far, true, t.env.shade); gl.disable(gl.STENCIL_TEST);
+        d('props', tx.props, { cut: .4 }); if (calm) d('props~', tx.props, { cut: .4 }); if (birds) birds.all(z0, z1, now, calm, T.kind, far); if (z1 > 380 && z0 < 412) for (let i = 0; i < 2; i++) if (score[i].t) R.draw(sb[i], score[i].t, { unlit: 1 });
+      },
+      /* The signs of one race: the four boards at the start, and the sponsors down the strip change places among those of the same size. Signs that belong to a spot (LANE 1, the pond, the deer) stay there.
+         Only their places on the sheet are painted over, with the edge of three dots that keeps the small pictures clean */
+      signs(four, seed) {
+        T.four = four; const gl = R.gl, U = sh.U, n = sh.cv.width, P = 3; gl.bindTexture(gl.TEXTURE_2D, tx.props); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        const paint = (name, q) => { const u = U[name]; if (!u || u === U.white) return; const c = canvas(q.width + 2 * P, q.height + 2 * P), k = c.getContext('2d'); for (let e = P; e >= 0; e--) for (const d of e ? [[-e, 0], [e, 0], [0, -e], [0, e]] : [[0, 0]]) k.drawImage(q, P + d[0], P + d[1]); gl.texSubImage2D(gl.TEXTURE_2D, 0, Math.round(u[0] * n) - P, Math.round(u[1] * n) - P, gl.RGBA, gl.UNSIGNED_BYTE, c); };
+        four.forEach((name, i) => { const a = startArt(i, name), q = canvas(a.w, a.h); q.getContext('2d').putImageData(a.image(), 0, 0); paint('start' + i, q); });
+        if (seed !== undefined) { const r = FT.rng((seed ^ 0x3c6e) >>> 0), same = {}; for (const k in sh.pics) { const c = sh.pics[k], s = c.width + 'x' + c.height; (same[s] = same[s] || []).push(k); } for (const s in same) { const L = same[s], Q = L.map(k => sh.pics[k]); for (let i = Q.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0, x = Q[i]; Q[i] = Q[j]; Q[j] = x; } L.forEach((k, i) => paint(k, Q[i])); } }
+        gl.generateMipmap(gl.TEXTURE_2D);
       },
       // the weather of this race: its light, its mist, a wet road
       day(day) {
+        const seed = day && day.seed || Math.random() * 4294967296 >>> 0; T.signs(FT.startSigns(id, seed), seed); if (birds) birds.cast(seed); if (land && land.cast) land.cast(seed);
         const k = T.kind = FT.weather ? FT.weather.of(day) : null, L = k && heaven && heaven.light ? heaven.light(k) : null; for (const n in mine) { const v = L && L[n] !== undefined ? L[n] : mine[n]; e[n] = v.slice ? v.slice() : v; }
         haze[0] = L && L.fog ? L.fog[0] : k && k.fog ? k.fog[0] : t0fog[0]; haze[1] = L && L.fog ? L.fog[1] : k && k.fog ? k.fog[1] : t0fog[1]; open = L && L.far || (heaven || land ? [450, 9000] : [330, 900]); T.wet = k ? k.wet : 0; if (k && heaven && heaven.day) heaven.day(k, day.seed || 1); far = -1; T.reach(0);
       },
@@ -864,9 +1031,9 @@
       },
       // c: the camera, its Y says from which side it looks (nothing = from behind the cars)
       glow(vp, eye, c) { const o = { blend: 'add', unlit: 1 }; if (pools) R.draw(pools, tx.glow, o); faces.forEach((m, k) => { const q = Math.max(0, Math.cos((c ? c.Y : 0) - k * 1.5708)), w = q * q; if (w > .03) R.draw(m, tx.glow, { blend: 'add', unlit: 1, alpha: w > .97 ? 1 : w }); }); if (bulbs.n) R.draw(bulbs, tx.glow, o); if (won >= 0 && wins.n) R.draw(wins, tx.glow, { blend: 'add', unlit: 1, alpha: performance.now() % 500 < 330 ? 1 : .4 }); },
-      free() { if (land) land.free(); if (heaven) heaven.free(); for (const n in S.meshes) R.free(S.meshes[n].m); [bulbs, wins, ...sb, ...faces].forEach(R.free); if (pools) R.free(pools); if (sky) { R.free(sky.m); R.gl.deleteTexture(sky.t); } for (const n in tx) R.gl.deleteTexture(tx[n]); for (const s of score) if (s.t) R.gl.deleteTexture(s.t); }
+      free() { if (birds) birds.free(); if (land) land.free(); if (heaven) heaven.free(); for (const n in S.meshes) R.free(S.meshes[n].m); [bulbs, wins, ...sb, ...faces].forEach(R.free); if (pools) R.free(pools); if (sky) { R.free(sky.m); R.gl.deleteTexture(sky.t); } for (const n in tx) R.gl.deleteTexture(tx[n]); for (const s of score) if (s.t) R.gl.deleteTexture(s.t); }
     };
-    if (FT.KEEPART) Object.assign(art, { sheet: sh.cv, strip: strip.A.image(), blur: strip.Q.image() });
+    if (FT.KEEPART) Object.assign(art, { U: sh.U, sheet: sh.cv, strip: strip.A.image(), blur: strip.Q.image() });
     T.score(0, '', '', 0); T.score(1, '', '', 0);
     return R.tracks[id] = T;
   };

@@ -125,7 +125,8 @@
     }
     function burn(w, dt) {
       const k = w.k, was = w.t, u = w.t += dt, fx = V.fx, B = w.fuse, AIR = w.air; k.burnt = min(.9, (u + .05 - B) / .15); if (k.burnt < .01) k.burnt = .01;
-      if (!w.bang && u >= B) bang(w); if (u < B) return; const e = u - B, s = w.side, v = w.stop === undefined ? w.v : w.speed;
+      if (!w.bang && u >= B) bang(w); if (u < B) { w.own = k.z; return; }      // until the fuse is through it drives on
+      const e = u - B, s = w.side, v = w.stop === undefined ? w.v : w.speed;
       if (w.stop !== undefined) { if (w.down) w.speed = max(0, w.speed - w.fell / max(.1, w.stop) * dt); w.own += w.speed * dt; if (k.L.step === 'done' && !k.L.caught) k.L.s.v = w.speed; w.z = w.own - k.z; }      // a speed of its own. Its lane is over and only has to stay near it (what lies far away from its lane would not be drawn)
       if (w.vx || w.vz) { const f = e < AIR ? 1 : Math.exp(-dt * 2.4); w.vx *= f; w.vz *= f; w.x += w.vx * dt; w.z += w.vz * dt; if (abs(k.x + w.x) > WALL) { w.x = WALL * Math.sign(k.x + w.x) - k.x; w.vx *= -.35; jolt(w, .2); } }      // a push, and the wall
       if (e < AIR) {
