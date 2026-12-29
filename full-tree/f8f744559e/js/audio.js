@@ -329,6 +329,28 @@
     const P = pad(1.7, seed, SR), { a, r, sr } = P; for (let t = 0; t < tear; t += .0016 + .010 * (1 - t / tear) * (r() + 1)) { const v = (.10 + .5 * t / tear) * Math.abs(r()), k0 = t * sr | 0; for (let k = 0; k < 90; k++) a[k0 + k] += r() * v * Math.exp(-k / 20); } yield;
     for (const [t, v] of bangs) { const B = band(1500, .7, sr), L = dull(520, sr), k0 = t * sr | 0; for (let k = 0; k0 + k < a.length; k++) { const s = k / sr, x = r(); a[k0 + k] += v * (x * .75 * Math.exp(-s / .018) + B(x) * 1.25 * Math.exp(-s / .085) + L(x) * 4.6 * Math.exp(-s / .30) + .55 * Math.sin(TAU * (46 * s + 2.4 * (1 - Math.exp(-s / .05)))) * Math.exp(-s / .22)) * Math.min(1, k / 9); if (k % BITE === BITE - 1) yield; } } return P.done(.9);
   }
+  /* For the tornado. gust: noise through a resonance that moves, fn(seconds) = [level, Hz, how narrow] */
+  function* gust(P, from, to, fn) { const { a, r, sr } = P, B = roam(sr), i0 = from * sr | 0, n = Math.min(a.length, to * sr | 0) - i0; let v = 0, f = 0, q = 1, w = 0; for (let i = 0; i < n; i++) { if (!(i & 31)) { [w, f, q] = fn(i / sr); w *= .35 / (.577 * Math.sqrt(Math.min(1, 3.14 * f / q / sr))); } v += (w - v) * .02; a[i0 + i] += B(r(), f, q) * v; if (i % BITE === BITE - 1) yield; } }
+  // a list of calls, with a rest after each; and hit() in handfuls of notes
+  function* each(P, L) { for (const [fn, ...q] of L) { P[fn](...q); yield; } }
+  function* smash(P, t, v, f, f2, n, d, tilt, at) { const m = Math.ceil(n / 4); for (let k = 0; k < m; k++) { const a = f * Math.pow(f2 / f, k / m), b = f * Math.pow(f2 / f, (k + 1) / m); P.hit(t, v * Math.pow(f / a, tilt) / Math.sqrt(m), a, b, Math.round(n / m), d * Math.pow(f / a, .6), tilt, at); yield; } }
+  // a piece of something hits the ground: 0 wood, 1 iron, 2 a pane of glass, 3 gravel
+  function knock(P, t, v, kind) { const { r } = P; if (kind === 3) { for (let j = 0; j < 9; j++) P.hiss(t + .05 * (r() + 1), .008, 2900 + 900 * r(), 1500, 1.2, .34 * v * Math.abs(r())); return; } const f = kind ? kind === 1 ? some(r, 330, 880) : some(r, 2000, 3300) : some(r, 150, 420), d = kind ? kind === 1 ? .16 : .06 : .06; P.ring(t, d, f, (kind === 2 ? .16 : .42) * v, kind ? METAL : [[1, 1, 1], [2.72, .5, .5], [5.1, .2, .3]]); }
+  // sheet metal and a frame that are being bent: it sticks and slips, so the note creaks up or down in little steps, and the body around it rings along
+  function* groan(P, t0, d, f, f2, v) {
+    const { a, r, sr } = P, i0 = t0 * sr | 0, n = Math.min(a.length - i0, d * sr | 0), B = [[270, 5, 1], [455, 7, 1], [742, 8, .9], [1180, 9, .6], [1900, 9, .3]].map(([h, q, l]) => [band(h * (1 + .06 * r()), q, sr), l]); let ph = 0, w = 1, k = 1, p2 = 0; for (let i = 0; i < n; i++) { const u = i / n; if (ph >= 1) { ph -= 1; k = 1 + .05 * r(); w = .7 + .3 * Math.abs(r()); } const step = f * Math.pow(f2 / f, u) * k * (1 + .05 * Math.sin(TAU * 7 * u)) / sr; ph += step; p2 += step * 1.493; if (p2 >= 1) p2 -= 1; const s = (1 - 2 * ph) * w + .5 * (1 - 2 * p2) + .05 * r(); let y = 0; for (const [b, l] of B) y += b(s) * l; a[i0 + i] += y * 1.35 * v * Math.min(1, u * 9) * Math.min(1, (1 - u) * 5) * (.75 + .25 * Math.sin(TAU * 19 * u * d)); if (i % 900 === 899) yield; }
+  }
+  /* A cow. pitch: [seconds, Hz] ..., mouth: closed until, open from, open until, closed again; shake: how much she is being shaken. Her throat is half a metre long, so what it favours lies closer together and lower than
+     in people: that is what makes it a cow and not somebody saying moo. With her mouth shut only the lowest of it gets out */
+  function* moo(seed, sec, pitch, mouth, shake) {
+    const P = pad(sec + .05, seed, SR), { a, r, sr } = P, n = sec * sr | 0, SHUT = [212, 520, 860, 1290, 1700, 2150, 2600, 3100, 3650], OPEN = [330, 655, 1010, 1440, 1810, 2210, 2620, 3100, 3650], WIDE = [58, 70, 95, 120, 150, 190, 240, 320, 420], X = SHUT.map(() => [0, 0, 0, 0, 0]); let ph = 0, w = 0, k = 0, m = 0, f = 100, lo = 0, was = 0, amp = 0, odd = 1, half = 0;
+    for (let i = 0; i < n; i++) {
+      if (!(i & 31)) { const t = i / sr; while (k < pitch.length - 2 && t > pitch[k + 1][0]) k++; const [t0, f0] = pitch[k], [t1, f1] = pitch[k + 1]; f = f0 * Math.pow(f1 / f0, ease(0, 1, (t - t0) / (t1 - t0))) * (1 + shake * Math.sin(TAU * 6.3 * t) * ease(.35, .6, t)); m = ease(mouth[0], mouth[1], t) * (1 - .85 * ease(mouth[2], mouth[3], t)); amp = Math.min(1, t / .06) * (1 - ease(sec - .22, sec, t)) * (.85 + .15 * m); half = .14 * ease(.6, 1, m) + .3 * Math.exp(-Math.pow((t - mouth[1]) / .07, 2));
+        for (let j = 0; j < 9; j++) { const q = Math.exp(-Math.PI * mix(WIDE[j] * 1.5, WIDE[j], m) / sr), c = 2 * q * Math.cos(TAU * mix(SHUT[j], OPEN[j], m) / sr), x = X[j]; x[0] = c; x[1] = -q * q; x[2] = 1 - c + q * q; } }
+      w += (r() - w) * .004; ph += f * (1 + w * .9) / sr; if (ph >= 1) { ph -= 1; odd = -odd; } const s = ((1 - 2 * ph) * (1 + half * odd) + .30 * r() * (1 - ph)) * amp; let y = s - .9 * was; was = s; for (const x of X) { const z = x[2] * y + x[0] * x[3] + x[1] * x[4]; x[4] = x[3]; x[3] = z; y = z; } lo += (y - lo) * mix(.07, 1, m * m); a[i] = lo; if (i % 700 === 699) yield;
+    }
+    return P.done(.8);
+  }
   const SLOW = {
     drizzle: function* () { const P = pad(4.7, 61, SR), { a, r } = P, B = band(2700, .5, SR); yield* fill(a, () => r() * .16); yield* lap(a, x => B(x)); for (let i = 0; i < 1150; i++) { const f = some(r, 1300, 5200); drop(P, 2.35 * (r() + 1), f, f * .9, some(r, .0007, .0026), .05 + Math.pow((r() + 1) / 2, 7) * 1.1); if (i % 60 === 59) yield; } for (let i = 0; i < 26; i++) { const f = some(r, 800, 1500); drop(P, 2.35 * (r() + 1), f, f * 1.5, .007, .10 + .07 * r()); } level(a, .1); return P; },
     downpour: function* () { const P = pad(5.9, 62, SR), { a, r } = P, n = a.length, A = band(480, .5, SR), B = band(1500, .5, SR), C = band(3900, .5, SR); yield* fill(a, () => r()); yield* lap(a, x => A(x) * .75 + B(x) * .50 + C(x) * .34); yield* fill(a, i => { const u = TAU * i / n; return a[i] * (1 + .16 * Math.sin(2 * u) + .12 * Math.sin(5 * u + 1) + .08 * Math.sin(11 * u + 2)); }); for (let i = 0; i < 620; i++) { const f = some(r, 340, 1500); drop(P, 2.95 * (r() + 1), f, f * .96, some(r, .004, .014), .1 + 1.5 * Math.pow((r() + 1) / 2, 5)); if (i % 30 === 29) yield; } level(a, .1); return P; },
@@ -341,17 +363,77 @@
     roar: function* () { const P = pad(8.3, 66, SR), { a, r } = P, n = a.length, L = dull(130, SR), A = band(270, .6, SR), B = band(760, .5, SR), C = band(2100, .5, SR); yield* fill(a, () => r()); yield* lap(a, x => L(x) * 3 + A(x) * .80 + B(x) * .52 + C(x) * .2); yield* fill(a, i => { const u = TAU * i / n, g = 1 + .34 * Math.sin(2 * u) + .24 * Math.sin(5 * u + 1) + .12 * Math.sin(11 * u + 2); return a[i] * g * (1 + .13 * Math.max(0, g - 1) * Math.sin(141 * u + 3 * Math.sin(7 * u))); }); level(a, .1); return P; },
     // sheet metal and a loose rope on a flag pole
     rattles: function* () { const P = pad(6.7, 67, SR), { a, r } = P; for (let c = 0; c < 6; c++) { let t = c * 1.08 + .3 * (r() + 1), v = .55 + .3 * r(); const many = 5 + 4 * (r() + 1) | 0, f = some(r, 330, 620); for (let i = 0; i < many; i++) { const q = v * (.6 + .4 * r()); for (const [k, l] of [[1, 1], [1.62, .8], [2.41, .7], [3.37, .5], [4.6, .3]]) drop(P, t, f * k * (1 + .02 * r()), f * k * .985, .020 / Math.sqrt(k), q * l); t += .045 + .03 * (r() + 1); v *= .94; yield; } } for (let i = 0; i < 5; i++) { const t = 3.3 * (r() + 1), f = 1720 + 60 * r(); drop(P, t, f, f, .09, .22); drop(P, t, f * 2.7, f * 2.7, .03, .10); } level(a, .1); return P; },
+    /* The tornado: a freight train that never passes. Far down a rumble that flutters like wheels on a rail, above it a roar that swells whenever one of the small vortices comes round. Five, seven and eleven rounds
+       in the loop, all of them odd, so the right ear, half a loop behind the left one, always hears the other side of it. Overdriven, because then even the little speaker of a phone has something of the rumble left */
+    vortex: function* () {
+      const P = pad(10.5, 91, SR), { a, r } = P, n = a.length, D = dull(54, SR), A = band(92, 1, SR), B = band(205, .8, SR), C = band(450, .65, SR), M = roam(SR), N = roam(SR); let c = 0, k0 = 0, k1 = 0, k2 = 0, k3 = 0, k4 = 0, k5 = 0, f1 = 0, f2 = 0, o = 0, z = 0;
+      yield* fill(a, () => r()); yield* lap(a, (x, i) => {
+        if (!(c++ & 31)) { const u = TAU * i / n, near = (k, p, w) => Math.exp(w * (Math.cos(k * u + p) - 1)), p = .66 * near(5, 0, 1.7) + .40 * near(7, 2, 2) + .22 * near(11, 4, 2.2), g = 20 * u + 1.2 * Math.sin(3 * u), rail = 1 + .30 * Math.sin(4 * g) + .22 * Math.sin(g); k0 = 8.5 * rail * (.6 + .8 * p); k1 = 3.6 * rail * (.38 + 1.15 * p); k2 = 1.7 * (.22 + 1.35 * p); k3 = 1.1 * (.12 + 1.5 * p); k4 = .07 * p * p; k5 = .5 + .85 * p; f1 = 61 * Math.pow(2, .16 * Math.sin(2 * u) + .1 * Math.sin(5 * u + 1)); f2 = 86 * Math.pow(2, .2 * Math.sin(3 * u + 2) + .1 * Math.sin(7 * u)); o = 1 - Math.exp(-TAU * (310 + 470 * p) / SR); }
+        z += (B(x) * k2 + C(x) * k3 - z) * o; return D(x) * k0 + A(x) * k1 + z + x * k4 + (M(x, f1, 9) * 8.5 + N(x, f2, 11) * 6.5) * k5; });
+      level(a, .5); yield* fill(a, i => Math.tanh(a[i])); level(a, .1); return P;
+    },
+    // the small vortices whistle as they come round, higher while they come and lower when they go, and the dust hisses along
+    scream: function* () {
+      const P = pad(8.9, 92, SR), { a, r } = P, n = a.length, V = [[790, 3, 0, 1], [1220, 5, 2.2, .7], [1850, 7, 4.1, .4]].map(q => [roam(SR), ...q, 0, 0]), H = band(3000, .7, SR); let c = 0, h = 0;
+      yield* fill(a, () => r()); yield* lap(a, (x, i) => {
+        if (!(c++ & 31)) { const u = TAU * i / n; h = 0; for (const q of V) { const w = q[2] * u + q[3], near = Math.exp(1.7 * (Math.cos(w) - 1)); q[5] = q[1] * Math.pow(2, -.26 * Math.sin(w) + .06 * Math.sin(13 * u + q[3]) + .03 * Math.sin(31 * u + w)); q[6] = q[4] * (.08 + near); h += near * near; } }
+        let y = H(x) * .035 * h; for (const q of V) y += q[0](x, q[5], 24) * q[6]; return y; });
+      level(a, .6); yield* fill(a, i => Math.tanh(a[i])); level(a, .1); return P;
+    },
+    // and what it has picked up so far: boards, roofing iron, bottles, gravel. It comes round in three swarms
+    debris: function* () {
+      const P = pad(9.3, 93, SR), { a, r } = P, T = a.length / SR, chance = () => (r() + 1) / 2, when = () => { let t; do t = chance(); while (chance() > .18 + .82 * Math.pow(.5 + .5 * Math.cos(TAU * 3 * t), 2)); return t * T; }, struck = (t, f, d, v, modes) => { for (const [k, l] of modes) drop(P, t, f * k * (1 + .015 * r()), f * k * .985, d / Math.sqrt(k), v * l); };
+      const WOOD = [[1, 1], [2.72, .55], [5.1, .25]], IRON = [[1, 1], [1.62, .8], [2.41, .7], [3.37, .5], [4.6, .3]], GLASS = [[1, 1], [1.53, .7], [2.2, .4]];
+      for (let i = 0; i < 230; i++) { const t = when(), v = .25 + .75 * Math.pow(chance(), 2), k = i % 10; if (k < 4) struck(t, some(r, 150, 430), .020, 1.1 * v, WOOD); else if (k < 7) struck(t, some(r, 260, 700), some(r, .02, .06), .7 * v, IRON); else if (k < 8) struck(t, some(r, 2100, 3600), .018, .16 * v, GLASS); else for (let j = 0; j < 14; j++) drop(P, t + .11 * chance(), some(r, 900, 3400), 900, .0016, .5 * v * chance()); if (i % 3 === 2) yield; }
+      for (let i = 0; i < 5; i++) { let t = when(); const f = some(r, 190, 330); for (let j = 0; j < 11; j++) { struck(t, f * (1 + .05 * r()), .022, .75 * Math.sin(Math.PI * (j + 1) / 12), IRON); t += .046 + .02 * chance(); if (j % 4 === 3) yield; } yield; }      // a sheet of roofing that has come loose at one end
+      level(a, .1); return P;
+    },
     'roll a': () => roll(71, 8), 'roll b': () => roll(72, 11), 'roll c': () => roll(73, 6), 'crack a': () => crack(74, .17, [[.17, 1], [.27, .5], [.46, .35]]), 'crack b': () => crack(75, .26, [[.12, .35], [.26, 1], [.41, .55]]),
     // the bolt that hits a car: bang, and then it spits sparks and hums for a second
     zap: function* () {
       const P = yield* crack(76, .001, [[0, 1], [.075, .5], [.21, .3]]), { a, r, sr } = P, B = band(4200, .7, sr), z = new Float32Array(a.length); for (let t = .05; t < 1.5; t += .003 + .012 * (r() + 1) * (1 + t)) { const v = (.25 + .3 * (r() + 1)) * Math.exp(-t / .75), k0 = t * sr | 0; for (let k = 0; k < 160 && k0 + k < a.length; k++) z[k0 + k] += r() * v * Math.exp(-k / 34); } yield;
       yield* fill(a, i => { const t = i / sr, on = Math.sin(TAU * 120 * t); return a[i] + 1.15 * B(z[i] * (.45 + .55 * on * on)) + .10 * Math.exp(-t / .5) * Math.min(1, t / .03) * Math.sign(on) * (.6 + .4 * Math.sin(TAU * 13 * t)); }); return P.done(.92);
+    },
+    /* ---- what the tornado does, one thing at a time ---- */
+    // it reaches the ground: a blow far down, the air rushes out along the strip, and then everything it has kicked up comes down
+    touchdown: function* () {
+      const P = pad(3.3, 101, SR), { r } = P; yield* each(P, [1, .35, .12].map((v, i) => ['tone', 0, .75 / (1 + .35 * i), 74 * (i + 1), 27 * (i + 1), 1.15 * v, null, { at: .012, hold: .05 }]).concat([['tone', .07, .9, 47, 24, .7, null, { at: .05 }], ['tone', .07, .6, 94, 52, .2, null, { at: .05 }]]));
+      yield* gust(P, 0, 1.1, t => [2.1 * Math.min(1, t / .008) * Math.exp(-t / .20), 230 - 100 * t, .7]); yield* gust(P, .03, 3.2, t => [1.2 * ease(0, .40, t) * Math.exp(-Math.max(0, t - .40) / .55), 240 + 660 * ease(0, .5, t) - 480 * ease(.5, 2, t), .8]);
+      for (let i = 0; i < 58; i++) { const t = .20 + 2.5 * Math.pow((r() + 1) / 2, 1.4); knock(P, t, 1.7 * Math.exp(-t / 1.25) * (.35 + .65 * Math.abs(r())), i % 4); if (i & 1) yield; } return P.done(.95);
+    },
+    // it takes hold of a car: the tires let go with a chirp, the air goes up like water down a drain, only the other way, and the frame complains
+    grab: function* () {
+      const P = pad(2.5, 102, SR), h = [1, .62, .45, .22]; yield* each(P, [['tone', 0, .10, 880, 1210, .30, h, { at: .006, hold: .07, shake: .02 }], ['tone', .012, .09, 1130, 1530, .17, h, { at: .008, hold: .06, shake: .03 }], ['hiss', 0, .16, 1500, 2100, 1.2, .5, { at: .006 }], ['tone', .19, .08, 930, 1340, .24, h, { at: .006, hold: .03 }], ['tone', .27, .2, 96, 52, .9, SOFT]]); yield* smash(P, .27, .8, 160, 1500, 10, .13, .5, .001);
+      yield* gust(P, .02, 2.45, t => [.72 * ease(0, .95, t) * (1 - ease(1.4, 2.35, t)) * (1 + .22 * Math.sin(TAU * (6 + 5 * t) * t)), 190 * Math.pow(7.5, ease(.05, 1.9, t)), 3]); yield* gust(P, .02, 2.2, t => [.42 * ease(0, .3, t) * (1 - ease(1, 2.1, t)), 110 + 60 * t, .8]);
+      for (const [t, d, f, f2, v] of [[.34, .60, 148, 196, 1], [.98, .50, 226, 171, .95], [1.45, .62, 164, 282, .75]]) yield* groan(P, t, d, f, f2, v); return P.done(.95);
+    },
+    // something big goes past the lens: it comes, it is there, .2 s after the call, and it is gone. It tumbles, so the air chops
+    whoosh: function* () { const P = pad(1, 103, SR), near = t => { const u = (t - .2) / .055; return 1 / (1 + .42 * u * u * (t < .2 ? .55 : .16)); }; yield* gust(P, 0, .98, t => [2.4 * Math.pow(near(t), 1.15) * Math.min(1, t / .03) * (1 - ease(.7, .97, t)) * (.72 + .28 * Math.sin(TAU * (t < .2 ? 17 : 13) * t)), t < .2 ? 980 - 900 * t * t : 944 * Math.pow(.33, ease(.17, .55, t)), 1.1]); yield* gust(P, 0, .9, t => [2.2 * Math.pow(near(t), 1.6) * Math.min(1, t / .03) * (1 - ease(.5, .88, t)), 190 - 90 * ease(.15, .5, t), .9]); return P.done(.74); },
+    // a car comes down on the far side of the trees: a short, dry crunch, two more to make sure, silence. And then one hubcap, that takes its time
+    crash: function* () {
+      const P = pad(3.3, 104, SR), { a, r, sr } = P; for (const [t, v] of [[0, 1], [.27, .5], [.45, .26]]) { yield* each(P, [['tone', t, .22, 118, 52, .8 * v, SOFT, { at: .002 }], ['hiss', t, .13, 1500, 520, .8, 1.5 * v], ['hiss', t + .015, .06, 2600, 1500, .9, .6 * v]]); yield* smash(P, t, 1.5 * v, 260, 2500, 16, .10, .3, .0009); for (let i = 0; i < 6; i++) { knock(P, t + .03 + .15 * (r() + 1) / 2, .3 * v, 1 + i % 3); if (i & 1) yield; } }
+      const T = 1.7, t0 = 1.0; for (let u = 0, i = 0; u < T; i++) { const left = 1 - u / T, v = .32 * Math.pow(left, .5), up = 1 + .06 * (1 - left); for (const [k, l, d] of [[1, 1, .30], [1.83, .7, .22], [2.94, .45, .15], [4.3, .2, .09]]) P.tone(t0 + u, d * (.35 + .65 * left), 742 * k * up * (i & 1 ? 1.012 : 1), 740 * k * up, v * l * (i & 1 ? .8 : 1), null, { at: .0012 }); P.hiss(t0 + u, .02, 2400, 1700, 1, v * .5); u += .017 + .155 * Math.pow(left, 1.5); yield; }
+      let z = 0; const n = a.length, back = .21 * sr | 0; yield* fill(a, i => { z += (a[i] - z) * .5; return Math.tanh(1.7 * z); }); for (let i = n - 1; i >= back; i--) { a[i] += a[i - back] * .16; if (!(i & 16383)) yield; } yield; return P.done(.9);
+    },
+    // a cow that did not expect this. a: she goes up, and her voice with her;  b: shorter, and rather cross
+    'moo a': () => moo(105, 1.8, [[0, 98], [.17, 110], [.27, 206], [.38, 176], [.95, 184], [1.35, 168], [1.8, 102]], [.12, .30, 1.35, 1.75], .04),
+    'moo b': () => moo(106, 1.1, [[0, 122], [.08, 136], [.16, 214], [.25, 182], [.62, 168], [1.1, 110]], [.05, .17, .75, 1.08], .025),
+    // and she lands: weight, the hollow roof of a car, the roof again as it pops back, and the bell round her neck
+    // the small one that runs across the strip in the hurricane: it comes, is there and is gone, all in two seconds
+    pass: function* () {
+      const P = pad(2.5, 107, SR), near = (t, w) => Math.exp(-Math.pow((t - .95) / w, 2)), end = t => Math.min(1, t / .05) * (1 - ease(2, 2.45, t));
+      yield* gust(P, 0, 2.46, t => [1.5 * near(t, .42) * end(t) * (.8 + .2 * Math.sin(TAU * 9 * t)), 330 + 330 * near(t, .5) - 120 * ease(.95, 2, t), .8]); yield* gust(P, 0, 2.46, t => [.8 * near(t, .34) * end(t) * (.7 + .3 * Math.sin(TAU * 13 * t)), 1250 + 500 * near(t, .4) - 500 * ease(.95, 2, t), 1]);
+      yield* gust(P, 0, 2.46, t => [1.9 * near(t, .5) * end(t), 95 - 25 * ease(.95, 2, t), .9]); return P.done(.85);
+    },
+    thud: function* () {
+      const P = pad(1.6, 107, SR); yield* each(P, [['tone', 0, .34, 104, 41, 1, [1, .3], { at: .0025 }], ['tone', 0, .16, 190, 92, .5, SOFT, { at: .002 }], ['hiss', 0, .12, 620, 260, .7, 1.1, { low: 1 }], ['hiss', 0, .07, 1100, 640, .8, 1]]); for (const [t, v, up] of [[.004, 1, 1], [.118, .45, 1.13]]) yield* each(P, [[148, .9, .42], [231, .85, .36], [322, .8, .30], [447, .85, .26], [610, .8, .20], [905, .6, .14], [1370, .35, .09]].map(([f, l, d]) => ['tone', t, d, f * up, f * up * .965, .5 * v * l, null, { at: .0016 }]).concat([['hiss', t, .05, 1500, 700, .9, .8 * v]]));
+      for (const [t, v, k] of [[.055, 1, 1], [.205, .72, 1.006], [.33, .5, .994], [.52, .34, 1], [.80, .2, 1.004]]) yield* each(P, [[[1, 1, 1]], [[1.47, .85, .85]], [[2.62, .5, .55], [3.86, .3, .38], [5.3, .12, .2]]].map(q => ['ring', t, .55, 588 * k, .32 * v, q]).concat([['hiss', t, .008, 3000, 2200, 1, .2 * v]])); return P.done(.95);
     }
   };
   const through = it => { let q; do q = it.next(); while (!q.done); return q.value; };
   for (const k in SLOW) CLIPS[k] = () => through(SLOW[k]());
   for (const k in GATES) { CLIPS['snick ' + k] = () => snick(GATES[k]); CLIPS['clunk ' + k] = () => clunk(GATES[k]); } for (const k in SQUEEZE) CLIPS['wrench ' + k] = () => wrench(k);
-  /* Sounds that are put together when they are played, a little differently every time: [clip, seconds later, level, speed, seconds in it before anything is hit, nothing above so many Hz]. r() is -1..1, or always 0 with { exact: 1 } */
+  /* Sounds that are put together when they are played, a little differently every time: [clip, seconds later, level, speed, seconds in it before anything is hit, nothing above so many Hz, [speed at the beginning, at the end, after so many seconds]]. r() is -1..1, or always 0 with { exact: 1 } */
   const MADE = {
     shift: (o, r) => { const k = GATES[o.kind] ? o.kind : 'plain'; return [['snick ' + k, 0, 1 + .12 * r(), 1 + .035 * r()], ['clunk ' + k, GATES[k].land - LEAD + .014 * r(), 1 + .10 * r(), 1 + .04 * r(), LEAD]]; },
     // a long squeeze to run the nut down, a shorter one to set it, and often a last one to be sure.  { short: true } = just one
@@ -360,18 +442,23 @@
     // near: 0 = a rumble behind the hills .. 1 = right above, delay: seconds after the flash. Never the same twice: two rolls out of three, at another speed each time
     thunder: (o, r) => { const n = clamp(o.near == null ? .4 : +o.near, 0, 1), t = clamp(+o.delay || 0, 0, 30), A = ['roll a', 'roll b', 'roll c'], i = (r() + 1) * 1.499 | 0, c = ease(.45, 1, n), v = .92 + .14 * n, hz = 420 * Math.pow(14, n), L = [[A[i], t + .16 * c, mix(.22, .62, n), v * (.9 + .12 * r()), 0, hz], [A[(i + 1 + (r() > 0 ? 1 : 0)) % 3], t + 1.5 + .6 * r(), mix(.16, .34, n), v * (.8 + .1 * r()), 0, hz * .6]]; if (c > .02) L.push(['crack ' + (r() < 0 ? 'a' : 'b'), t, .8 * c, 1 + .09 * r()]); return L; },
     strike: (o, r) => [['zap', 0, 1, 1 + .04 * r()], [r() < 0 ? 'roll a' : 'roll c', .09, .5, 1.05 + .06 * r()]],
+    // a cow at speed: her voice climbs while she comes and sinks once she is past.  { up: true or false } = one of the two, otherwise chance decides
+    moo: (o, r) => { const up = o.up === undefined ? r() <= 0 : !!o.up; return [[r() > .2 ? 'moo b' : 'moo a', 0, 1, 1 + .05 * r(), 0, 0, up ? [.95, 1.13, 1.1] : [1.12, .84, .9]]]; },
     hoist: (o, r) => { const up = o.up !== false; return [[up ? 'lift up' : 'lift down', 0, 1, 1 + .012 * r()], ['lock', 1 + .01 * r(), up ? 1 : .75, (up ? 1 : .87) * (1 + .03 * r())]]; }
   };
-  const PARTS = { shift: Object.keys(GATES).flatMap(k => ['snick ' + k, 'clunk ' + k]), drill: Object.keys(SQUEEZE).map(k => 'wrench ' + k), click: ['detent'], hoist: ['lift up', 'lift down', 'lock'], thunder: ['roll a', 'roll b', 'roll c', 'crack a', 'crack b'], strike: ['zap', 'roll a', 'roll c'], siren: [] };      // the clips each of them needs
-  const AGAIN = { shift: 0, drill: .02, hoist: .08 };                       // played again too soon: 0 = what has not sounded yet never comes (the lever did not land), else the first one fades out in this many seconds
-  const SHOTS = ['tap', 'pick', 'pre', 'stage', 'amber', 'green', 'red', 'burnout', 'launch', 'shift', 'lift', 'chat', 'cash', 'buy', 'finish', 'boom', 'win', 'lose', 'horn', 'crowd', 'drill', 'click', 'hoist', 'thunder', 'strike', 'siren'];
-  const LATE = ['thunder', 'strike', 'siren'];                              // only made ready when the weather asks for them, and heard through the weather's own bus
-  /* What the weather sounds like: clip, level, and how much of it there is at o = { rain, wind, snow, storm }, all 0..1 (wx.js makes them: wind 1 = 43 metres a second, a day with leaves in the air .15 to .3; storm 1 = the hurricane, a thunderstorm .25). The last one: how fast it runs, so gusts drive the howl up. */
-  const BEDS = [
-    ['drizzle', .068, o => ease(0, .3, o.rain) * (1 - .4 * ease(.4, 1, o.rain))], ['downpour', .165, o => Math.pow(ease(.1, 1.1, o.rain), 1.2) * (1 + .15 * o.storm)],
-    ['gale', .205, o => ease(0, .5, o.wind) * (1 - .4 * o.storm), o => .85 + .3 * o.wind], ['howl', .115, o => ease(.08, .75, o.wind) * (1 + .3 * o.storm), o => .74 + .52 * o.wind], ['hushed', .054, o => ease(0, .5, o.snow)],
-    ['roar', .185, o => ease(.05, .9, o.storm) * (.5 + .5 * o.wind), o => .8 + .3 * o.wind], ['rattles', .075, o => ease(.3, 1, o.storm) * ease(.25, .9, o.wind)]
-  ];
+  const PARTS = { shift: Object.keys(GATES).flatMap(k => ['snick ' + k, 'clunk ' + k]), drill: Object.keys(SQUEEZE).map(k => 'wrench ' + k), click: ['detent'], hoist: ['lift up', 'lift down', 'lock'], thunder: ['roll a', 'roll b', 'roll c', 'crack a', 'crack b'], strike: ['zap', 'roll a', 'roll c'], siren: [], moo: ['moo a', 'moo b'] };      // the clips each of them needs
+  const TORN = ['touchdown', 'whoosh', 'grab', 'crash', 'moo', 'thud']; for (const n of [...TORN, 'pass']) PARTS[n] = PARTS[n] || [n];                               // what the tornado does, in the order in which it is needed
+  const AGAIN = { shift: 0, drill: .02, hoist: .08, moo: .08 };                       // played again too soon: 0 = what has not sounded yet never comes (the lever did not land), else the first one fades out in this many seconds
+  const SHOTS = ['tap', 'pick', 'pre', 'stage', 'amber', 'green', 'red', 'burnout', 'launch', 'shift', 'lift', 'chat', 'cash', 'buy', 'finish', 'boom', 'win', 'lose', 'horn', 'crowd', 'drill', 'click', 'hoist', 'thunder', 'strike', 'siren', 'pass', ...TORN];
+  const LATE = ['thunder', 'strike', 'siren', 'pass', ...TORN];                              // only made ready when the weather asks for them, and heard through the weather's own bus
+  /* What the weather sounds like: clip, level, and how much of it there is at o = { rain, wind, snow, storm, twist }, all 0..1 (wx.js makes them: wind 1 = 43 metres a second, a day with leaves in the air .15 to .3; storm 1 = the hurricane, a thunderstorm .25. chase.js: twist .5 = the tornado at its usual distance, 1 = right on top of the car). The last one: how fast it runs, so gusts drive the howl up.
+     The nearer the tornado, the less one hears of everything else. */
+  const less = (o, k) => 1 - k * ease(0, .5, o.twist), BEDS = [
+    ['drizzle', .068, o => ease(0, .3, o.rain) * (1 - .4 * ease(.4, 1, o.rain))], ['downpour', .165, o => Math.pow(ease(.1, 1.1, o.rain), 1.2) * (1 + .15 * o.storm) * less(o, .35)],
+    ['gale', .205, o => ease(0, .5, o.wind) * (1 - .4 * o.storm) * less(o, .5), o => .85 + .3 * o.wind], ['howl', .115, o => ease(.08, .75, o.wind) * (1 + .3 * o.storm) * less(o, .55), o => .74 + .52 * o.wind], ['hushed', .054, o => ease(0, .5, o.snow)],
+    ['roar', .185, o => ease(.05, .9, o.storm) * (.5 + .5 * o.wind) * less(o, .6), o => .8 + .3 * o.wind], ['rattles', .075, o => ease(.3, 1, o.storm) * ease(.25, .9, o.wind)],
+    ['vortex', .76, o => Math.pow(o.twist, .8), o => .84 + .32 * o.twist], ['scream', .20, o => ease(.1, 1, o.twist), o => .8 + .4 * o.twist], ['debris', .30, o => ease(.1, 1, o.twist), o => .86 + .28 * o.twist]
+  ], HERS = ['vortex', 'scream', 'debris'];
   // what is left of the birds, the loudspeaker and the crowd
   const calm = o => (1 - .72 * ease(.05, .8, o.rain)) * (1 - .5 * ease(.25, 1, o.wind)) * (1 - .6 * o.snow) * (1 - ease(.05, .6, o.storm));
   const SCENES = {      // loops with levels, then things that happen now and then: [least wait, most wait, which, level]
@@ -504,7 +591,8 @@
     if (name === 'siren') return wail(ac, to, o, t);
     const r = o.exact ? () => 0 : () => Math.random() * 2 - 1, parts = MADE[name] ? MADE[name](o, r) : [[name, 0, 1, 1 + .02 * r()]], p = panner(ac, o.pan), vol = o.vol == null ? 1 : Math.max(0, +o.vol || 0), on = []; let left = parts.length;
     const off = q => { if (q.done) return; q.done = true; q.s.disconnect(); q.k.disconnect(); if (q.f) q.f.disconnect(); if (!--left) p.disconnect(); };
-    for (const [n, wait, v, rate, lead, cut] of parts) { const s = ac.createBufferSource(), k = ac.createGain(), q = { s, k, t: t + wait, hit: t + wait + (lead || 0) }; if (cut) { const f = q.f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; f.Q.value = -3; f.connect(k); } s.buffer = clip(ac, n); s.playbackRate.value = (o.rate || 1) * rate; k.gain.value = vol * v; s.connect(q.f || k); k.connect(p); s.onended = () => off(q); s.start(q.t); on.push(q); }
+    if (p.pan && (o.to !== undefined || name === 'whoosh')) { const a = clamp(+o.pan || 0, -1, 1), b = clamp(o.to === undefined ? a : +o.to || 0, -1, 1); p.pan.setValueAtTime(o.to === undefined ? a * .3 : a, t); p.pan.linearRampToValueAtTime(b, t + (name === 'whoosh' ? .4 : name === 'pass' ? 1.9 : 1.2)); }      // what flies past comes out of the middle of the picture and leaves to its side; to = where it ends up
+    for (const [n, wait, v, rate, lead, cut, bend] of parts) { const s = ac.createBufferSource(), k = ac.createGain(), q = { s, k, t: t + wait, hit: t + wait + (lead || 0) }; if (cut) { const f = q.f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; f.Q.value = -3; f.connect(k); } s.buffer = clip(ac, n); s.playbackRate.value = (o.rate || 1) * rate; if (bend) { const R = (o.rate || 1) * rate; s.playbackRate.setValueAtTime(R * bend[0], q.t); s.playbackRate.exponentialRampToValueAtTime(R * bend[1], q.t + bend[2]); } k.gain.value = vol * v; s.connect(q.f || k); k.connect(p); s.onended = () => off(q); s.start(q.t); on.push(q); }
     p.connect(to); return (now, fade) => { for (const q of on) if (!q.done) { const f = q.hit > now ? .012 : fade; if (q.t > now) { try { q.s.stop(); } catch (e) { /* never started */ } off(q); } else if (f) { q.k.gain.setTargetAtTime(0, now, f / 4); try { q.s.stop(now + f); } catch (e) { /* over */ } } } };
   }
   /* A tornado siren, once up and down: a drum with holes that has to be spun up and runs down again, two rows of holes a minor third apart, and the echo from the other side. */
@@ -515,31 +603,54 @@
     k.gain.setValueAtTime(0, t); k.gain.setTargetAtTime(vol, t + .05, .9); k.gain.setTargetAtTime(0, t + 6.2, 1.25); k.connect(far); far.connect(p); far.connect(echo); echo.connect(e); e.connect(p); p.connect(to); os[1].onended = () => all.forEach(n => n.disconnect());
     return (now, fade) => { k.gain.cancelScheduledValues(now); k.gain.setTargetAtTime(0, now, (fade || .5) / 4); os.forEach(s => { try { s.stop(now + (fade || .5)); } catch (e) { /* over */ } }); };
   }
+  /* The sirens of a tornado race, from the moment the first car rolls toward the beams until the race is over (level.siren, chase.js). Two of them: one at the strip, and one in the next town, a little flat and with a breath of its own.
+     The drum is spun up, runs, coasts and is caught again, so the note climbs and sinks slowly and never stands still. step(t) a few times a second; off(t) = they run down, and the next step() would spin them up again */
+  function sirens(ac, to) {
+    const G = v => { const n = ac.createGain(); n.gain.value = v; return n; }, all = []; let on = false; if (!ac.horn) ac.horn = ac.createPeriodicWave(new Float32Array(7), new Float32Array([0, 1, .42, .30, .16, .10, .05]));
+    const S = [[1, .11, -.3, 1900, 4.4, 3.4, .31], [.941, .046, .75, 900, 5.7, 4.1, .47]].map(([tone, vol, side, cut, up, down, back]) => {
+      const k = G(0), lp = ac.createBiquadFilter(), p = panner(ac, side), echo = ac.createDelay(1), e = G(.4); lp.type = 'lowpass'; lp.frequency.value = cut; lp.Q.value = -3; echo.delayTime.value = back;
+      const os = [[470, 1], [559, .8]].map(([f, v]) => { const s = ac.createOscillator(), g = G(v); s.setPeriodicWave(ac.horn); s.frequency.value = f * tone * .2; s.connect(g); g.connect(k); s.start(); all.push(s, g); return { s, f: f * tone }; });
+      k.connect(lp); lp.connect(p); lp.connect(echo); echo.connect(e); e.connect(p); p.connect(to); all.push(k, lp, p, echo, e); return { k, os, vol, up, down, next: 0, high: false };
+    });
+    const turn = (q, t, f, tf, v, tv) => { for (const o of q.os) o.s.frequency.setTargetAtTime(o.f * f, t, tf); q.k.gain.setTargetAtTime(q.vol * v, t, tv); };
+    return {
+      get on() { return on; }, S,
+      step(t) { S.forEach((q, i) => { if (!on) { q.high = false; q.next = t + i * .8; } if (t < q.next) return; q.high = !q.high; q.high ? turn(q, t, 1, 1.25, 1, .9) : turn(q, t, .5, 3.1, .6, 1.4); q.next = t + (q.high ? q.up : q.down); }); on = true; },
+      off(t) { if (on) S.forEach(q => turn(q, t, .16, 2.1, 0, 1.2)); on = false; },
+      stop(t) { S[0].os[0].s.onended = () => all.forEach(n => n.disconnect()); S.forEach(q => q.os.forEach(o => o.s.stop(t + 1.4))); }
+    };
+  }
   /* The weather over the strip. set() may be called every frame: it looks at the levels ten times a second and moves only what has changed. Every bed is one loop that runs twice, half a turn apart, left and right. */
-  function sky(ac, D) {
-    const bus = ac.createGain(), beds = BEDS.map(([name, v, fn, run]) => ({ name, v, fn, run, was: 0, k: null, src: [], rate: 1, idle: 0, asked: false })); let at = -9, amb = 1, call = 0, gone = false, thunder = false, rolling = [], muff = null; bus.connect(D.sky);
+  function sky(ac, D, hunt) {      // hunt: a tornado is coming in this race, so its sounds are made now and not when it is there
+    const bus = ac.createGain(), beds = BEDS.map(([name, v, fn, run]) => ({ name, v, fn, run, was: 0, k: null, src: [], rate: 1, idle: 0, asked: false })); let at = -9, amb = 1, call = 0, gone = false, thunder = false, rolling = [], muff = null, near = 0, away = 0, horn = null; const howl = hunt; bus.connect(D.sky);
     const lay = (b, t) => { const c = clip(ac, b.name), m = ac.createChannelMerger(2); b.k = ac.createGain(); b.k.gain.value = 0; for (let i = 0; i < 2; i++) { const s = ac.createBufferSource(); s.buffer = c; s.loop = true; s.playbackRate.value = b.rate; s.connect(m, 0, i); s.start(t, i * c.duration / 2); b.src.push(s); } m.connect(b.k); b.k.connect(bus); b.src.push(m); };
     const lift = (b, t) => { const k = b.k, src = b.src; b.k = null; b.src = []; b.was = 0; b.asked = false; src.forEach(s => { if (s.stop) s.stop(t); }); src[0].onended = () => { src.forEach(s => s.disconnect()); k.disconnect(); }; };
     return {
       ac, get beds() { return beds; }, get bus() { return bus; },
       set(now, t, ready) {
-        if (t - at < .1 && t >= at) return; at = t; const lev = v => clamp(+v || 0, 0, 1), o = { rain: lev(now.rain), wind: lev(now.wind), snow: lev(now.snow), storm: lev(now.storm) }, q = calm(o); if (Math.abs(q - amb) > .01) D.amb.gain.setTargetAtTime(AMB * (amb = q), t, .7);
+        if (t - at < .1 && t >= at) return; at = t; const lev = v => clamp(+v || 0, 0, 1), o = { rain: lev(now.rain), wind: lev(now.wind), snow: lev(now.snow), storm: lev(now.storm), twist: lev(now.twist), siren: lev(now.siren) }, q = calm(o); near = o.twist; if (Math.abs(q - amb) > .01) D.amb.gain.setTargetAtTime(AMB * (amb = q), t, .7);
         // snow swallows the high notes of everything around
         if (o.snow > .05 && !muff) { muff = ac.createBiquadFilter(); muff.type = 'lowpass'; muff.Q.value = -3; muff.frequency.value = 9000; muff.frequency.setTargetAtTime(mix(5000, 700, o.snow), t, 1); D.amb.disconnect(); D.amb.connect(muff); muff.connect(D.main); }
+        if (hunt) { hunt = false; HERS.forEach(n => { beds.find(b => b.name === n).asked = true; }); ready(HERS); ready([].concat(...TORN.map(n => PARTS[n])), true); }
+        // the time slip comes and nobody says anything about the weather any more: it moves on, and the roar with it
+        if (o.siren > 0) { if (!horn) horn = sirens(ac, bus); horn.step(t); } else if (horn) horn.off(t);
+        clearTimeout(away); if (near > .05 || horn && horn.on) away = setTimeout(() => { if (gone) return; const T = ac.currentTime; if (horn) horn.off(T); for (const b of beds) if (b.k && b.was && HERS.includes(b.name)) b.k.gain.setTargetAtTime(b.was *= .22, T, 1.1); }, 900);
         for (const b of beds) {
           const v = b.v * b.fn(o); if (v < .0015) { if (b.k) { if (b.was) { b.k.gain.setTargetAtTime(0, t, .4); b.was = 0; b.idle = t; } else if (t - b.idle > 3) lift(b, t); } continue; }
           if (!b.k) { if (clips.has(b.name)) lay(b, t + .02); else { if (!b.asked) { b.asked = true; ready([b.name]); } continue; } }
           if (Math.abs(v - b.was) > .02 * b.v) { b.k.gain.setTargetAtTime(v, t, b.was ? .28 : .6); b.was = v; }
           if (b.run) { const r = b.run(o); if (Math.abs(r - b.rate) > .012) { b.rate = r; b.src[0].playbackRate.setTargetAtTime(r, t, .45); b.src[1].playbackRate.setTargetAtTime(r, t, .45); } }
         }
-        if (!thunder && (o.rain > .5 || o.storm > 0)) { thunder = true; ready(PARTS.thunder.concat('zap'), true); }
-        if (o.storm > .4) { if (!call) call = t + 5 + 5 * Math.random(); else if (t > call) { call = t + 26 + 22 * Math.random(); this.keep(wail(ac, bus, { vol: .35 + .2 * Math.random(), pan: Math.random() * 1.6 - .8 }, t + .02)); } }
+        if (!thunder && (o.rain > .5 || o.storm > 0)) { thunder = true; ready(PARTS.thunder.concat('zap', o.storm > .4 && !howl ? 'pass' : []), true); }
+        if (o.storm > .4 && !howl) { if (!call) call = t + 5 + 5 * Math.random(); else if (t > call) { call = t + 26 + 22 * Math.random(); this.keep(wail(ac, bus, { vol: .35 + .2 * Math.random(), pan: Math.random() * 1.6 - .8 }, t + .02)); } }
       },
       // the lights of the tree beep: the weather holds its breath
       under(t) { const g = D.sky.gain; g.cancelScheduledValues(t); g.setTargetAtTime(.45, t, .008); g.setTargetAtTime(1, t + .34, .16); },
+      // with the tornado close behind it also makes room for a shift
+      nod(t) { if (near < .1) return; const g = D.sky.gain; g.cancelScheduledValues(t); g.setTargetAtTime(.6, t, .008); g.setTargetAtTime(1, t + .24, .10); },
       // thunder and sirens end with the weather
       keep(back) { rolling.push(back); if (rolling.length > 6) rolling.shift(); },
-      stop(t) { if (gone) return; gone = true; rolling.forEach(back => back(t, .9)); D.amb.gain.setTargetAtTime(AMB, t, .5); bus.gain.setTargetAtTime(0, t, .18); setTimeout(() => { beds.forEach(b => { if (b.k) lift(b, 0); }); bus.disconnect(); }, 1300); if (muff) { D.amb.disconnect(); muff.disconnect(); D.amb.connect(D.main); } }
+      stop(t) { if (gone) return; gone = true; clearTimeout(away); if (horn) horn.stop(t); rolling.forEach(back => back(t, .9)); D.amb.gain.setTargetAtTime(AMB, t, .5); bus.gain.setTargetAtTime(0, t, .18); setTimeout(() => { beds.forEach(b => { if (b.k) lift(b, 0); }); bus.disconnect(); }, 1300); if (muff) { D.amb.disconnect(); muff.disconnect(); D.amb.connect(D.main); } }
     };
   }
   /* The sound of a place: loops of different lengths, so the pattern never settles, and a bird or a loudspeaker now and then. */
@@ -614,9 +725,9 @@
     tunes(on, fn) { tunes = !!on; tuner = on ? fn : null; if (none) return null; if (!on) { if (ctx) doze(); return null; } if (asked && (!ctx || ctx.state !== 'running')) { const f = tuner; tuner = null; this.unlock(); tuner = f; } return ctx && D ? D.duck : null; },
     play(name, o) {
       if (!ready() || SHOTS.indexOf(name) < 0 || (!cfg.beeps && (name === 'amber' || name === 'green' || name === 'red'))) return;
-      const t = ctx.currentTime, late = LATE.includes(name); o = o || {}; const k = name + (o.pan || 0);
+      const t = ctx.currentTime, late = LATE.includes(name); o = o || {}; const k = name + (name === 'moo' ? '' : o.pan || 0);
       if (late) { const miss = PARTS[name].filter(n => !clips.has(n)); if (miss.length) { const own = ctx, t0 = t; later(names(ctx, miss), () => { if (ctx !== own) return; const d = (+o.delay || 0) - (ctx.currentTime - t0); if (d > -1.5) this.play(name, Object.assign({}, o, { delay: Math.max(0, d) })); }); return; } }
-      if (air && (name === 'amber' || name === 'green' || name === 'red')) air.under(t); if (Math.abs(t - (said[k] === undefined ? -9 : said[k])) < .03) return; said[k] = t; if (going[k] && AGAIN[name] !== undefined) going[k](t, AGAIN[name]); const back = shot(ctx, late ? D.sky : D.fx, name, o, t); if (late && air) air.keep(back); if (AGAIN[name] !== undefined) going[k] = back; if (DUCK[name]) dip(...DUCK[name]);
+      if (air && (name === 'amber' || name === 'green' || name === 'red')) air.under(t); else if (air && name === 'shift') air.nod(t); if (Math.abs(t - (said[k] === undefined ? -9 : said[k])) < .03) return; said[k] = t; if (going[k] && AGAIN[name] !== undefined) going[k](t, AGAIN[name]); const back = shot(ctx, late ? D.sky : D.fx, name, o, t); if (late && air) air.keep(back); if (AGAIN[name] !== undefined) going[k] = back; if (DUCK[name]) dip(...DUCK[name]);
     },
     /* car: an id, or a car object from FT.spec with whatever is fitted to it.  pan: -1 left .. 1 right.  vol: optional, 1 = the player's own car */
     engine(car, pan, vol) {
@@ -631,7 +742,7 @@
     /* The weather over the strip: levels 0..1, every frame if you like, null when it is over. It glides by itself, costs nothing while nothing changes, and makes its loops in small bites. Birds and people get quieter in it */
     weather(o) {
       if (air && (!o || air.ac !== ctx || !cfg.sound)) { if (air.ac === ctx) air.stop(ctx.currentTime); air = null; clearTimeout(dry); dry = setTimeout(() => { if (!air) for (const n in SLOW) clips.delete(n); }, 40000); }
-      if (!o || !ctx || !cfg.sound || ctx.state !== 'running') return; if (!air) { clearTimeout(dry); air = sky(ctx, D); }
+      if (!o || !ctx || !cfg.sound || ctx.state !== 'running') return; if (!air) { const r = FT.app && FT.app.race; clearTimeout(dry); air = sky(ctx, D, !!(r && r.cfg && FT.weather && FT.weather.of(r.cfg.day).twist)); }
       air.set(o, ctx.currentTime, (list, slow) => later(names(ctx, list), () => {}, slow));
     },
     ambient(id) { id = SCENES[id] ? id : null; if (!id) this.weather(null); else if (FT.music) FT.music.stop(.8); if (id === where) return; where = id; if (scene) { scene.stop(ctx.currentTime); scene = null; } if (id && ctx) begin(id); },
@@ -641,6 +752,6 @@
     prep(car) { if (ctx && !none) withBank(car, () => {}); },
     rev(car, pan) { if (!ready()) return; withBank(car, B => { if (!ready()) return; dip(.42, 1.6); const c = carOf(car), r = rig(ctx, D, B, pan, 1, c), t = ctx.currentTime + .03, top = Math.min(c.boost * 1.5, c.red * .62); let rpm = B.idle; for (let i = 0; i < 130; i++) { const s = i / 60, gas = (s > .45 && s < .72) || (s > 1.02 && s < 1.3); rpm += ((gas ? top * 1.25 : B.idle) - rpm) * (gas ? .085 : .06); r.set({ rpm, gas, load: .7, spin: 0, v: 0, gear: 0 }, t + s); } setTimeout(() => { if (ctx) r.stop(.5, ctx.currentTime); }, 2150); }); },
     get state() { return none ? 'none' : !cfg.sound ? 'off' : !ctx ? 'locked' : ctx.state; },
-    _: { VOICE, STOCK, KIT, built, voiceOf, sizeUp, nameOf, carOf, CLIPS, SHOTS, SCENES, GATES, MADE, PARTS, BEDS, SLOW, calm, sky, wail, pad, SR, HR, bank, banks, clips, clip, rig, desk, shot, place, loop, exhaust, puff, make, get ctx() { return ctx; }, get air() { return air; }, get desk0() { return D; } }
+    _: { VOICE, STOCK, KIT, built, voiceOf, sizeUp, nameOf, carOf, CLIPS, SHOTS, SCENES, GATES, MADE, PARTS, BEDS, SLOW, calm, sky, wail, sirens, pad, SR, HR, bank, banks, clips, clip, rig, desk, shot, place, loop, exhaust, puff, make, get ctx() { return ctx; }, get air() { return air; }, get desk0() { return D; } }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

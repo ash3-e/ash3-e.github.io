@@ -97,7 +97,7 @@ vec3 p=uFoot+vec3(cos(a)*r+c.x,h*uDim.x*(.4+.6*aN.y)+.2,sin(a)*r+c.y);vK=aN.z;gl
   FT.wx = function (R) {
     const NONE = { name: '', wind: 0, gust: 0, rain: 0, snow: 0, leaves: 0, wet: 0, bolts: 0, fog: null, storm: false };
     let K = NONE, T = null, t = 0, calm = false, side = 1, turn = 0, rs = null, cams = [], win = 0, seed = 1; const ph = new Float32Array(8);
-    const W = { on: null, flash: 0, wind: [0, 0], level: { rain: 0, wind: 0, snow: 0, storm: 0 }, gust: 0, kind: NONE };
+    const W = { get cross() { return dash && { x: cross.x, z: cross.z, t: dash.t, i: dash.i, fade: cross.fade }; }, on: null, flash: 0, wind: [0, 0], level: { rain: 0, wind: 0, snow: 0, storm: 0 }, gust: 0, kind: NONE };
 
     /* ---- wind: 0..1, how much of the gust is blowing now ---- */
     const gustAt = s => { const a = Math.sin(s * .53 + ph[0]) + .6 * Math.sin(s * 1.21 + ph[1]) + .45 * Math.sin(s * .19 + ph[2]) + .22 * Math.sin(s * 2.9 + ph[3]); return smooth(0, 1, .5 + a * .3); };
@@ -129,11 +129,11 @@ vec3 p=uFoot+vec3(cos(a)*r+c.x,h*uDim.x*(.4+.6*aN.y)+.2,sin(a)*r+c.y);vK=aN.z;gl
 
     W.set = (kind, day, track, o) => {
       K = W.kind = kind || NONE; T = track || null; t = 0; win = 0; calm = !!(o && o.calm); seed = day && day.seed || 1; cams = []; rs = FT.rng((seed ^ 0x5bd1e995) >>> 0); for (let i = 0; i < 8; i++) ph[i] = rs() * 6.2832; side = rs() < .5 ? -1 : 1; turn = (rs() - .5) * .7;      // mostly across the strip
-      W.flash = 0; lastAt = upA = upB = -9; soon = false; for (const q of now) { q.at = -9; q.top = q.from = 0; } if (K.bolts > 0) plan(true); else next.t = 1e9; blow(); for (const b of bolts) b.t0 = -9; for (const q of burns) q.t0 = -99; if (K.storm) breed(); junkNext = 1.2; gone.fill(0); rush.fill(0); js = FT.rng((seed ^ 0x1c80317) >>> 0); for (const q of junk) q.t0 = -9; for (const E of eyes) { E.on = false; E.v.fill(0); E.rel.fill(0); } R.wet = K.wet;
+      W.flash = 0; lastAt = upA = upB = -9; soon = false; dash = null; been = [false, false]; cross.fade = 0; cross.z = 1e9; for (const q of now) { q.at = -9; q.top = q.from = 0; } if (K.bolts > 0) plan(true); else next.t = 1e9; blow(); for (const b of bolts) b.t0 = -9; for (const q of burns) q.t0 = -99; if (small()) breed(); junkNext = 1.2; gone.fill(0); rush.fill(0); js = FT.rng((seed ^ 0x1c80317) >>> 0); for (const q of junk) q.t0 = -9; for (const E of eyes) { E.on = false; E.v.fill(0); E.rel.fill(0); } R.wet = K.wet;
     };
     W.update = (dt, o) => {
-      if (!(dt > 0)) return; t += dt; if (o) { cams = o.cams || cams; win = o.win || 0; if (K.storm && !soon) { const C = o.cars; soon = win > 0; if (C) for (const q of C) if (q.L && q.L.s && q.L.s.x > 250) soon = true; } }      // soon: somebody is about to be struck, so the other flashes leave room for that one
-      blow(); if (K.rain > 0 || K.snow > 0) look(dt); if (K.storm) drift(dt); if (K.leaves > 0) { gone[0] += W.wind[0] * dt * .55; gone[1] += W.wind[1] * dt * .55; const C = o && o.cars; for (let i = 0; i < 2; i++) { const q = C && C[i], s = q && q.L && q.L.s; rush[i * 4] = q ? q.x || 0 : 0; rush[i * 4 + 1] = q ? q.z || 0 : -1e4; rush[i * 4 + 2] = s ? s.v || 0 : 0; } } if (K.wind > 10 && K.rain > 0) litter(); if (K.bolts > 0) lightning();
+      if (!(dt > 0)) return; t += dt; if (o) { cams = o.cams || cams; win = o.win || 0; if (K.storm && !soon) { const C = o.cars; soon = win > 0; if (C) for (const q of C) if (q.L && q.L.s && (q.L.s.x > 250 || q.L.slack < .5)) soon = true; } }      // soon: somebody is about to be struck, so the other flashes leave room for that one
+      blow(); if (K.rain > 0 || K.snow > 0) look(dt); if (small()) { drift(dt); zip(dt, o && o.cars); } if (K.leaves > 0) { gone[0] += W.wind[0] * dt * .55; gone[1] += W.wind[1] * dt * .55; const C = o && o.cars; for (let i = 0; i < 2; i++) { const q = C && C[i], s = q && q.L && q.L.s; rush[i * 4] = q ? q.x || 0 : 0; rush[i * 4 + 1] = q ? q.z || 0 : -1e4; rush[i * 4 + 2] = s ? s.v || 0 : 0; } } if (K.wind > 10 && K.rain > 0) litter(); if (K.bolts > 0) lightning();
       let f = 0; for (const q of now) if (q.top > 0) { const a = t - q.at; f = Math.max(f, a < RISE && q.from > 0 ? mix(q.from, q.top, smooth(0, RISE, a)) : q.top * pulse(a)); } W.flash = f < .004 ? 0 : f;
     };
 
@@ -205,10 +205,10 @@ vec3 p=uFoot+vec3(cos(a)*r+c.x,h*uDim.x*(.4+.6*aN.y)+.2,sin(a)*r+c.y);vK=aN.z;gl
     const level = () => R.fx ? R.fx.level || 1 : 1;
 
     function fall(vp, eye, c, env) {
-      const snow = K.snow > 0, P = prog('drop', DROP_V, DROP_F), U = P.U, E = eyeOf(c), rel = E.rel, sp = Math.hypot(rel[0], rel[1], rel[2]) || 1, sun = K.rain > 0 && K.sun > .5, amt = snow ? .35 + .5 * K.snow : K.storm ? 1 : .16 + .56 * K.rain + (sun ? .14 : 0), n = Math.round(DROPS * amt * level()), night = !!(T && T.t && T.t.night), len = snow ? clamp(sp * .009, 0, .3) : clamp(sp * .023, .26, .95) * (.6 + .4 * K.rain);
+      const snow = K.snow > 0, P = prog('drop', DROP_V, DROP_F), U = P.U, E = eyeOf(c), rel = E.rel, sp = Math.hypot(rel[0], rel[1], rel[2]) || 1, sun = K.rain > 0 && K.sun > .5, amt = snow ? .35 + .5 * K.snow : K.storm ? K.twist ? .6 : 1 : .16 + .56 * K.rain + (sun ? .14 : 0), n = Math.round(DROPS * amt * level()), night = !!(T && T.t && T.t.night), len = snow ? clamp(sp * .009, 0, .3) : clamp(sp * .023, .26, .95) * (.6 + .4 * K.rain);
       const b = (night ? .68 : clamp(lum(env, .5) * 1.25, .5, 1)) + W.flash * .4; for (let i = 0; i < 3; i++) low[i] = eye[i] + fwd[i] * BOX * .48 - BOX / 2; lamps(eye[2] + fwd[2] * 30);
       gl.useProgram(P.pr); bind(drops()); gl.uniformMatrix4fv(U.uVP, false, vp); gl.uniform3fv(U.uTrav, E.trav); gl.uniform3fv(U.uLow, low); gl.uniform3fv(U.uVel, rel); gl.uniform4f(U.uK, BOX, len / sp, snow || sun || K.storm ? 3 : 2, snow ? .7 : 0); gl.uniform2f(U.uPx, pxX, pxY); gl.uniform1f(U.uNow, t); gl.uniform1f(U.uCap, snow ? 1 : .5); gl.uniform1f(U.uTail, snow ? 1 : .5);
-      if (snow) { gl.uniform3f(U.uNear, b, b, b * 1.02); gl.uniform3f(U.uFar, b * .92, b * .95, b); gl.uniform2f(U.uA, 1, .85); } else if (sun) { gl.uniform3f(U.uNear, 1, .985, .9); gl.uniform3f(U.uFar, .98, .95, .82); gl.uniform2f(U.uA, 1, .7); } else { gl.uniform3f(U.uNear, .84 * b, .90 * b, .98 * b); gl.uniform3f(U.uFar, .66 * b, .73 * b, .83 * b); gl.uniform2f(U.uA, .78, .40); }
+      if (snow) { gl.uniform3f(U.uNear, b, b, b * 1.02); gl.uniform3f(U.uFar, b * .92, b * .95, b); gl.uniform2f(U.uA, 1, .85); } else if (sun) { gl.uniform3f(U.uNear, 1, .985, .9); gl.uniform3f(U.uFar, .98, .95, .82); gl.uniform2f(U.uA, 1, .7); } else { gl.uniform3f(U.uNear, .84 * b, .90 * b, .98 * b); gl.uniform3f(U.uFar, .66 * b, .73 * b, .83 * b); K.twist ? gl.uniform2f(U.uA, .62, .30) : gl.uniform2f(U.uA, .78, .40); }
       gl.uniform4fv(U['uL[0]'], lampA); gl.uniform3f(U.uLC, .5, .42, .26); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.drawArrays(gl.TRIANGLES, 0, n * 6); R.draws++;
     }
     function hits(vp, eye, c, env) {
@@ -263,10 +263,10 @@ vec3 p=uFoot+vec3(cos(a)*r+c.x,h*uDim.x*(.4+.6*aN.y)+.2,sin(a)*r+c.y);vK=aN.z;gl
       const c = cams[0]; if (!c || !c.vp || win > .3) return beyond(n, s); let X = .80 + .16 * n.v; const Y = -.05 + .62 * n.w; for (let i = 0; i < 6; i++) { spotOf(c, s * X, Y, 0, p1); if (Math.abs(p1[0]) > 8.7) break; X += .05; } if (Math.abs(p1[0]) < 8.7) p1[0] = 8.7 * (p1[0] < 0 ? -1 : 1);
       p1[2] += Math.max(0, eyes[0].v[2]) * .10; spotOf(c, s * (.08 + .42 * n.u), 1.15, (c.Q || 40) * .56, p0); p0[2] += Math.max(0, eyes[0].v[2]) * .10; grow(p0[0], p0[1], p0[2], p1[0], 0, p1[2], { seed: n.seed, life: .34, thick: 3, rough: .13, n: 13, pool: 4.4, v: Math.max(0, eyes[0].v[2]) * .8 });      // it goes along with the camera, or it would slide over the road while it burns
     }
-    // far away over the country, only seen when the horizon is: somewhere in the picture, wherever the player looks
+    // far away over the country, only seen when the horizon is: somewhere in the picture, wherever the player looks. In the tornado race the near ones come down beside it, not behind it
     function beyond(n, s) {
-      const c = cams[0]; if (!c || !c.eye || !(win > .2 || c.P < .42)) return; const a = (n.u - .5) * .62 + (n.w - .5) * .1, Y = c.Y || 0, d = Math.max(1300, n.d), dx = -Math.sin(Y + a), dz = Math.cos(Y + a), x = c.eye[0] + dx * d, z = c.eye[2] + dz * d, h = Math.max(420, d * (.17 + .09 * n.v)), y = T && T.land && T.land.high ? T.land.high(x, z) || 0 : 0;
-      grow(x + (n.v - .5) * d * .16, h, z, x, y, z, { seed: n.seed, life: n.main ? .36 : .26, thick: n.main ? 2 : 1, rough: .10, n: n.main ? 14 : 9, far: true });
+      const c = cams[0]; if (!c || !c.eye || !(win > .2 || c.P < .42)) return; const k = K.twist && n.near, a = k ? s * (.20 + .11 * n.v) : (n.u - .5) * .62 + (n.w - .5) * .1, Y = c.Y || 0, d = K.twist ? Math.max(k ? 480 : 1000, n.d) : Math.max(1300, n.d), dx = -Math.sin(Y + a), dz = Math.cos(Y + a), x = c.eye[0] + dx * d, z = c.eye[2] + dz * d, h = Math.max(420, d * (.17 + .09 * n.v)), y = T && T.land && T.land.high ? T.land.high(x, z) || 0 : 0;
+      grow(x + (n.v - .5) * d * .16, h, z, x, y, z, { seed: n.seed, life: n.main ? .36 : .26, thick: k ? 3 : n.main ? 2 : 1, rough: .10, n: n.main ? 14 : 9, far: true });
     }
     // the one that hits a car: from high up, thick, fine near the ground because that is the part a camera sees
     function hit(x, y, z) { const c = cams[0], Y = c && c.Y || 0, a = 26, sx = -Math.cos(Y) * a; grow(x + sx, 190, z - Math.sin(Y) * a, x, y, z, { seed: (x * 97 + z * 31 | 0) + seed, life: .62, thick: 5, rough: .10, n: 24, fine: 1, pool: 8 }); const q = burns[burnAt = 1 - burnAt]; q.t0 = t; q.x = x; q.z = z; if (R.fx && R.fx.zap) R.fx.zap(x, y, z); }
@@ -312,9 +312,10 @@ vec3 p=uFoot+vec3(cos(a)*r+c.x,h*uDim.x*(.4+.6*aN.y)+.2,sin(a)*r+c.y);vK=aN.z;gl
 
     /* ---- things that fly through the picture. They live in the space of the lens, 15 to 30 m in front of it, and cross with the wind, above or below the place where the player's car is ---- */
     const JUNK = [['frond', 2.9], ['frond', 2.5], ['cup', .42], ['paper', .75], ['cone', .85], ['plank', 1.9], ['chair', 1.15], ['sign', 1.05], ['flamingo', 1], ['shade', 2.1], ['roof', 2.2], ['cup', .42]], junk = [0, 1, 2, 3].map(() => ({ t0: -9, life: 0, k: 0, y0: 0, y1: 0, d: 20, a: 0, w: 0, f: 0, dir: 1 })); let junkAt = 0, junkNext = 1, js = Math.random;
+    const INLAND = [2, 3, 3, 4, 5, 5, 6, 7, 8, 10, 10, 11];      // Ohio and Pennsylvania have no palms and no beach
     function litter() {
       if (t < junkNext) return; const wild = K.storm ? 1 : 0, q = junk[junkAt = (junkAt + 1) % 4], end = win > .4, c = cams[0], sx = c ? -Math.cos(c.Y || 0) * W.wind[0] - Math.sin(c.Y || 0) * W.wind[1] : 1; junkNext = t + (wild ? .7 + js() * 1.9 : 4 + js() * 6) * (calm ? 2.5 : 1); if (t - q.t0 < q.life) return;
-      q.t0 = t; q.k = wild ? js() * JUNK.length | 0 : [2, 3, 11][js() * 3 | 0]; q.d = 17 + js() * 12; q.life = (wild ? .55 : 1.1) + js() * .4; q.dir = Math.abs(sx) < 3 ? (js() < .5 ? -1 : 1) : sx < 0 ? -1 : 1; const low = !end && js() < .22; q.y0 = low ? -.72 - js() * .3 : end ? .02 + js() * .7 : .32 + js() * .6; q.y1 = q.y0 + (js() - .5) * .35; q.a = js() * 6.28; q.w = (3 + js() * 7) * (js() < .5 ? -1 : 1); q.f = 2 + js() * 6;
+      q.t0 = t; q.k = K.twist ? INLAND[js() * INLAND.length | 0] : wild ? js() * JUNK.length | 0 : [2, 3, 11][js() * 3 | 0]; q.d = 17 + js() * 12; q.life = (wild ? .55 : 1.1) + js() * .4; q.dir = Math.abs(sx) < 3 ? (js() < .5 ? -1 : 1) : sx < 0 ? -1 : 1; const low = !end && js() < .22; q.y0 = low ? -.72 - js() * .3 : end ? .02 + js() * .7 : .32 + js() * .6; q.y1 = q.y0 + (js() - .5) * .35; q.a = js() * 6.28; q.w = (3 + js() * 7) * (js() < .5 ? -1 : 1); q.f = 2 + js() * 6;
     }
     function flying(vp, env, c) {
       let any = false; const tx = 1 / Math.hypot(vp[0], vp[4], vp[8]), ty = 1 / Math.hypot(vp[1], vp[5], vp[9]), b = clamp(lum(env, .5) * 1.2, .42, 1) + W.flash * .3, two = cams.indexOf(c) === 1 ? -1 : 1;
@@ -326,7 +327,8 @@ vec3 p=uFoot+vec3(cos(a)*r+c.x,h*uDim.x*(.4+.6*aN.y)+.2,sin(a)*r+c.y);vK=aN.z;gl
       if (any) flush(oThing);
     }
 
-    /* ---- tornadoes ---- */
+    /* ---- tornadoes: the small ones of the hurricane. In a tornado race there is only one, and it is not from here (twister.js) ---- */
+    const small = () => K.storm && !K.twist;
     const dust = () => need('dust', () => { const w = 64, h = 64, im = new ImageData(w, h); for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) { const s = noise((x + y * .5) / 8, y / 3.2, 8, 20, 21) * .55 + noise((x + y) / 4, y / 1.6, 16, 40, 22) * .45, m = noise(x / 10.667, y / 10.667, 6, 6, 23) * .65 + noise(x / 4, y / 4, 16, 16, 24) * .35; im.data.set([clamp((s - .5) * 1.5 + .5, 0, 1) * 255, clamp((m - .5) * 1.5 + .5, 0, 1) * 255, 0, 255], i * 4); } const x = R.tex(im, { repeat: 1, crisp: 1 }); return x; });
     const tube = (n, m) => need('tube' + n, () => mesh(n * m, i => { const a = i % n, b = i / n | 0; return (u, v) => [(a + u) / n, (b + v) / m, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]; }));      // n pieces around, m up
     const GRIT = 90, grit = () => need('gritMesh', () => { const r = FT.rng(79), d = new Float32Array(GRIT * 12); for (let i = 0; i < GRIT; i++) d.set([r(), r(), r(), .6 + r() * .8, r(), r()], i * 12); return R.mesh({ d }); });
@@ -362,16 +364,29 @@ vec3 p=uFoot+vec3(cos(a)*r+c.x,h*uDim.x*(.4+.6*aN.y)+.2,sin(a)*r+c.y);vK=aN.z;gl
         f.skirt = 1.45 * k * fat; f.r0 = .55 * k * fat; f.r1 = 6.5 * k * fat; f.x = f.x ? f.x + (f.side * x - f.x) * Math.min(1, dt * 3) : f.side * x; f.lx = f.side * .20 - (f.x - c.eye[0]) / Math.max(12, c.eye[1]);
       }
     }
-    function roam(o) { for (const f of away) { const a = f.a + .035 * Math.sin(t * .11 + f.n) + .012 * Math.sin(t * .37 + f.n * 2), d = f.d * (1 + .06 * Math.sin(t * .09 + f.n * 3)); f.x = Math.sin(a) * d; f.z = 420 + Math.cos(a) * d; f.y = T && T.land && T.land.high ? T.land.high(f.x, f.z) || 0 : 0; } }
+    /* The one that runs across the strip, right in front of a driver who has just passed the 1/8 mark: in at one edge of his picture, over the road and out on the other side. It never touches a car. With two players everybody gets his own, unless the other one's is still there */
+    const cross = { x: 0, y: 0, z: 1e9, h: 62, r0: 1.5, r1: 12, w: 1.1, lx: 0, lz: 0, s: .05, n: 2.3, turn: 2.4, skirt: 3.8, fade: 0 }, EIGHTH = 201.168, DASH = 1.9; let dash = null, been = [false, false];
+    function zip(dt, C) {
+      for (let i = 0; i < 2; i++) { const L = C && C[i] && C[i].L; if (been[i] || !L || !L.human || L.caught || !L.s || L.s.x < EIGHTH) continue; been[i] = true; if (!dash && !(win > .02)) dash = { t: 0, i, side: seed + i & 1 ? 1 : -1, off: null, shook: false }; }
+      if (!dash) return; const c = cams.length > 1 && cams[dash.i] && cams[dash.i].vp ? cams[dash.i] : cams[0], v = c && c.vp, q = C && C[dash.i], u = dash.t / DASH; if (!v || !q || u >= 1) { dash = null; cross.fade = 0; cross.z = 1e9; return; }
+      const hi = edgeZ(v, 1), ahead = hi > q.z + 14 ? Math.min(hi - q.z, 60) : 34, way = w => ahead * mix(.60, .22, w), e = w => { const h = Math.abs(edgeX(v, dash.side, q.z + way(w))); return (h > 7 && h < 40 ? h : 15) + 3.5; };
+      if (dash.off === null) {      // the other car may be just there, up ahead: then a little farther on, or a little nearer
+        dash.off = 0; const o = C[1 - dash.i]; if (o && o.L) { const w = clamp((1 - o.x / (dash.side * e(.5))) / 2, 0, 1), gap = way(w) - (o.z - q.z); if (Math.abs(gap) < 9) dash.off = gap < 0 && way(w) - gap - 9 > 11 ? -gap - 9 : 9 - gap; }
+      }
+      cross.z = q.z + way(u) + dash.off; cross.x = dash.side * e(u) * (1 - 2 * u); cross.fade = Math.min(1, u * 9, (1 - u) * 9); cross.lx = dash.side * .20 - .8 * (cross.x - c.eye[0]) / Math.max(12, c.eye[1]);
+      if (!dash.t) { const p = pan(cross.x, cross.z); say('pass', { pan: clamp(p, -.8, .8), to: clamp(-p, -.8, .8) }); } dash.t += dt; if (!dash.shook && u > .36) { dash.shook = true; say('sway', { k: .3 }); }
+    }
+    // they keep out of the eye of the hurricane (sky.js): who comes in front of it is pushed to its edge
+    function roam(o) { const E = T && T.heaven && T.heaven.eye; for (const f of away) { let a = f.a + .035 * Math.sin(t * .11 + f.n) + .012 * Math.sin(t * .37 + f.n * 2); if (E) { const q = Math.atan2(Math.sin(a - E.a), Math.cos(a - E.a)); if (Math.abs(q) < E.w) a = E.a + (q < 0 ? -1 : 1) * (E.w * .82 + Math.abs(q) * .35); } const d = f.d * (1 + .06 * Math.sin(t * .09 + f.n * 3)); f.x = Math.sin(a) * d; f.z = 420 + Math.cos(a) * d; f.y = T && T.land && T.land.high ? T.land.high(f.x, f.z) || 0 : 0; } }
 
     W.far = o => {
       if (!K.bolts) return; begin(o.vp, o.eye);
-      if (K.storm) { sky3(o.vp, o.eye, o.light || R.env, o.flash || 0); roam(); const wide = 1 / Math.hypot(o.vp[0], o.vp[4], o.vp[8]); for (const f of away) { const dx = f.x - ex, dz = f.z - ez, d = dx * fwd[0] + dz * fwd[2]; if (d > 0 && Math.abs(dx * right[0] + dz * right[2]) < d * wide * 1.05 + f.r1 + Math.abs(f.lx * f.h)) funnel(f, false); } back(); }
+      if (small()) { sky3(o.vp, o.eye, o.light || R.env, o.flash || 0); roam(); const wide = 1 / Math.hypot(o.vp[0], o.vp[4], o.vp[8]); for (const f of away) { const dx = f.x - ex, dz = f.z - ez, d = dx * fwd[0] + dz * fwd[2]; if (d > 0 && Math.abs(dx * right[0] + dz * right[2]) < d * wide * 1.05 + f.r1 + Math.abs(f.lx * f.h)) funnel(f, false); } back(); }
       threads(true);
     };
     W.draw = (vp, eye, c, env) => {
       if (!K.rain && !K.snow && !K.leaves && !K.fog && !K.bolts) return; begin(vp, eye); if (K.fog) banks(vp, eye, c, env); if (K.leaves > 0) autumn(vp, eye, c, env); if (K.fog || K.leaves) back(); if (K.bolts) scorched();
-      if (K.storm) { const i = Math.max(0, cams.indexOf(c)) * 2; if (close[i].fade > .02 || close[i + 1].fade > .02) { sky3(vp, eye, env, W.flash); for (let k = i; k < i + 2; k++) if (close[k].fade > .02 && close[k].z < 1e8) funnel(close[k], true); back(); } }
+      if (small()) { const i = Math.max(0, cams.indexOf(c)) * 2; if (close[i].fade > .02 || close[i + 1].fade > .02 || cross.fade > .02) { sky3(vp, eye, env, W.flash); for (let k = i; k < i + 2; k++) if (close[k].fade > .02 && close[k].z < 1e8) funnel(close[k], true); if (cross.fade > .02) funnel(cross, true); back(); } }
       if (K.wind > 10 && K.rain > 0) flying(vp, env, c); if (K.rain > 0) hits(vp, eye, c, env); if (K.rain > 0 || K.snow > 0) fall(vp, eye, c, env); back(); if (K.bolts) threads(false);
     };
     W.parts = made;      // for the tests: what has been made so far

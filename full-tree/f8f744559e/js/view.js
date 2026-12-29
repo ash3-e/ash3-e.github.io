@@ -39,7 +39,7 @@
   const soft = (v, a, b) => { const m = (b - a) * .12; return v < a + m ? a + m * Math.exp((v - a - m) / m) : v > b - m ? b - m * Math.exp((b - m - v) / m) : v; };
 
   /* One rig for each picture. step(I, dt) -> the view. I = { a (shape of the picture), i (lane), x, z, s (its speed), v, acc (speed and push of the quicker one if two people play), go (racing), hot (burnout), ox, oz, ov (the other car, ox 0 = there is none), duo,
-     yaw, pitch, zoom, grip (the player's hand; grip 1 = zoom counts), ty, tp (the tilt of the phone), intro 1..0, over ('' | 'finish' | 'stop'), t (seconds into the last move) } */
+     yaw, pitch, zoom, grip (the player's hand; grip 1 = zoom counts), ty, tp (the tilt of the phone), intro 1..0, over ('' | 'finish' | 'stop'), t (seconds into the last move), look (0..1: the last shot looks higher up, for the eye of the hurricane) } */
   FT.rig = function () {
     const view = () => ({ x: 0, z: 0, y: 0, p: .9, q: 40, k: TAN, a: 1, nx: 0, ny: 0, need: 0, over: 0, w: 0, end: 0, d: 40 }), n = view(), b = view(), e = view(), c = view(), F = new Float64Array(21); let S = {}, mode = 'close', hold = 0, run = 0, bp = .9, lw = 1;
     const sp = (k, to, time, dt) => S[k] ? spring(S[k], to, time, dt) : (S[k] = { x: to, v: 0 }).x;
@@ -93,7 +93,7 @@
     /* the end: in front of the car, low, looking back up the strip to the start, with a wider lens. rx, rz = the car it is about, qx, qz = the other one (qx 0 = there is none): with two players both halves must work out the very same picture. Without a finish (engine gone, stopped) just a closer look at the car */
     function finish(I, side) {
       const s = I.rx > 0 ? 1 : -1; if (I.over === 'stop') { e.y = s * .6; e.p = .62; e.q = c.d * .74; e.k = TAN; e.nx = 0; e.ny = -.1; return; }
-      const lead = I.qx ? I.qz - I.rz : 0, r = lead * (1 - smooth(60, 110, lead)); e.y = s * (2.92 - .016 * Math.max(0, I.t - SHOT)); e.p = .185; e.k = Math.tan(.40);
+      const lead = I.qx ? I.qz - I.rz : 0, r = lead * (1 - smooth(60, 110, lead)); e.y = s * (2.92 - .016 * Math.max(0, I.t - SHOT)); e.p = .185 - .075 * (I.look || 0); e.k = Math.tan(.40);
       frame(0, I.rx, .7, I.rz, -.55, .55, -.70, -.40); frame(1, 0, 0, 90, -.86, .86, -.9, .74); if (lead > 2) frame(2, I.qx, .7, I.rz + r, -.8, .8, -.7, .4); fit(e, F, lead > 2 ? 3 : 2, s * -.35, -.62, 46, 150);
     }
     return { step, reset() { S = {}; mode = 'close'; hold = run = 0; lw = 1; }, get mode() { return mode; } };
@@ -127,9 +127,9 @@
       for (const c of cars) try { c.L.icon = sprite(c.m); } catch (_) { c.L.icon = null; }
       for (const i of [0, 1]) if (T.score) T.score(i, '', '', 0); if (T.win) T.win(-1); if (T.reach) T.reach(0);
       if (V.storm) V.storm.free(); V.storm = null; T.wx = wx; if (wx) { wx.on = (type, d) => { if (V.on) V.on(type, d || {}); }; wx.set(kind, day, T, { calm: !!(g.matchMedia && g.matchMedia('(prefers-reduced-motion: reduce)').matches) }); }
-      if (kind.storm && FT.storm) { V.storm = FT.storm(V); V.storm.set(r, T, day); }
+      const make = kind.twist ? FT.chase : FT.storm; if (kind.storm && make) { V.storm = make(V); V.storm.set(r, T, day); }      // a challenge match: the hurricane (storm.js) or the tornado (chase.js)
       if (crowd) { T.crowd = crowd; lady = { on: day.starter >= 0, t: 0, at: 0, pose: 'stand' }; crowd.cast(T.people || [], { rnd: FT.rng(day.seed || Math.random() * 1e9 | 0), sun: T.env.sun, night: !!T.t.night, florida: !!T.t.florida, lamps: T.lamps, wx: { wet: Math.min(.9, (kind.rain || 0) * 1.2), empty: kind.storm ? 2 : 1 - (kind.crowd === undefined ? 1 : kind.crowd) }, crew: V.storm ? V.storm.crew : undefined, starter: day.starter === undefined ? -1 : day.starter, start: 9.9 }); }
-      for (const c of cams) { c.rig.reset(); Object.assign(c, { yaw: 0, tilt: 0, zoom: 1, grip: 0, vy: 0, vt: 0, idle: 99, back: false, still: false, end: 0, camV: 0 }); c.I.over = ''; }
+      for (const c of cams) { c.rig.reset(); Object.assign(c, { yaw: 0, tilt: 0, zoom: 1, grip: 0, vy: 0, vt: 0, idle: 99, back: false, still: false, end: 0, camV: 0 }); c.I.over = ''; c.I.look = kind.storm && !kind.twist ? 1 : 0; }
       /* cars parked along the track: six kinds at most, those already built first, and all of them ready before the lights so nothing has to be built during the run */
       extra = []; if (T.parked && T.parked.length && !kind.storm) { const all = FT.CARS.map(c => c.id).filter(id => !r.lanes.some(L => L.car.id === id)), have = all.filter(id => R.cars && R.cars[id]), kinds = [...have, ...all.filter(id => !have.includes(id))].slice(0, 6); extra = T.parked.map((p, i) => { const id = kinds[(i * 5 + 3) % kinds.length]; return { id, x: p[0], z: p[1], yaw: p[2] || 0, m: FT.carModel(R, id) }; }); }
       /* the last picture once in advance, two pixels large behind the curtain: sky, holes and the whole strip are painted, compiled and with the graphics chip before the finish needs them */
@@ -193,10 +193,22 @@
       const e = c.eye; e[0] = tx + Math.sin(Y) * Math.cos(P) * Q; e[1] = Math.sin(P) * Q; e[2] = tz - Math.cos(Y) * Math.cos(P) * Q;
       const vp = c.vp = M.mul(M.persp(2 * Math.atan(p.k), asp, Math.max(.5, Q * .12), Q + 260 + 460 * E), M.look(e, [tx, 0, tz], [0, 1, 0]));
       c.camV = dt > 0 && !fresh ? lerp(c.camV, clamp((tz - c.last) / dt, -80, 80) * (1 - E), .3) : 0; c.last = tz; c.tz = tz; c.x = tx; c.D = p.d; c.Q = Q; c.Y = Y; c.P = P; c.K = p.k; c.end = E; c.w = p.w;
-      // which stretch of the strip is in the picture. Seen from low down or from the side, tall things reach in from further away
-      const v = M.inv(vp), far = 260 + 440 * E, tall = 4 + 9 * Math.max(Math.abs(Math.sin(Y)), smooth(.8, .5, P)); let a = 1e9, b = -1e9; for (const [x, y] of corner) { const p = M.pt(v, [x, y, -1]), q = M.pt(v, [x, y, 1]), dy = q[1] - p[1], u = dy < -1e-3 ? clamp(-p[1] / dy, 0, 1) : 1, z = p[2] + (q[2] - p[2]) * u; a = Math.min(a, z); b = Math.max(b, z); }
+      stretch(c);
+    }
+    // which stretch of the strip is in the picture. Seen from low down or from the side, tall things reach in from further away
+    function stretch(c) {
+      const e = c.eye, v = M.inv(c.vp), far = 260 + 440 * c.end, tall = 4 + 9 * Math.max(Math.abs(Math.sin(c.Y)), smooth(.8, .5, c.P)); let a = 1e9, b = -1e9; for (const [x, y] of corner) { const p = M.pt(v, [x, y, -1]), q = M.pt(v, [x, y, 1]), dy = q[1] - p[1], u = dy < -1e-3 ? clamp(-p[1] / dy, 0, 1) : 1, z = p[2] + (q[2] - p[2]) * u; a = Math.min(a, z); b = Math.max(b, z); }
       c.z0 = Math.max(a, e[2] - far) - tall; c.z1 = Math.min(b, e[2] + far) + Math.max(9, tall);
     }
+    /* A picture somebody else has planned (chase.js, in its lead()): the camera stands at eye = [x, y, z] and looks at the place at = [x, y, z]; k = tan of half the lens, q = metres to the cars (what is nearer than a part of that fades away),
+       E 0..1 = how much it is a look back up the strip: the haze opens and it sees farther. What the player's finger and the tilt of the phone do is not in it: c.yaw, c.tilt, c.zoom, c.grip, c.I.ty, c.I.tp. V.shaking = how hard the picture shakes, 0..1 */
+    V.place = (c, eye, at, k, q, E, dt) => {
+      const e = c.eye, dx = at[0] - eye[0], dy = at[1] - eye[1], dz = at[2] - eye[2], l = Math.hypot(dx, dy, dz) || 1; e[0] = eye[0]; e[1] = eye[1]; e[2] = eye[2]; c.Y = Math.atan2(-dx, dz); c.P = -Math.asin(dy / l); c.Q = c.D = q; c.K = k; c.end = E; c.w = 0;
+      c.camV = dt > 0 && !fresh ? clamp((at[2] - c.last) / dt, -80, 80) * (1 - E) : 0; c.last = at[2]; c.tz = at[2]; c.x = at[0]; c.vp = M.mul(M.persp(2 * Math.atan(k), W / H, Math.max(.5, q * .12), q + 260 + 460 * E), M.look(e, at, [0, 1, 0])); stretch(c);
+    };
+    // one picture for both players: the second camera is the first one
+    V.share = () => { const a = cams[0], b = cams[1]; for (const n of ['tz', 'x', 'Y', 'P', 'Q', 'K', 'D', 'end', 'w', 'camV', 'last', 'z0', 'z1']) b[n] = a[n]; for (let i = 0; i < 3; i++) b.eye[i] = a.eye[i]; b.vp = a.vp; };
+    Object.defineProperty(V, 'shaking', { get: () => trauma });
 
     /* ---- the light on the road where the front tires belong: painted once, one strip a lane, over the road and under the car. It is there to be found, not to be noticed ---- */
     let shine = null; const PRE = .18, STRIP = .46;
@@ -218,7 +230,7 @@
       const list = [], bulbs = race.lanes.map(L => ({ pre: L.pre || (L.step === 'staged' || L.step === 'set'), stg: L.stg, amber: L.amber, green: L.green, red: L.red })); if (bulbs.length < 2) bulbs.push({ pre: false, stg: false, amber: 0, green: false, red: false });
       if (T.lights) T.lights(bulbs); const tr = T.tree || [0, 2.4, 12];
       const spots = t => !t ? [] : typeof t[0] === 'number' ? [t] : t;                                              // first drafts of the cars keep a single lamp
-      cars.forEach(c => { const L = c.L, p = Math.max(L.brake ? .95 : 0, night ? .5 : 0), y = c.squat, tail = spots(c.m.tail), head = spots(c.m.head); if (!tail.length) return;
+      cars.forEach(c => { if (c.gone || c.fling) return; const L = c.L, p = Math.max(L.brake ? .95 : 0, night ? .5 : 0), y = c.squat, tail = spots(c.m.tail), head = spots(c.m.head); if (!tail.length) return;
         if (p > .02) { for (const q of tail) for (const s of q[0] ? [1, -1] : [1]) if (fx && fx.glow) fx.glow(c.x + q[0] * s, q[1] + y, c.z + q[2] - .06, q[3] * (night ? 1.15 : .8), [1, .16, .08], p * (night ? 1 : .55), night ? 1.7 : 0); const q = tail[0]; if (q) list.push({ x: c.x, y: q[1], z: c.z + q[2] - .3, r: 1 * p, g: .13 * p, b: .07 * p, range: night ? 7 : 3.4 }); }
         if (night) for (const q of head) for (const s of [1, -1]) if (fx && fx.glow) { fx.glow(c.x + q[0] * s, q[1] + y, c.z + q[2] + .06, q[3], [1, .94, .74], .6, 0); fx.glow(c.x + q[0] * s * 1.2, .05, c.z + q[2] + 4.2, .01, [1, .93, .72], .5, 3.6); } });
       const sum = bulbs.reduce((a, b) => { if (b.green) a[1] += 1; if (b.red) a[0] += 1; if (b.amber) { a[0] += .5 * b.amber; a[1] += .33 * b.amber; } return a; }, [0, 0]); if (sum[0] + sum[1] > 0) list.push({ x: tr[0], y: tr[1], z: tr[2], r: Math.min(1, sum[0]), g: Math.min(1, sum[1]), b: .05, range: night ? 15 : 8 });
@@ -235,11 +247,11 @@
     // a hole in whatever stands between the camera and the cars (gl.js), only when the view is turned or low: straight from behind nothing can be in the way
     function holes(c, two, v) {
       const k = Math.max(smooth(.25, .6, Math.abs(Math.sin(c.Y / 2)) * 2), smooth(.70, .52, c.P)); if (k <= 0) return null; X.fill(0); X[3] = X[7] = 100; R.near = k * Math.min(30, c.Q * .6);      // a car that is not there, or behind the camera, needs no hole. Without the 100 its hole would be everywhere
-      cars.forEach((q, i) => { const p = M.pt(c.vp, [q.x, .7, q.z]); if (p[3] < 3) return; const s = i * 4; X[s] = two ? (p[0] * 2 + (v ? -1 : 1) + 1) / 4 * W + (v ? W / 2 : 0) : (p[0] + 1) / 2 * W; X[s + 1] = (p[1] + 1) / 2 * H; X[s + 2] = p[3] * c.K * 2 / H / (4.4 * k); X[s + 3] = 1 / (p[3] - 2); }); return X;
+      cars.forEach((q, i) => { if (q.gone) return; const f = q.fling || NONE, p = M.pt(c.vp, [q.x + f.x, .7 + f.y, q.z + f.z]); if (p[3] < 3) return; const s = i * 4; X[s] = two ? (p[0] * 2 + (v ? -1 : 1) + 1) / 4 * W + (v ? W / 2 : 0) : (p[0] + 1) / 2 * W; X[s + 1] = (p[1] + 1) / 2 * H; X[s + 2] = p[3] * c.K * 2 / H / (4.4 * k); X[s + 3] = 1 / (p[3] - 2); }); return X;
     }
     V.frame = dt => {
       if (!race || !T) return; if (!race.paused) t += dt; const live = race.paused ? 0 : dt, night = !!(T.t && T.t.night); trauma = Math.max(0, trauma - dt * 1.9); T.time = t;
-      const tip = FT.tilt && FT.tilt.state === 'on' ? FT.tilt.read(dt) : still; cars.forEach(c => body(c, live)); aim(0, dt, tip); if (duo) aim(1, dt, tip); else cams[1].vp = cams[0].vp; if (T.reach) T.reach(cams[0].end); since = cams[0].end > 0 ? since + live : 0; T.since = since; if (T.heaven && T.heaven.work && since === 0) T.heaven.work(1.5);
+      const tip = FT.tilt && FT.tilt.state === 'on' ? FT.tilt.read(dt) : still; cars.forEach(c => body(c, live)); aim(0, dt, tip); if (duo) aim(1, dt, tip); else cams[1].vp = cams[0].vp; if (V.storm && V.storm.lead) V.storm.lead(live); if (T.reach) T.reach(cams[0].end); since = cams[0].end > 0 ? since + live : 0; T.since = since; if (T.heaven && T.heaven.work && since === 0) T.heaven.work(1.5);
       if (wx) { wx.update(live, { cams, cars, phase: race.phase, win: cams[0].end, duo }); T.wind = wx.wind || T.wind; T.flash = wx.flash || 0; mood.wind = T.wind; if (fx) fx.wind = T.wind; } if (V.storm) V.storm.update(live); if (crowd) people(live); const env = bright(T);
       if (fx) {
         const li = lights(night); if (fx.lights) fx.lights(li);
@@ -251,8 +263,8 @@
         const c = cams[v], vp = two ? M.mul([2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, v ? -1 : 1, 0, 0, 1], c.vp) : c.vp, rect = two ? [v ? W / 2 : 0, 0, W / 2, H] : [0, 0, W, H];
         R.xray = holes(c, two, v); R.begin(vp, c.eye, env, rect); if (T.sky) T.sky(vp, c.eye, c); T.draw(c.z0, c.z1, smooth(12, 58, Math.abs(c.camV))); if (crowd) crowd.draw(c, c.z0, c.z1, v); if (V.storm) V.storm.draw(vp, c.eye, c, env); if (c.z0 < 6 && c.z1 > -6 && race.phase !== 'done') glow(v ? 0 : live, night);
         for (const e of extra) if (e.z > c.z0 && e.z < c.z1) { if (!e.m || c.end && Math.abs(e.z - c.eye[2]) > 230) continue; FT.drawCar(R, e.m, { x: e.x, y: .02, z: e.z, yaw: e.yaw, v: 0 }, T.env); }
-        R.marking = true; for (const k of cars) if (k.z > c.z0 - 4 && k.z < c.z1 + 4) { const q = k.fling || NONE; if (k.burnt) soot(env, k.burnt); FT.drawCar(R, k.m, { x: k.x + q.x, y: q.y, z: k.z + q.z, yaw: k.yaw + q.yaw, pitch: k.pitch + q.pitch, roll: k.roll + q.roll, squat: k.squat, wr: k.wr, wf: k.wf, v: k.L.burn || k.L.step === 'set' ? Math.max(k.L.s.v, k.L.s.spin * 34) : k.L.s.v, brake: k.L.brake ? 1 : 0, lamps: k.burnt ? 0 : night || kind.dark > .35 ? 1 : 0, number: k.L.cfg.number }, env); if (k.burnt) soot(env, 0); } R.marking = false;
-        if (T.glow) T.glow(vp, c.eye, c); if (fx) fx.draw(vp, c.eye, env); if (wx) wx.draw(vp, c.eye, c, env);
+        R.marking = true; for (const k of cars) if (!k.gone && (k.fling || k.z > c.z0 - 4 && k.z < c.z1 + 4)) { const q = k.fling || NONE; if (k.burnt) soot(env, k.burnt); FT.drawCar(R, k.m, { x: k.x + q.x, y: q.y, z: k.z + q.z, yaw: k.yaw + q.yaw, pitch: k.pitch + q.pitch, roll: k.roll + q.roll, squat: k.squat, wr: k.wr, wf: k.wf, v: k.L.burn || k.L.step === 'set' ? Math.max(k.L.s.v, k.L.s.spin * 34) : k.L.s.v, brake: k.L.brake ? 1 : 0, lamps: k.burnt ? 0 : night || kind.dark > .35 ? 1 : 0, number: k.L.cfg.number }, env); if (k.burnt) soot(env, 0); } R.marking = false;
+        if (T.glow) T.glow(vp, c.eye, c); if (fx) fx.draw(vp, c.eye, env); if (T.heaven && T.heaven.beams) T.heaven.beams({ vp, eye: c.eye, c, env, time: t, flash: T.flash || 0, kind, cars }); if (wx) wx.draw(vp, c.eye, c, env);
       }
       R.xray = null; cars.forEach((c, i) => { c.vp0 = cams[duo ? i : 0].vp; }); rival(); fresh = 0;
     };

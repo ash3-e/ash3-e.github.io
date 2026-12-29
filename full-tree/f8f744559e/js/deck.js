@@ -6,6 +6,7 @@
      FT.deck.shifter(el, 'gn', { size, gear, lit })  one shifter to look at, anywhere; the result has go(gear), nudge('top') and step(dt) to move it
      FT.deck.kind('gn')            how it shifts, for the sound: 'ratchet', 'column', 'console' or 'stick'
      FT.deck.gauge(0)              the rev counter over the car of player 1 as it is right now: { box: [x, y, w, h] in the picture, on, word }, null while there is none
+     FT.deck.storm(0)              what the storm of a challenge match has to say to player 1: { word, shown 0..1, got: it has him }, null while he is quick enough
    One touch on the shifter is one gear, at the moment of the touch: on.shift is called right there, and the lever sets off in the same frame. The rest of the way it finds by itself
    (steer() lays out the way through the gate, glide() is the spring that takes it along). Nothing waits for the finger to go up again, and no finger blocks another one.
    A finger on the shifter is told as well for as long as it stays: on.button(lane, true or false, time). On the line that is the brake, everywhere else it means nothing.
@@ -408,16 +409,17 @@
       u.msg = at(el('well dk-msg', A), 13, my, W - 26, mh); u.text = el('dk-text', u.msg); u.fit = [mh * .70, W - 26 - 22];
       cy = my + mh + R(7, 11); maxW = W * .265; L = treeSize(bottom - cy, maxW); const ch = bottom - cy, gx = Math.round(clamp(W * .026, 8, 16)), rem = x1 - x0 - L.w - gx * 2, gw = Math.max(120, Math.round(rem * .54)), sw = rem - gw, lefty = st.o.lefty;
       tx = x0 + (lefty ? gw : sw) + gx; const sc = Math.round((lefty ? x1 - sw : x0) + sw / 2), lh = Math.round(clamp(ch * .25, 36, 60)), D = Math.round(Math.min(sw, ch - lh - 6)), gap = ch - lh - D;
-      light(p, A, Math.round(sc - sw / 2), cy, sw, lh, k); if (gap > 22) chevrons(p, A, sc, cy + lh, gap, k); shifter(p, A, sc, bottom - D / 2, D, k); gas(p, A, lefty ? x0 : x1 - gw, cy, gw, ch, k); p.box = [tx + L.w / 2, my + mh / 2];
+      light(p, A, Math.round(sc - sw / 2), cy, sw, lh, k); if (gap > 22) chevrons(p, A, sc, cy + lh, gap, k); shifter(p, A, sc, bottom - D / 2, D, k); gas(p, A, lefty ? x0 : x1 - gw, cy, gw, ch, k); p.box = [tx + L.w / 2, my + mh / 2]; p.dark = [[7, cy - 4, (lefty ? x1 - sw : tx) - 10, ch + 8], [lefty ? tx + L.w + 3 : x1 - gw - 3, cy - 4, W - 7 - (lefty ? tx + L.w + 3 : x1 - gw - 3), ch + 8]];
     } else {
       const dh = R(27, 34); cy = hy + dh + R(7, 11); maxW = W * .235; L = treeSize(bottom - cy, maxW); const ch = bottom - cy, gx = Math.round(clamp(W * .022, 7, 14)), sw = Math.floor((x1 - x0 - L.w - gx * 2) / 2), bw = 17, cw = sw - bw - 5, ld = 25; tx = x0 + sw + gx; st.label = at(el('label dk-mid', A), tx - 6, hy, L.w + 12, dh);
       st.pl.forEach((p, i) => {
         const x = i ? x1 - sw : x0, cx = i ? x + bw + 5 : x, bx = i ? x : x + cw + 5, u = p.ui, D = Math.round(Math.min(cw, (ch - 7) * .5)), gy = cy + D + R(7, 12); u.msg = at(el('well dk-msg two ' + p.hue, A), x, hy, sw, dh); u.text = el('dk-text', u.msg); u.fit = [dh * .60, sw - 8];
-        shifter(p, A, Math.round(cx + cw / 2), cy + D / 2, D, k); gas(p, A, cx, gy, cw, bottom - gy, k); bar(p, A, bx, cy + ld + 4, bw, bottom - cy - ld - 4, k); light(p, A, bx + bw / 2 - ld / 2 + (i ? 3 : -3), cy - 1, ld, ld, k, true); p.box = [W / 2, hy + dh / 2, gy - 4];
+        shifter(p, A, Math.round(cx + cw / 2), cy + D / 2, D, k); gas(p, A, cx, gy, cw, bottom - gy, k); bar(p, A, bx, cy + ld + 4, bw, bottom - cy - ld - 4, k); light(p, A, bx + bw / 2 - ld / 2 + (i ? 3 : -3), cy - 1, ld, ld, k, true); p.box = [W / 2, hy + dh / 2, gy - 4]; p.dark = [[x - 6, cy - 4, sw + 10, bottom - cy + 8]];
       });
     }
     const ty = Math.round(cy + (bottom - cy - L.h) / 2); T.L = L; place(art('blob', L.w + 34, L.h + 30, .5), '', A, tx - 17, ty - 10); place(art('tree', bottom - cy, maxW, k), '', A, tx, ty);
     T.cv = sheet(L.w + 80, L.h + 80, k); T.cv.className = 'dk-a'; A.append(at(T.cv, tx - 40, ty - 40)); T.c = T.cv.getContext('2d'); T.own = [0, 1].map(i => at(el('dk-own', A), tx + L.X[i] - L.cw / 2 - 1, ty - 1, L.cw + 2, L.h + 2));
+    for (const p of st.pl) { p.ui.dead = el('dk-dead', A); for (const [x, y, w, h] of p.dark) at(el('', p.ui.dead), x, y, w, h); }
     for (const p of st.pl) { const [mid, top, split] = p.box, left = st.n > 1 ? p.i === 0 : !st.o.lefty; if (st.n > 1) { at(p.zs, left ? 0 : mid, top, mid, split - top); at(p.zg, left ? 0 : mid, split, mid, H - split); } else { at(left ? p.zs : p.zg, 0, top, mid, H - top); at(left ? p.zg : p.zs, mid, top, W - mid, H - top); } }
     st.race = null;
   }
@@ -481,7 +483,7 @@
     early: ['Too soon. Brake on again', 'TOO SOON', 'hot', 1],
     mark: ['Right on the mark. Stay on it', '', 'go'], boost: ['Good launch. Stay on it', '', 'go'], sag: ['A little low. More GAS next time', '', 'go'], dry: ['No boost yet. Rev up sooner', 'NO BOOST'], perfect: ['Perfect light', 'PERFECT', 'go'], bog: ['Bogged. More revs next time', 'BOGGED'], spin: ['Spinning. Fewer revs next time', 'SPINNING'],
     hold: ['Hold it. Shift on the light', ''], top: ['Top gear. Hold it to the end', ''], gas: ['Back on the gas', 'ON THE GAS', 'hot'], shift: ['SHIFT', 'SHIFT', 'hot'], late: ['SHIFT NOW', 'SHIFT NOW', 'bad'], lift: ['Lift, then shift', 'LIFT FIRST', 'hot', 1],
-    red: ['Red light. Too early', 'RED LIGHT', 'bad', 1], blown: ['Engine let go', 'ENGINE GONE', 'bad', 1], end: ['Through the lights', ''], win: ['Win light. That one is yours', 'WINNER', 'go', 1], lose: ['They got there first', ''], tie: ['Dead even', 'DEAD EVEN', '', 1], out: ['Too quick for the dial. Broke out', 'BROKE OUT', 'bad', 1], none: ['', '']
+    caught: ['Too slow. The storm has you', 'CAUGHT', 'bad', 1], red: ['Red light. Too early', 'RED LIGHT', 'bad', 1], blown: ['Engine let go', 'ENGINE GONE', 'bad', 1], end: ['Through the lights', ''], win: ['Win light. That one is yours', 'WINNER', 'go', 1], lose: ['They got there first', ''], tie: ['Dead even', 'DEAD EVEN', '', 1], out: ['Too quick for the dial. Broke out', 'BROKE OUT', 'bad', 1], none: ['', '']
   };
   // how the burnout went, with the grip it earned
   const TIRES = { sticky: ['Sticky tires, ', 'STICKY ', 'go'], hot: ['Hot tires, ', 'HOT ', 'go'], warm: ['Warm tires, ', 'WARM ', 'hot'], cold: ['Cold tires, easy on the launch', 'COLD ', 'bad'] };
@@ -494,7 +496,7 @@
   }
   function words(p, L, race) {
     const s = L.s, c = L.car, o = st.o, m = p.m, r = race.result, pro = race.cfg && race.cfg.tree === 'pro', u = L.burn;
-    if (L.blown || s.blown) return SAY.blown; if (L.red && m.redT < 2.6) return SAY.red;
+    if (L.caught) return SAY.caught; if (L.blown || s.blown) return SAY.blown; if (L.red && m.redT < 2.6) return SAY.red;
     if (L.step === 'done' || race.phase === 'done') { if (!r || r.why === 'solo') return SAY.end; if (r.why === 'breakout' && r.lanes && r.lanes[p.lane] && r.lanes[p.lane].out && r.winner !== p.lane) return SAY.out; return r.winner === p.lane ? SAY.win : r.winner < 0 ? SAY.tie : L.red ? SAY.red : SAY.lose; }
     if (L.step === 'go') {
       if (L.lift) return SAY.lift; const self = o.autoshift || L.auto; if (L.shiftNow && !self) return s.rpm > c.red ? SAY.late : SAY.shift;
@@ -518,10 +520,10 @@
 
   /* ---- every frame ---- */
   function fresh(race) {                                               // a new race or a new size: forget what is on show and look again
-    st.race = race; const c = race.cfg || {}, L = race.lanes, tree = c.tree === 'pro' ? 'PRO' : 'FULL';
+    st.race = race; st.twist = !!(FT.weather && FT.weather.of((race.cfg || {}).day).twist); const c = race.cfg || {}, L = race.lanes, tree = c.tree === 'pro' ? 'PRO' : 'FULL';
     for (const p of st.pl) {
       const who = 'p' + (p.i + 1), i = L.findIndex(l => ((l.cfg || {}).who) === who); p.lane = st.o.lanes ? st.o.lanes[p.i] : i >= 0 ? i : Math.min(p.i, L.length - 1);
-      const k = L[p.lane] || {}; if (k.car) { lever(p, k.car.id, k.car.gears.length, Math.min(2.25, st.art.k)); if (p.ui.reel) drum(p.ui, k.car.gears.length, st.n > 1); } p.sweep = 9; p.after = 0; if (p.of !== race) { p.of = race; p.m = { step: '', t: 0, redT: 9, red: false, rpm: 0, gap: 0, blown: false, edge: false, grip: 0, ten: 0, pop: 0, verdict: null, overT: 9, in: false, inT: 0, near: 0, felt: 0, brake: false, up: 0, shot: null, shotT: 9 }; }
+      const k = L[p.lane] || {}; if (k.car) { lever(p, k.car.id, k.car.gears.length, Math.min(2.25, st.art.k)); if (p.ui.reel) drum(p.ui, k.car.gears.length, st.n > 1); } p.sweep = 9; p.after = 0; if (p.of !== race) { p.of = race; p.m = { step: '', t: 0, redT: 9, red: false, rpm: 0, gap: 0, blown: false, edge: false, grip: 0, ten: 0, pop: 0, verdict: null, overT: 9, in: false, inT: 0, near: 0, felt: 0, brake: false, up: 0, shot: null, shotT: 9, low: false, fear: 0, beat: 0, warn: '', at: 0, gotT: -1, toldT: -9 }; }
       if (FT.handicap && c.type === 'bracket' && L.length > 1) p.m.gap = FT.handicap(c, p.lane) - FT.handicap(c, 1 - p.lane); p.chev = -1; p.barN = -1; p.bars = null;
     }
     const mine = st.pl[0].lane, dial = c.type === 'bracket' && L[mine] && (FT.dialOf ? FT.dialOf(c, mine) : (L[mine].cfg || {}).dial);
@@ -551,10 +553,10 @@
     // words and numbers
     const w = words(p, L, race), on = o.guide || w[3]; let text = w[two ? 1 : 0], tone = w[2] || '', cap = '', val = ''; m.rpm = Math.round(s.rpm / 10) * 10;
     if (!p.down) show(u.glow, o.guide && (w[4] || L.step === 'creep' && (b ? !b.on : !auto && m.overT > 1)) ? st.calm ? .4 : w === SAY.go ? 1 : Math.round((.5 - .5 * Math.cos(race.now * 5)) * 12) / 20 : 0);           // the gas asks to be pressed
-    if (L.step === 'go' || L.step === 'done') { if (L.rt != null && m.t < 2.4 && L.step === 'go') { cap = L.red ? 'RED' : 'RT'; val = rtx(L, race); } else { cap = 'ET'; val = L.blown || s.blown ? '-.--' : (L.clock || 0).toFixed(L.step === 'done' ? 3 : 2); } } else { cap = 'GRIP'; val = pct(b ? m.grip : L.heat); }
+    if (L.step === 'go' || L.step === 'done') { if (L.rt != null && m.t < 2.4 && L.step === 'go') { cap = L.red ? 'RED' : 'RT'; val = rtx(L, race); } else { cap = 'ET'; val = L.blown || s.blown || L.caught ? '-.--' : (L.clock || 0).toFixed(L.step === 'done' ? 3 : 2); } } else { cap = 'GRIP'; val = pct(b ? m.grip : L.heat); }
     if (two) { if (!text || !on) { text = cap + ' ' + val; tone = L.red && cap === 'RED' ? 'bad' : ''; } tell(u, text); } else { say(u.unit, cap); say(u.num, val); flag(u.chip, 'warn', cap === 'RED'); if (on) tell(u, text); show(u.text, on ? 1 : 0); }
     if (u.tone !== tone && (two || on)) { u.tone = tone; u.msg.dataset.tone = tone; }
-    if (u.bar) revBar(p, L);
+    if (u.bar) revBar(p, L); flag(u.dead, 'on', L.caught);
     const back = L.step === 'done' && m.t > .7; moveLever(p, dt, back ? 0 : gearOf(s), back); movePedal(p, dt);      // after the run it wanders back to first
   }
   const topRpm = c => Math.ceil((c.red + 350) / 500) * 500;
@@ -593,7 +595,7 @@
   const COLD = '#020c1c', RED = ['#ffe0d4', '#ff7a5c', '#f02818'], INKS = [[SKY, COLD], [HOT, DARK], [YEL, DARK], [GRN, '#04200a'], [RED, '#240404']], wide2 = ch => ch === ' ' ? Array(14).fill('00000') : twice(smallRows(5)(ch));
   let F = null; const fonts = () => F || (F = { num1: INKS.map(q => font(bigRows, 12, 4, q[0], q[1])), num2: INKS.map(q => font(ch => twice(bigRows(ch)), 24, 4, q[0], q[1])), end1: INKS.map(q => font(smallRows(5, 1), 7, 0, q[0], q[1])), end2: INKS.map(q => font(wide2, 14, 0, q[0], q[1])), yel: font(bigRows, 12, 4, YEL, DARK), sky: font(bigRows, 12, 4, SKY, '#020c1c'), hot: font(bigRows, 12, 4, HOT, DARK), whtS: font(smallRows(5, 1), 7, 0, WHT, '#0c0f14'), grnS: font(smallRows(5, 1), 7, 0, GRN, '#04200a'), redS: font(smallRows(5, 1), 7, 0, ['#ffd0c0', '#ff6a50', '#f02818'], '#240404'), tiny: font(smallRows(3), 5, 0, ['#ffffff', '#d8dee6'], '#0c0f14') });
   // letters are painted when they are first needed. The ones for the launch are done in the menu (warm), or else one a frame during the burnout: at the launch no frame may be late
-  const letters = two => { const f = fonts(), E = two ? f.end1 : f.end2, revs = '0123456789UNDERO V', light = 'RT .0123456789'; return [[f.redS, 'RED -.0123456789'], [f.whtS, light], [f.grnS, light], [E[0], 'NO BOOST YET'], [E[1], revs], [E[2], revs], [E[3], 'ON THE MARK']].flatMap(([q, s]) => [...new Set(s)].map(ch => [q, ch])).filter(([q, ch]) => !q.has(ch)); };
+  const letters = (two, hunt) => { const f = fonts(), E = two ? f.end1 : f.end2, revs = '0123456789UNDERO V', light = 'RT .0123456789'; return [...(hunt ? two ? [[f.end2[4], 'CAUGHTRY'], [f.end2[1], 'HURY'], [f.end2[0], 'HURY']] : [[f.end2[4], "CAUGHTSEPONI'L W"], [f.end2[1], "STEPONI'CL W"]] : []), [f.redS, 'RED -.0123456789'], [f.whtS, light], [f.grnS, light], [E[0], 'NO BOOST YET'], [E[1], revs], [E[2], revs], [E[3], 'ON THE MARK']].flatMap(([q, s]) => [...new Set(s)].map(ch => [q, ch])).filter(([q, ch]) => !q.has(ch)); };
 
   /* A curved bar. side 1 = hugs the left edge, -1 = the right. Every pixel knows its value, so filling it is a matter of repainting a few. */
   function dial(o) {
@@ -662,9 +664,10 @@
     // the middle of its lower edge belongs over the car, a little in front of the windshield. In the picture, below the strip, and for two players on their own half and clear of the tree
     const c = U.c, two = st.n > 1, v = FT.app && FT.app.view, at = v && v.spot && v.spot(q.p.lane), sx = at ? (at[0] - U.ox) / HP : U.vw * (q.p.lane ? .69 : .31), sy = at ? (at[1] - U.oy) / HP : U.vh * .65, half = U.vw / 2, a = T.ax + 1, b = T.w - T.ax + 1, left = sx < half;
     const x = two ? left ? clamp(sx, a, half - b - 8) : clamp(sx, half + a + 8, U.vw - b) : clamp(sx, a, U.vw - b), y = clamp(sy - 20, U.sy + (st.race.lanes.length > 1 ? 35 : 19) + T.h, U.vh - 2);
-    if (q.lx === undefined) { q.lx = x; q.ly = y; q.up = 0; } const e = Math.min(1, dt * 10); q.lx += (x - q.lx) * e; q.ly += (y - q.ly) * e; q.up += dt; let X = Math.round(q.lx), Y = Math.round(q.ly); const pop = t => st.calm ? 1 : 1 - .4 * clamp(1 - t / .12, 0, 1);
+    if (q.lx === undefined) { q.lx = x; q.ly = y; q.up = 0; } const e = said && st.twist ? 0 : Math.min(1, dt * 10); /* a tornado turns the camera round the cars while the word is up: then it stays where it was */ q.lx += (x - q.lx) * e; q.ly += (y - q.ly) * e; q.up += dt; let X = Math.round(q.lx), Y = Math.round(q.ly); const pop = t => st.calm ? 1 : 1 - .4 * clamp(1 - t / .12, 0, 1);
     if (said) {
       const [t0, t1, k] = m.shot, W = two ? F.end1[k] : F.end2[k], lh = two ? 9 : 17, wd = (Math.max(W.width(t0), W.width(t1)) >> 1) + 2, s = pop(m.shotT), gx = q.x + q.gears.dx, gw = q.gears.L[0].width; Y -= Math.min(T.h >> 1, lh + (two ? 6 : 8)); X = two ? q.right ? clamp(X, half + wd + 1, gx - wd - 1) : clamp(X, gx + gw + wd + 1, half - wd - 1) : clamp(X, gx + gw + wd + 1, U.vw - U.speed.W - wd + 9);      // clear of the gears, the speed dial (it curves away at this height) and the other half
+      if (m.fear > 0 && m.at < Y + lh && m.at + 15 > Y - lh) { q.on = false; return; }      // on a small phone the warning of the storm stands in the same place, and that is more urgent
       q.box = [X - wd, Y - lh, wd * 2, lh * 2];
       c.globalAlpha = clamp((WORD - m.shotT) / .16, 0, 1); c.setTransform(s, 0, 0, s, X, Y); W(c, 0, 1 - lh, t0, 'c'); W(c, 0, 1, t1, 'c');
     } else {
@@ -675,6 +678,20 @@
   }
   const GAUGE = { rpm: 0, lo: 0, hi: 0, best: 0, spool: null, near: 0, on: false };
 
+  /* ---- the storm of a challenge match ---- It takes whoever falls too far behind (race.js: L.slack, 1 = on time .. 0 = it has him). When half of that is used up, one line high in the picture that breathes
+     slowly, red near the end, and gone when he has caught up. The words are about what he can do, if there is anything he can do. When it has him: one word, no time, no gauges, and his side of the panel goes dark */
+  const WARN = .5, FINE = .58, GOT = 2.6;
+  function storm(U, q, L, race, y, dt) {
+    const m = q.p.m, s = L.s, c = U.c, two = st.n > 1, was = m.low, ink = F.end2, mid = two ? Math.round(U.vw * (q.right ? .75 : .25)) : U.vw >> 1, line = L.step === 'set' && L.green;
+    m.low = !L.caught && !L.over && race.phase !== 'done' && (line || L.step === 'go') && L.slack < (was ? FINE : WARN); if (m.low && !was && race.now - m.toldT > 2) { m.toldT = race.now; buzz([14, 60, 14]); }
+    m.fear = L.caught ? 0 : clamp(m.fear + (m.low ? dt / .2 : -dt / .3), 0, 1); if (m.low) m.warn = two ? 'HURRY' : line || (!s.gas && s.pend < 0 && !s.blown) ? 'STEP ON IT' : st.twist ? "IT'S CLOSE" : 'TOO SLOW';
+    if (m.fear > 0) {
+      const bad = L.slack < .25; m.beat = (m.beat + dt * mix(1.8, 1, clamp(L.slack / WARN, 0, 1))) % 1; c.globalAlpha = m.fear * (st.calm ? 1 : .84 + .16 * Math.cos(m.beat * 6.2832)); ink[bad ? 4 : two && q.p.i ? 0 : 1](c, mid + (two ? q.right ? -4 : 4 : 0), m.at = L.step === 'set' ? U.vh - 19 : y, m.warn, 'c'); c.globalAlpha = 1;      // on the line the launch gauge is up there: then it stands at the bottom, right over the pedal
+    }
+    if (!L.caught) return; if (m.gotT < 0) { m.gotT = 0; buzz([120, 40, 200]); } else m.gotT += dt; if (m.gotT > GOT) return;
+    const z = (two || U.vh < 195 ? 1 : 2) * (st.calm ? 1 : 1 - .4 * clamp(1 - m.gotT / .12, 0, 1)); c.globalAlpha = clamp((GOT - m.gotT) / .3, 0, 1); c.setTransform(z, 0, 0, z, mid, y + (two || U.vh < 195 ? 8 : 16)); ink[4](c, 0, -7, 'CAUGHT', 'c'); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1;
+  }
+
   function gauges(race) {                                              // made for these cars and this screen size
     const U = st.U; if (!U) return; fonts(); const two = st.n > 1, h = clamp(U.vh - 56 - 19, 60, 158), R = Math.max(h * .66, 60); U.y = U.vh - 18 - h; U.set = [];
     for (const p of st.pl) {
@@ -683,7 +700,7 @@
       const T = U.set[U.set.length - 1].tach; if (T) T.draw(Object.assign(GAUGE, { rpm: c.idle, lo: L.band.lo, hi: L.band.hi, best: L.band.best, spool: L.spool, near: 0, on: st.calm }));      // the first time takes longest, so not in front of everybody
     }
     if (!two && U.set.length) { const c = race.lanes[st.pl[0].lane].car, top = Math.ceil(((c.idealMph || c.mph) * 1.06 + 4) / 20) * 20; U.speed = dial({ h, side: -1, R, w0: 6, w1: 11, top, red: 1e9, step: 20, sub: 10, div: 1, ramp: ['#fff6a8', '#ffdc2c', '#ffc000', '#d88c00'] }); } else U.speed = null;
-    U.soon = letters(two);
+    U.soon = letters(two, race.hunt);
     // the strip from start to finish: one road per lane, the left lane on top, each with its own car on it
     const w = U.vw - 30, P = new FT.Px(w, 33), x0 = U.x0 = 38, x1 = U.x1 = w - 6, mid = Math.round((x0 + x1) / 2); U.strip = P.cv; U.sx = 27; U.sy = 3;
     for (let i = 0; i < race.lanes.length; i++) { const y = 13 + i * 16, p = st.pl.find(q => q.lane === i), col = p ? p.i ? '#4aa8ff' : '#ff8c1f' : '#aab2be'; P.rect(0, y, w, p ? 4 : 3, '#08090c').rect(1, y + 1, w - 2, p ? 2 : 1, col).rect(x0, y, 1, 3, '#ffffff'); }
@@ -699,17 +716,17 @@
     for (const q of U.set) {
       const p = q.p, L = race.lanes[p.lane], s = L.s, m = p.m, going = L.step === 'go' || L.step === 'done', d = q.d, t = clamp(s.rpm / d.top, 0, 1), hot = going && !!L.shiftNow && !s.blown, side = q.right ? 'r' : '', b = L.burn, e = U.speed;
       // on the line there is one gauge to look at, the one over the car: the big ones slide out to the sides and come back when it leaves
-      const to = fin > 0 ? 1 : b || going || !q.tach ? 0 : 1; q.away = st.calm ? to : clamp(q.away + (to ? dt : -dt) / .22, 0, 1); const gone = sm(0, 1, q.away), out = Math.round(gone * (d.W + 24)), x = q.x + (q.right ? out : -out), y = U.y, low = vh - 15 + Math.round(gone * 18), tiny = low + 6;
+      const to = fin > 0 || L.caught ? 1 : b || going || !q.tach ? 0 : 1; q.away = st.calm ? to : clamp(q.away + (to ? dt : -dt) / .22, 0, 1); const gone = sm(0, 1, q.away), out = Math.round(gone * (d.W + 24)), x = q.x + (q.right ? out : -out), y = U.y, low = vh - 15 + Math.round(gone * 18), tiny = low + 6;
       if (q.away < 1) {
         fill(d, t, hot && (st.calm || !(race.now * 12 & 1))); alarm(d, !!(b && m.edge && !b.out && b.tip > 0 && (st.calm || (race.now * 11 & 1)))); c.putImageData(d.im, x, y); c.drawImage(q.gears.L[Math.min(gearNow(p, s), q.gears.L.length - 1)], x + q.gears.dx, y + q.gears.dy); needle(U, d, x, y, t, going ? '#ff4428' : '#ffffff');
       }
-      const big = q.right ? f.sky : f.yel, v = Math.round(speedOf(L)), clock = (L.clock || 0).toFixed(L.step === 'done' ? 3 : 2), dead = L.blown || s.blown, X = two ? q.right ? vw - 6 : 28 : vw >> 1, al = two ? side : 'c';
+      const big = q.right ? f.sky : f.yel, v = Math.round(speedOf(L)), clock = (L.clock || 0).toFixed(L.step === 'done' ? 3 : 2), dead = L.blown || s.blown || L.caught, X = two ? q.right ? vw - 6 : 28 : vw >> 1, al = two ? side : 'c';
       if (going) { big(c, X, top, dead ? '-.--' : clock, al); if (L.rt != null) (L.red ? f.redS : FT.isPerfect && FT.isPerfect(race.cfg, L.rt) ? f.grnS : f.whtS)(c, X, top + 17, (L.red ? 'RED ' : 'RT ') + rtx(L, race), al); if (fin > 0 && !dead) f.whtS(c, X, top + 27, v + ' MPH', al); }
-      const O = two ? null : race.lanes[1 - p.lane]; if (O && (O.step === 'go' || O.step === 'done')) { f.whtS(c, vw - 5, top, O.blown || O.s.blown ? '-.--' : (O.clock || 0).toFixed(2), 'r'); f.whtS(c, vw - 5, top + 10, Math.round(speedOf(O)), 'r'); }
+      const O = two ? null : race.lanes[1 - p.lane]; if (O && (O.step === 'go' || O.step === 'done')) { f.whtS(c, vw - 5, top, O.blown || O.s.blown || O.caught ? '-.--' : (O.clock || 0).toFixed(2), 'r'); f.whtS(c, vw - 5, top + 10, Math.round(speedOf(O)), 'r'); }
       if (q.away === 1) continue; if (two) { if (q.right) { f.tiny(c, vw - 6, tiny, 'MPH', 'r'); big(c, vw - 21, low, v, 'r'); } else f.tiny(c, big(c, 6, low, v) + 3, tiny, 'MPH'); continue; }
       f.tiny(c, f[hot ? 'hot' : 'yel'](c, 5, low, m.rpm) + 3, tiny, 'RPM'); const sp = clamp(s.v * FT.MPH / e.top, 0, 1), ex = vw - e.W - 1 + out; fill(e, sp, false); c.putImageData(e.im, ex, y); needle(U, e, ex, y, sp, '#ff4428'); f.tiny(c, vw - 5, tiny, 'MPH', 'r'); big(c, vw - 20, low, v, 'r');
     }
-    for (const q of U.set) { const L = race.lanes[q.p.lane]; if (L.burn && L.burn.tip !== undefined) { q.box = null; meter(U, q, L, q.p.m, dt); } else launch(U, q, L, q.p.m, dt); }
+    for (const q of U.set) { const L = race.lanes[q.p.lane]; if (L.burn && L.burn.tip !== undefined) { q.box = null; meter(U, q, L, q.p.m, dt); } else launch(U, q, L, q.p.m, dt); if (race.hunt) storm(U, q, L, race, top + 27, dt); }
   }
 
   /* ---- buttons on the picture ---- */
@@ -748,6 +765,7 @@
     shifter(root, id, o) { o = o || {}; const p = { hue: o.hue || 'orange', ui: { seat: root }, knob: { D: o.size || 110 } }, n = FT.CAR && FT.CAR[id] ? FT.CAR[id].gears.length : 3; root.classList.add('dk-seat'); lever(p, id, n, o.k || clamp(g.devicePixelRatio || 1, 1, 3)); moveLever(p, 0, o.gear || 0); if (o.lit) { show(p.ui.ring, 1); show(p.ui.ballLit, 1); } p.go = (gear, push) => steer(p.knob, gear, push !== false); p.nudge = why => nudge(p.knob, why); p.step = dt => moveLever(p, dt, p.knob.gear); return p; },
     kind: id => kindOf(leverOf(id)),
     gauge(i) { const q = st && st.U && st.U.set && st.U.set[i || 0], b = q && q.box; return b ? { box: [b[0] * HP + st.U.ox, b[1] * HP + st.U.oy, b[2] * HP, b[3] * HP], on: q.on, word: q.on || !q.p.m.shot ? '' : q.p.m.shot[0] + ' ' + q.p.m.shot[1] } : null; },
+    storm(i) { const q = st && st.U && st.U.set && st.U.set[i || 0], m = q && q.p.m; return m && (m.fear > 0 || m.gotT >= 0) ? { word: m.gotT >= 0 ? 'CAUGHT' : m.warn, shown: m.gotT > GOT ? 0 : m.gotT >= 0 ? 1 : m.fear, got: m.gotT >= 0 } : null; },
     // the burnout's balance game: how far down its arc and arrow reach in the picture (with two players the numbers under them too), in css pixels. null while there is none
     meter() { const U = st && st.U; let y = null; if (U && U.set) for (const q of U.set) if (q.my !== undefined) y = Math.max(y || 0, (q.my + (st.n > 1 ? q.arc.cy + 3 : q.arc.cy - q.arc.tail + 2)) * HP + U.oy); return y; },
     warm(players, w, cars) {                                                 // paint the parts while a menu is up, one at a time, so the race starts without a hitch. The promise says: all painted, or a race began

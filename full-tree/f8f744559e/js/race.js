@@ -7,24 +7,31 @@
    just like in the burnout, until they leave. The revs are in the driver's hands:
      one thumb    gas down = revs up, let go = they are held right there. From the first amber on, pressing the gas again is the launch.
      two thumbs   hold the button on the shifter, that is the brake: the gas is a real pedal now. Let go of the button with the gas down and the car leaves.
-   For the screen: L.set = the revs now, L.band = { lo, hi, best } the green and the mark in it, L.spool = boost built so far 0..1 (null: no turbo), L.button = the brake is held. */
+   For the screen: L.set = the revs now, L.band = { lo, hi, best } the green and the mark in it, L.spool = boost built so far 0..1 (null: no turbo), L.button = the brake is held.
+
+   In a challenge match (a hurricane or a tornado, kind.storm in weather.js) the storm comes after the cars. L.lag = seconds this car is behind a perfect run of its own in this weather, counted from its own
+   green light. L.slack = how much of what it may lose is left, 1 = on time .. 0 = used up. Then the storm has it: event 'caught' { x, lag, t }, L.caught, and that lane is over and has lost (FT.judge), whatever else
+   happened. Online only when the lobby says so (day.hunt), and the phone that drives the car decides. The numbers are in STORM, how they were found: docs/swarm-rules.md */
 (function (g) {
   const FT = g.FT = g.FT || {}, DT = 1 / 240;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, smooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
   const PRE = .18, ROLL = 1.7, BURN = 9, CREEP = .3, OUT = 1.15;                              // metres, metres, metres, metres a second while burning, seconds to roll up
   const BOTH = .35, TREE = 2.1, MORE = .9, GRACE = .25;                                                    // seconds from both staged to the revs, from there to the first amber, up to so much more, and how long after the first amber of a full tree a touch still counts as revs (nobody can have seen it that fast)
+  const STORM = { late: 1.5, line: 1, fade: 40, lift: .6, coast: 1 };                                      // the storm takes a car that is so many seconds behind; on the line it has so many more, gone after about so many metres (they fall by two thirds). A car may be without drive (lifted, engine gone) for so long, after that every second of it counts as so many more
 
+  const DUE = new WeakMap();
   class Race {
     /* cfg.lanes[i].tune = the parts and settings of that car (tune.js), left out = as it came.  cfg.day = the weather (weather.js), left out = a clear day: both cars are what they are in it, L.car knows
        o: rnd (random source), intro (false = no burnout), lag (seconds the screen and speaker run behind), autostage, autoshift (for the people on this phone) */
     constructor(cfg, o) {
       o = o || {}; this.cfg = cfg; this.o = o; this.now = 0; this.acc = 0; this.at = 0; this.treeAt = null; this.phase = 'stage'; this.result = null; this.on = null; this.q = []; this.rnd = o.rnd || Math.random;
       this.pro = cfg.tree === 'pro'; this.half = cfg.half || 0; this.paused = false; this.both = 0; this.opened = false;
+      const sky = FT.weather ? FT.weather.of(cfg.day) : null; this.hunt = !!(sky && sky.storm && (cfg.mode !== 'online' || cfg.day.hunt));
       this.lanes = cfg.lanes.map((L, i) => {
-        const sky = FT.weather ? FT.weather.of(cfg.day) : null, c = FT.spec && FT.spec(L.car, L.tune, sky) || FT.wet(FT.CAR[L.car], sky); if (!c.k) FT.prep(c); const s = FT.newRun(c), human = L.who === 'p1' || L.who === 'p2', k = {
+        const c = FT.spec && FT.spec(L.car, L.tune, sky) || FT.wet(FT.CAR[L.car], sky); if (!c.k) FT.prep(c); const s = FT.newRun(c), human = L.who === 'p1' || L.who === 'p2', k = {
           i, cfg: L, car: c, s, human, bot: null, net: L.who === 'net', auto: human && !!o.autoshift, autostage: human && !!o.autostage,
           step: 'creep', burn: o.intro === false ? null : Object.assign(FT.burnout(c, this.rnd), { wait: .35 + this.rnd() * .7, t: 0 }), heat: o.intro === false ? 1 : 0, hold: false, vc: 0, pre: false, stg: false, brake: 1,
-          amber: 0, green: false, red: false, rt: null, clock: 0, mph: 0, band: { lo: c.boost - c.win, hi: c.boost + c.win, best: c.boost }, set: 0, r: FT.revNew(c), past: [], spool: c.rev.spool ? 0 : null, button: false, shiftNow: false, lift: false, liftT: 0, early: 0, slip: null, over: false, idleT: 0, goT: null };
+          amber: 0, green: false, red: false, rt: null, clock: 0, mph: 0, band: { lo: c.boost - c.win, hi: c.boost + c.win, best: c.boost }, set: 0, r: FT.revNew(c), past: [], spool: c.rev.spool ? 0 : null, button: false, shiftNow: false, lift: false, liftT: 0, early: 0, slip: null, over: false, idleT: 0, goT: null, lag: 0, slack: 1, caught: false, off: 0, due: this.hunt ? Race.due(c) : null };
         k.stand = -c.roll; k.wait = k.stand - ROLL; s.x = k.burn ? k.wait - BURN : k.wait; s.heat = k.heat;
         if (L.who === 'bot') { k.bot = { plan: FT.plan(c, L.skill || 'medium', this.rnd, this.pro), delay: .15 + this.rnd() * .7, revAt: .15 + this.rnd() * .35, up: 1.004, low: .985 }; k.bot.plan.lrpm = clamp(k.bot.plan.lrpm, c.idle + 350, c.red - 60); }
         return k;
@@ -97,6 +104,7 @@
       if (!this.opened && this.lanes.every(L => L.over || L.stg || L.step === 'set') && (this.both += DT) >= BOTH) { this.opened = true; for (const L of this.lanes) if (L.step === 'staged') this.open(L); }
       if (this.phase === 'stage' && this.cfg.mode !== 'online' && this.lanes.every(L => L.step === 'set')) { this.phase = 'tree'; this.treeAt = this.now + TREE + this.rnd() * MORE; this.emit('armed', -1, { at: this.treeAt }); }
       if (this.treeAt !== null && this.phase !== 'done') for (const L of this.lanes) this.lights(L);
+      if (this.hunt && this.treeAt !== null && !this.result) for (const L of this.lanes) this.behind(L);
       if (this.phase === 'tree' && this.lanes.some(L => L.step === 'go')) this.phase = 'run';
       if (this.phase === 'run' || this.phase === 'tree') this.settle();
     }
@@ -167,12 +175,33 @@
       L.slip = { rt: L.rt, ft60: m.ft60, ft330: m.ft330, ft660: m.ft660, mph8: m.mph8, ft1000: m.ft1000, et: m.et === undefined ? null : m.et, mph: m.mph, red: L.red, blown: s.blown, left: !!left, x: s.x, dial,
         out: dial != null && m.et !== undefined && m.et < dial - .0005, perfect: FT.isPerfect(this.cfg, L.rt), kind: s.kind || '', lrpm: Math.round(L.set), best: c.boost, exact: !!s.exact, spool: L.spool === null ? null : +L.spool.toFixed(2), shifts: s.shifts, heat: L.heat,
         leave: c.leave, took: s.beam < 0 ? null : +s.beam.toFixed(4), late: L.goT === null ? null : +(L.goT + c.leave - this.greenAt(L.i)).toFixed(4) };      // from the gas to leaving the beam: what a good launch on hot tires needs in this car, and what it took. late = the gas came so long after the perfect moment (below 0 = before it). light = late + took - leave
+      if (L.caught) { L.slip.caught = true; L.slip.caughtAt = +(L.gotT - this.treeAt).toFixed(3); }        // caughtAt = seconds after the tree started: with two of them the later one wins
       this.emit(m.et === undefined ? 'stop' : 'finish', L.i, L.slip);
     }
     coast(L) {                                                                                                 // past the finish: roll a moment, then brake for the turn-off
-      const s = L.s, t = this.now - L.endT; if (s.v <= 0) { s.v = 0; s.a = 0; L.brake = 1; s.rpm += (L.car.idle - s.rpm) * .02; return; }
+      if (L.caught) return this.taken(L); const s = L.s, t = this.now - L.endT; if (s.v <= 0) { s.v = 0; s.a = 0; L.brake = 1; s.rpm += (L.car.idle - s.rpm) * .02; return; }
       const far = 700 - s.x, need = far > 5 ? s.v * s.v / (2 * far) : 9; const a = t < .3 ? 1 : s.x > 402 ? Math.max(need, 4.2) : 3.2; s.a = -a; s.v = Math.max(0, s.v - a * DT); s.x += s.v * DT; L.brake = t < .3 ? 0 : 1; L.mph = s.v * FT.MPH;
       s.spin = 0; s.rpm += ((s.blown ? 0 : Math.max(L.car.idle, s.v * L.car.k[s.gear] * .6)) - s.rpm) * .03;
+    }
+
+    /* ---- the storm of a challenge match ---- */
+    static due(c) {                                                                                            // when a perfect run of this car is at every metre: seconds after its green light. Worked out once and kept with the car, 1 ms
+      let T = DUE.get(c); if (T) return T; T = new Float32Array(404); const s = FT.newRun(c), p = FT.idealPlan(c), dt = DT * 2; s.heat = p.heat; FT.launch(c, s, p.lrpm); let m = 1;
+      while (m < 404 && s.t < 60) { const x = s.x, t = s.t; FT.drive(c, s, p, dt); FT.step(c, s, dt); for (; m < 404 && s.x >= m; m++) T[m] = t + dt * (m - x) / (s.x - x) - s.beam; } for (; m < 404; m++) T[m] = 60;
+      DUE.set(c, T); return T;
+    }
+    /* One step of dt seconds. o = { lag, slack, off }, the lane (off: how long it has been without drive), T = due(car), s = the run, t = seconds after its green light. tools/pacing.mjs storm asks here too */
+    static late(o, T, s, t, dt) {
+      const x = clamp(s.x, 0, 402), m = x | 0; o.lag = t - T[m] - (T[m + 1] - T[m]) * (x - m); o.off = Math.max(0, o.off + (s.on && (s.blown || !s.gas) ? dt : -2 * dt));
+      return o.slack = clamp(1 - (o.lag + STORM.coast * Math.max(0, o.off - STORM.lift)) / (STORM.late + STORM.line * Math.exp(-x / STORM.fade)), 0, 1);
+    }
+    behind(L) {                                                                                                // how far behind is this lane, and has the storm got it?
+      const t = this.now - this.greenAt(L.i); if (t <= 0 || L.over || L.caught || (L.step !== 'set' && L.step !== 'go') || (L.net && this.far && this.far.age > 1)) return;
+      if (Race.late(L, L.due, L.s, t, DT) > 0) return; if (L.net) L.slack = .02; else this.grab(L);            // only the phone that drives a car can say that it is caught, see net()
+    }
+    grab(L) { L.caught = true; L.slack = 0; L.gotT = this.now; L.v0 = L.s.v; L.shiftNow = false; this.emit('caught', L.i, { x: L.s.x, lag: L.lag, t: this.now - this.treeAt }); if (L.net) { L.step = 'done'; L.s.on = false; } else this.end(L); }      // the other phone sends its slip by itself
+    taken(L) {                                                                                                 // off the ground: no more way within half a second, the wheels spin up in the air, then the engine dies
+      const s = L.s, k = (this.now - L.gotT) / .5; s.v = L.v0 * Math.max(0, 1 - k); s.a = k < 1 ? -2 * L.v0 : 0; s.x += s.v * DT; s.spin = 0; s.gas = false; L.brake = 0; L.mph = s.v * FT.MPH; s.rpm += ((s.blown || k > 1.2 ? 0 : L.car.red * .98) - s.rpm) * (k > 1.2 ? .008 : .03);
     }
     quit(i) { const L = this.lanes[i]; if (!L || L.over) return; this.end(L, 'left'); this.settle(true); }
 
@@ -187,7 +216,7 @@
     foresee(L) {                                                                                               // the computer's run is already decided: work out how it ends without waiting for it
       const keep = Object.assign({}, L), now = this.now, on = this.on;
       this.on = null; L.s = Object.assign({}, L.s, { marks: Object.assign({}, L.s.marks) }); L.seen = Object.assign({}, L.seen); L.r = Object.assign({}, L.r); L.past = []; L.bot = Object.assign({}, L.bot);
-      if (this.treeAt === null) { this.end(L); } else { let n = 0; while (!L.over && n++ < 240 * 60) { if (L.step === 'go') this.run(L); else if (L.step === 'set') this.ready(L); else break; this.now += DT; } if (!L.slip) this.end(L); }
+      if (this.treeAt === null) { this.end(L); } else { let n = 0; while (!L.over && n++ < 240 * 60) { if (L.step === 'go') this.run(L); else if (L.step === 'set') this.ready(L); else break; if (this.hunt) this.behind(L); this.now += DT; } if (!L.slip) this.end(L); }
       const slip = L.slip; for (const k in L) if (!(k in keep)) delete L[k]; Object.assign(L, keep, { slip, fore: true }); this.now = now; this.on = on;
     }
 
@@ -199,10 +228,10 @@
       else if (type === 'set') { L.burn = null; L.pre = L.stg = true; L.set = d.rpm || L.car.idle; if (L.step === 'creep') L.step = 'staged'; }                                    // on this screen both games open together, see tick()
       else if (type === 'launch') { L.burn = null; L.brake = 0; L.step = 'go'; s.on = true; s.gas = true; s.kind = d.kind || ''; s.t = 0; if (d.heat !== undefined) L.heat = s.heat = d.heat; L.rt = d.rt; this.emit('launch', i, d); }
       else if (type === 'red') { L.red = true; L.amber = 0; L.green = false; this.emit('red', i, { rt: L.rt }); } else if (type === 'shift') this.emit('shift', i, d); else if (type === 'lift') this.emit('lift', i);
-      else if (type === 'blown') { if (!s.blown) { s.blown = true; this.emit('blown', i); } } else if (type === 'finish') { if (L.over) return; L.slip = d; if (d.rt != null) L.rt = d.rt; L.over = true; L.step = 'done'; L.endT = this.now; s.on = false; if (d.et != null) L.clock = d.et; this.emit(d.et == null ? 'stop' : 'finish', i, d); }
+      else if (type === 'blown') { if (!s.blown) { s.blown = true; this.emit('blown', i); } } else if (type === 'caught') { if (!L.caught && !L.over) this.grab(L); } else if (type === 'finish') { if (L.over) return; if (d.caught && !L.caught) this.grab(L); L.slip = d; if (d.rt != null) L.rt = d.rt; L.over = true; L.step = 'done'; L.endT = this.now; s.on = false; if (d.et != null) L.clock = d.et; this.emit(d.et == null ? 'stop' : 'finish', i, d); }
     }
     remote(L) {
-      const s = L.s, f = this.far; if (L.burn) { this.burnout(L); return; }
+      const s = L.s, f = this.far; if (L.burn) { this.burnout(L); return; } if (L.caught) return this.taken(L);
       if (L.step === 'creep') { const to = L.stg ? L.stand : L.pre ? L.stand - .09 : L.wait; s.v = clamp((to - s.x) * 4, 0, 1.3); s.x += s.v * DT; L.brake = s.v < .05 ? 1 : 0; s.rpm += (L.car.idle - s.rpm) * .02; }
       else if (L.step === 'staged' || L.step === 'set') { s.x += (L.stand - s.x) * .03; s.v = 0; const to = f && f.rpm ? f.rpm : L.step === 'set' ? Math.max(L.set, L.car.boost * .97) : L.car.idle; s.rpm += (to - s.rpm) * .05; L.brake = 1; this.peel(L, s.rpm); }
       else if (L.step === 'go' || (L.step === 'done' && f && f.age < 1 && f.v > 1)) {
