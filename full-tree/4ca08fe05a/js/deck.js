@@ -675,21 +675,45 @@
     for (let i = 0; i < (two ? 4 : 9); i++) c.fillRect(Math.round((((i * 37) % 17) / 16 - .5) * (h * 2 + 16) + Math.sin(T * 1.3 + i * 2) * 2), Math.round(y - 8 + (T * 7 + i * 11.3) % (two ? 18 : 30)), 1, 1);
     for (let i = 0; i < L.length; i++) { const q = L[i], f = flakes[q[3]][Math.floor(T * .9 + i * .37) & 1]; c.drawImage(f, Math.round(q[0] * h + q[1] + Math.sin(T * 1.1 + i * 1.7) * 1.4 - f.width / 2), Math.round(y + q[2] + Math.sin(T * .8 + i * 2.9) * 1.6 - f.height / 2)); }
   }
-  /* Stink lines over BOGGED OUT, only out of the top of the text. Each is a band of vapour that turns while it rises: where its two edges cross, it shows its other side. Breaks run up through it, so pieces of it let go and drift off.
-     h = half the width of the upper word, y = its upper edge, t = seconds since the words are there. Per line: how much of h to the side, how high, where its wave begins, how late it comes */
-  const STINK = [[[-.8, 23, 0, .03], [-.4, 30, 2.6, 0], [0, 25, 4.4, .06], [.41, 31, 1.2, .02], [.82, 23, 3.6, .05]], [[-.74, 13, 0, .02], [-.02, 17, 2.6, 0], [.74, 13, 4.6, .04]]];
-  function stink(c, h, y, two, t) {
-    const now = st.calm ? 0 : st.race.now, all = [], A = two ? 2 : 3.9, K = 6.283 / (two ? 10 : 17), T = now * 4.6;
-    STINK[two ? 1 : 0].forEach(([k, H, p, late], i) => {
-      const s0 = st.calm ? 1 : clamp((t - late) / .2, 0, 1), e = H * (1 - (1 - s0) * (1 - s0)), G = H * .62, g = (T / K + i * 7.3) % G;      // the breaks climb as fast as the wave, so every piece keeps its shape
-      for (let q = -1; q < e; q++) {
-        const u = clamp(q / H, 0, 1), s = K * q - T + p, a = A * (.3 + .7 * u), z = Math.abs((q - g + G * 9.5) % G - G / 2), near = st.calm ? 1 : clamp((z - (two ? .4 : .9)) / (two ? 2 : 3.4), 0, 1); if (!near) continue;
-        const f = near * Math.min(1, .35 + u * 2.6) * (u > .5 ? 1 - (u - .5) * 1.6 : 1), d = Math.cos(s) * a * f * .66, w = Math.max(1, Math.round(Math.abs(d) * 2 + .6)); all.push([Math.round(k * h + Math.sin(s) * a - w / 2), Math.round(y - q), w, d > 0, u]);
+  /* The smell over BOGGED OUT, only out of the top of the text. Stink lines as in a comic: side by side and in step, thick in the belly, pointed at both ends, and as soon as they are out they let go of the letters and float, or they would look like weeds.
+     Behind them gas swells out of the letters, all at once when the words land, a belch, then puff by puff, and an old puff loses dot after dot. Flies like it. When the words go, the smell stays a moment longer, lifts off and thins out.
+     All of it hangs on t alone, so it is the same good picture every time. q.reek: x, y = the middle of the words, h = half the width of the upper one, top = its upper edge, t = seconds since they are there, gone = seconds since they left.
+     For one player and for two: up, side = room above and beside the word, k = size of the gas, len = one wave, v = how fast it climbs, sway, fat = how far a line swings, how thick it is, tip, root = how long its ends are, lift = how high it floats,
+     fly = where the flies are. Per line: how much of h to the side, how tall, how late */
+  const SMELL = [{ up: 34, side: 9, k: 1, puffs: 13, len: 15.5, v: 16, sway: 2.45, fat: 1.6, tip: 9, root: 4.5, lift: 4.2, fly: [.84, 25, 7], lines: [[-.80, 22, .07], [-.40, 27, .03], [0, 31, 0], [.40, 27, .04], [.80, 22, .08]] },
+    { up: 19, side: 6, k: .6, puffs: 9, len: 10.5, v: 11, sway: 1.5, fat: .9, tip: 5, root: 2.5, lift: 3, fly: [.45, 14, 4], lines: [[-.72, 13, .05], [0, 17, 0], [.72, 13, .05]] }], FLY = ['.WW....', '.wWW...', '..wWkk.', '.kbbbbk', 'kbbbbrk', '.kkkkk.']; let flies = null, smell32 = null;
+  function stink(c, q, two) {
+    const o = SMELL[two ? 1 : 0], { h, top, gone } = q.reek, t = st.calm ? .42 : q.reek.t, end = t - gone, out = clamp(gone / .4, 0, 1), C = h + o.side, W = C * 2 + 1, H = o.up + 8, low = gone ? H : o.up + 2, S = o.k, K = 6.2832 / o.len;      // low: while the words are there nothing shows through their holes
+    if (!o.cv) { const P = new FT.Px(W, H), im = P.c.createImageData(W, H); Object.assign(o, { cv: P.cv, c: P.c, im, px: new Uint32Array(im.data.buffer), fog: new Uint8Array(W * H), ink: new Uint8Array(W * H), al: new Float32Array(W * H) }); }
+    const { px, fog, ink, al, puffs: n } = o; fog.fill(0); ink.fill(0); al.fill(0);
+    // a puff has its own light and shade, like the smoke of the tires. The small ones of two players share one light edge instead
+    const puff = (x, y, r, k) => { if (r > .8 && k > 0) for (let v = Math.max(0, Math.floor(y - r)); v <= y + r && v < low; v++) for (let j = Math.max(0, Math.floor(x - r)); j <= x + r && j < W; j++) { const a = (j + .5 - x) / r, b = (v + .5 - y) / r, d = a * a + b * b; if (d < 1 && FT.Px.mix(j, v, k * (1.6 - d * .6), 0, 1)) fog[v * W + j] = two ? 2 : d > (1 - 1.25 / r) * (1 - 1.25 / r) && b * .9 + a * .5 < .1 ? 1 : a * .55 + b < .3 ? 2 : 3; } };
+    for (let i = 0; i < n; i++) {
+      const a = (t - .014 * (i * 5 % n)) / (.52 + .06 * (i * 3 % 5)), z = 1 - Math.pow(1 - clamp(a, 0, 1), 2.6), life = .85 + .05 * (i * 5 % 7), e = (t + .32) / life + (i * .381) % 1, G = Math.floor(e), f = e - G;
+      if (a > 0 && a < 1) puff(C + h * .96 * ((i + .5) / n * 2 - 1) * (1 + .1 * z), o.up + (3 - z * (12 + 6 * Math.sin(i * 2.4)) - gone * 26) * S, (2.4 + 4.2 * Math.sin(Math.PI * Math.min(1, a * .75 + .08))) * S, (1 - a) * 1.7 * (1 - out));      // the belch
+      if (G > 0 && t - f * life < end) puff(C + h * .97 * (((i * 7 + G * 4) % n + .5) / n * 2 - 1) + Math.sin(i * 2.3 + t * 2) * 1.2 * S, o.up + (2.5 - f * 15 - gone * 26) * S, (2.4 + 3.2 * Math.sin(Math.PI * Math.min(1, f * 1.1 + .1))) * S * clamp(t * 7, 0, 1), Math.min(1.2, (1 - f) * 2) * (1 - out * 1.15));      // and what follows
+    }
+    o.lines.forEach(([k, tall, late], i) => {
+      const s = clamp((t - late) / .25, 0, 1), rise = gone * 24 * S, e = tall * (1 - Math.pow(1 - s, 3)) + rise * .6, foot = -1 + o.lift * sm(.12, .45, t - late) + rise * 1.5; if (s > 0) for (let y = Math.ceil(foot); y < e && y <= o.up; y++) {
+        const u = y / tall, p = K * (y - o.v * t) + i * .5 + (two && q.right ? 2 : 0), m = Math.cos(p) * o.sway * K, x = C + k * h * (1 + .11 * u) + Math.sin(p) * o.sway * (.55 + .45 * clamp(u * 1.6, 0, 1));
+        const w = o.fat * (.83 + .17 * Math.cos(K * .62 * (y - o.v * 1.25 * t) + i * 1.9)) * clamp((e - y) / o.tip, 0, 1) * clamp((y - foot + (foot < 0 ? 4 : .6)) / o.root, 0, 1) * Math.sqrt(1 + m * m * .5), x0 = Math.round(x - w - .15), x1 = Math.max(x0, Math.round(x + w - .85)), r = (o.up - y) * W;      // as thick on a slope as where it stands upright
+        for (let j = x0; j <= x1; j++) { ink[r + j] = x1 > x0 + 1 && j === x1 ? 3 : j === x0 && x1 > x0 ? 1 : 2; al[r + j] = (1 - sm(.7, 1.1, u)) * (1 - out); }
       }
     });
-    c.fillStyle = '#10240a'; for (const [x, v, w] of all) c.fillRect(x - 1, v - 1, w + 2, 3);      // the dark edge of all of them first
-    for (const [x, v, w, front, u] of all) { c.fillStyle = front ? u > .66 ? '#eaff9c' : u > .28 ? '#bdf23e' : '#8edb2c' : u > .66 ? '#a4e042' : u > .28 ? '#66b424' : '#438f1a'; c.fillRect(x, v, w, 1); }
+    const Q = smell32 || (smell32 = ['#16280a', '#eaff94', '#b4e636', '#7cb820', '#dfeb86', '#b4c844', '#8aa22e'].map(s => u32(s) & 0xffffff)), a5 = v => Math.round(clamp(v, 0, 1) * 5) * 51 << 24;
+    for (let i = 0, y = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
+      if (ink[i]) { px[i] = Q[ink[i]] | a5(.2 + al[i] * .9 - out); continue; } const e = Math.max(x ? al[i - 1] : 0, x < W - 1 ? al[i + 1] : 0, y ? al[i - W] : 0, y < H - 1 ? al[i + W] : 0), g = fog[i];      // the lines have a dark edge, the gas has none and lets the picture through
+      px[i] = e > .1 ? Q[0] | a5(e * .85) : !g ? 0 : g === 1 || (two && y && !fog[i - W]) ? Q[4] | 0x98000000 : Q[3 + g] | (two ? 0x98000000 : 0x80000000);
+    }
+    o.c.putImageData(o.im, 0, 0); c.drawImage(o.cv, -C, top - o.up);
+    flies = flies || [0, 1].map(flip => { const P = new FT.Px(7, 6); P.map(0, 0, FLY, { k: '#0c0a10', b: '#5c5470', r: '#ff5a3c', W: '#ffffff', w: '#b8c8b0' }, { flip }); return P.cv; });
+    for (let i = two ? 1 : 0; i < 2; i++) {                            // they come in from above, one on each side, and are off as soon as there is nothing left to smell. Two players have one each, and it never leaves its half
+      const d = i && !(two && q.right) ? 1 : -1, late = .1 + i * .08, [fx, fy, r] = o.fly, at = T => { const s = 1 - clamp((T - late) / .32, 0, 1), z = Math.max(0, T - end); return [d * (h * fx + r * Math.sin(T * 4.2 + i) + .4 * r * Math.sin(T * 11 + 1) + (two ? 0 : 16 * s * s + 150 * z * z)), top - fy - .42 * r * Math.cos(T * 5.3 + i * 2) - 2.5 * Math.cos(T * 11 + 1) - 32 * s * s - 170 * z * z]; }; if (t < late) continue;
+      const p = at(t); c.globalAlpha = 1 - out; c.drawImage(flies[at(t + .03)[0] > p[0] ? 0 : 1], Math.round(p[0]) - 3, Math.round(p[1]) - 3); c.globalAlpha = 1;
+    }
   }
+  // the words are gone, the smell not yet
+  function lastWhiff(c, q, two, dt) { const r = q.reek; r.t += dt; r.gone += dt; if (st.calm || r.gone > .4) { q.reek = null; return; } c.setTransform(1, 0, 0, 1, r.x, r.y); stink(c, q, two); c.setTransform(1, 0, 0, 1, 0, 0); }
   const ENDS = { sticky: ['STICKY', 'TIRES'], hot: ['HOT', 'TIRES'], warm: ['WARM', 'TIRES'], cold: ['COLD', 'TIRES'], left: ['BOGGED', 'OUT'], right: ['TOO MUCH', 'GAS'] };
   function meter(U, q, L, m, dt) {
     const b = L.burn, a = q.arc, two = st.n > 1, c = U.c, f = F, v = FT.app && FT.app.view, at = v && v.spot && v.spot(q.p.lane), H = two ? a.cy + 9 : a.H, sx = at ? (at[0] - U.ox) / HP : U.vw * (q.p.lane ? .72 : .25), sy = at ? (at[1] - U.oy) / HP : U.vh * .51, left = sx < U.vw / 2, half = U.vw / 2, side = 66;
@@ -701,8 +725,8 @@
     if (full) { const B = blaze(q.p.lane * 2 + (two ? 1 : 0), sw, two ? 12 : 24, two ? 8 : 13, (c, x, y) => big(c, x, y, s), dt); c.setTransform(P, 0, 0, P, Math.round(nx), ny); c.drawImage(B.cv, -(sw >> 1) - 5, (two ? -6 : -12) - B.up); c.setTransform(1, 0, 0, 1, 0, 0); }      // behind the arc and the words
     if (!b.out || bad) c.drawImage(balance(a, b, blink), x, y);
     else {                                                             // the last word, in the place of the arc
-      const key = b.fell ? b.fell < 0 ? 'left' : 'right' : FT.heatKind ? FT.heatKind(b.heat) : KINDS[warmth(b.heat)], s = st.calm ? 1 : 1 - .4 * clamp(1 - (m.overT - (b.fell ? .4 : 0)) / .12, 0, 1), hot = !b.fell && b.heat >= BOIL, W = hot || b.fell ? (two ? f.end1 : f.end2)[hot ? 1 : b.fell < 0 ? 3 : 4] : heated(two ? 'end1' : 'end2', key === 'cold' ? Math.min(b.heat, .1) : b.heat), lh = two ? 9 : 17, wd = Math.max(W.width(ENDS[key][0]), W.width(ENDS[key][1])) / 2 + 1, r = (a.W >> 1) - (two ? 1 : 0), words = (c, x, y) => ENDS[key].forEach((t, i) => W(c, x, y + (i - 1) * lh + 1, t, 'c')); c.setTransform(s, 0, 0, s, Math.round(left ? Math.min(X, X + r - wd) : Math.max(X, X - r + wd)), Y + (two ? 12 : 20)); 
-      if (hot) { const e = Math.ceil(wd) + 1, B = blaze(4 + q.p.lane * 2 + (two ? 1 : 0), e * 2, lh * 2, two ? 8 : 13, (c, x, y) => words(c, x + e, y + lh), dt); c.drawImage(B.cv, -e - 5, -lh - B.up); } if (key === 'cold') snow(c, W.width('COLD') >> 1, -lh + 1, two); if (key === 'left') stink(c, W.width('BOGGED') >> 1, -lh + 1, two, m.overT - .4); words(c, 0, 0); c.setTransform(1, 0, 0, 1, 0, 0);
+      const key = b.fell ? b.fell < 0 ? 'left' : 'right' : FT.heatKind ? FT.heatKind(b.heat) : KINDS[warmth(b.heat)], s = st.calm ? 1 : 1 - .4 * clamp(1 - (m.overT - (b.fell ? .4 : 0)) / .12, 0, 1), hot = !b.fell && b.heat >= BOIL, W = hot || b.fell ? (two ? f.end1 : f.end2)[hot ? 1 : b.fell < 0 ? 3 : 4] : heated(two ? 'end1' : 'end2', key === 'cold' ? Math.min(b.heat, .1) : b.heat), lh = two ? 9 : 17, wd = Math.max(W.width(ENDS[key][0]), W.width(ENDS[key][1])) / 2 + 1, r = (a.W >> 1) - (two ? 1 : 0), words = (c, x, y) => ENDS[key].forEach((t, i) => W(c, x, y + (i - 1) * lh + 1, t, 'c')), wx = Math.round(left ? Math.min(X, X + r - wd) : Math.max(X, X - r + wd)), wy = Y + (two ? 12 : 20); c.setTransform(s, 0, 0, s, wx, wy);
+      if (hot) { const e = Math.ceil(wd) + 1, B = blaze(4 + q.p.lane * 2 + (two ? 1 : 0), e * 2, lh * 2, two ? 8 : 13, (c, x, y) => words(c, x + e, y + lh), dt); c.drawImage(B.cv, -e - 5, -lh - B.up); } if (key === 'cold') snow(c, W.width('COLD') >> 1, -lh + 1, two); if (key === 'left') { q.reek = { x: wx, y: wy, h: W.width('BOGGED') >> 1, top: 1 - lh, t: m.overT - .4, gone: 0 }; stink(c, q, two); } words(c, 0, 0); c.setTransform(1, 0, 0, 1, 0, 0);
     }
     c.setTransform(P, 0, 0, P, Math.round(nx), ny); big(c, -(sw >> 1), two ? -6 : -12, s); c.setTransform(1, 0, 0, 1, 0, 0); if (!two) f.whtS(c, bx, by - 1, 'GRIP');
     if (!b.out) { const n = Math.round((tw - 2) * clamp(b.left / (b.time || 5), 0, 1)); U.px.rect(tx, by, tw, 5, '#08090c').rect(tx + 1, by + 1, tw - 2, 3, '#343942'); if (n > 0) U.px.rect(tx + 1, by + 1, n, 3, low ? '#ff4a30' : b.left <= 2 ? '#ff8a1c' : '#ffd21c').rect(tx + 1, by + 1, n, 1, low ? '#ffb09c' : b.left <= 2 ? '#ffd8a0' : '#fff2a0'); }
@@ -777,7 +801,7 @@
       if (q.away === 1) continue; if (two) { if (q.right) { f.tiny(c, vw - 6, tiny, 'MPH', 'r'); big(c, vw - 21, low, v, 'r'); } else f.tiny(c, big(c, 6, low, v) + 3, tiny, 'MPH'); continue; }
       f.tiny(c, f[hot ? 'hot' : 'yel'](c, 5, low, m.rpm) + 3, tiny, 'RPM'); const sp = clamp(s.v * FT.MPH / e.top, 0, 1), ex = vw - e.W - 1 + out; fill(e, sp, false); c.putImageData(e.im, ex, y); needle(U, e, ex, y, sp, '#ff4428'); f.tiny(c, vw - 5, tiny, 'MPH', 'r'); big(c, vw - 20, low, v, 'r');
     }
-    for (const q of U.set) { const L = race.lanes[q.p.lane]; if (L.burn && L.burn.tip !== undefined) { q.box = null; meter(U, q, L, q.p.m, dt); } else launch(U, q, L, q.p.m, dt); if (race.hunt) storm(U, q, L, race, top + 27, dt); }
+    for (const q of U.set) { const L = race.lanes[q.p.lane]; if (L.burn && L.burn.tip !== undefined) { q.box = null; meter(U, q, L, q.p.m, dt); } else { if (q.reek) lastWhiff(c, q, two, dt); launch(U, q, L, q.p.m, dt); } if (race.hunt) storm(U, q, L, race, top + 27, dt); }
   }
 
   /* ---- buttons on the picture ---- */
