@@ -396,6 +396,8 @@ kswwwwwooooowwwwwsskoodk..
     count: N,
     draw(cv, i) { cv.width = cv.height = 32; LIST[wrap(i)](new FT.Px(cv)); return cv; },
     url(i) { i = wrap(i); return urls[i] || (urls[i] = this.draw(document.createElement('canvas'), i).toDataURL()); },
+    // the game face alone, for a picture somewhere else: rows of letters and what they stand for
+    face: () => ({ rows: tone(RACE), pal: P }),
     random() { return Math.floor(Math.random() * N); }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -12,7 +12,8 @@
    step: 'burn' is the burnout in the water box (it does not count as the launch), 'creep' | 'staged' | 'set' the line, 'go' the run.
    heat, zone: only for 'burn'. heat 0..1 = how warm the tires are: wet wisps at 0, thick white clouds and glowing tire edges at 1. zone 1 = too hot: dirty
    smoke and more rubber. Without heat it is guessed from how long the tires have been spinning. When spin goes to 0 the cloud stays where it is.
-   full: the tires got as hot as they can (100 % on the gauge): when this car tears away it leaves two trails of fire, gone in a second, and two scorched marks that stay for the whole race.
+   full: above 0 only while the car pulls out of the burnout on tires that got as hot as they can (100 % on the gauge), and back to 0 at the end of that way: there it leaves two trails of fire, gone in a second, and two
+   scorched marks that stay for the whole race. Nowhere else, and not at the launch.
    land: true or 0..1 on the frame the front wheels come down.  pipe (optional): exhaust tips [[x, y, z], ...] from the middle of the car.
    Glows last until the next update after they were drawn, so the order of glow and update does not matter.                             */
 (function (g) {
@@ -23,7 +24,7 @@
   // what a particle is. Up to SPECK they are solid pixels, from LINE on they are added light
   const SMOKE = 1, SMALL = 2, FIRE = 3, FLAME = 4, SPARK = 5, CRUMB = 6, BIT = 7, PAPER = 8, SPECK = 9, LINE = 10, STAR = 11, FLASH = 12, POOL = 13;
   // cells of the picture sheet
-  const cSMOKE = 0, cFIRE = 24, cSMALL = 40, cFLAME = 56, cHALO = 64, cPOOL = 65, cSTAR = 66, cBIT = 70, cMARK = 78, cOIL = 79, cDOT = 80, cHALO16 = 81, cHALO8 = 82, cCORE = 83, cRIM = 84, cBURN = 108, CELLS = 109, TRAIL = 27;
+  const cSMOKE = 0, cFIRE = 24, cSMALL = 40, cFLAME = 56, cHALO = 64, cPOOL = 65, cSTAR = 66, cBIT = 70, cMARK = 78, cOIL = 79, cDOT = 80, cHALO16 = 81, cHALO8 = 82, cCORE = 83, cRIM = 84, cBURN = 108, CELLS = 109;
   const UV = new Float32Array(CELLS * 4), STEP = [0, .7, .96, 1.26, 1.62];
 
   /* ---- the picture sheet ---- */
@@ -210,7 +211,7 @@
 
       /* the hit. Births are spread over the first tenth of a second, whatever the frame rate */
       if (go && !c.went && (s.kind || v > .05)) {
-        c.went = true; c.t = 0; c.kind = s.kind || 'boost'; c.from = c.fz = s.rearZ; c.fire = !!s.full && c.kind !== 'bog' && !(R.wet > .5); c.q0 = c.q1 = -1; c.mz = s.rearZ; c.mx = s.x; c.ma = c.mk = 0;
+        c.went = true; c.t = 0; c.kind = s.kind || 'boost'; c.from = s.rearZ; c.q0 = c.q1 = -1; c.mz = s.rearZ; c.mx = s.x; c.ma = c.mk = 0;
         const hv = c.kind === 'spin', bog = c.kind === 'bog', n = (hv ? 60 : bog ? 5 : 32) * lv | 0, life = hv ? 2.2 : 1.45;
         for (let k = 0; k < n; k++) {
           const sd = k & 1 ? 1 : -1, q = k / n, w = rnd(); born = -(q < .6 ? q * .06 : .036 + (q - .6) * (hv ? .5 : .24));
@@ -225,12 +226,13 @@
       }
       if (c.went) c.t += dt;
 
-      /* tires as hot as they get: the road burns where they have torn away. Three tongues of fire one after the other at every spot, each smaller than the one before, and after a second it is out */
-      if (c.fire && !s.blown) while (c.fz < s.rearZ - .1 && c.fz < c.from + TRAIL) {
-        c.fz += .4; const e = 1 - smooth(.55, 1.05, (c.fz - c.from) / TRAIL); for (let sd = -1; sd < 2; sd += 2) for (let n = 0; n < 3; n++) {
-          if (n && rnd() > .7 * lv) continue; const k = (1 - n * .22) * (.5 + .5 * e) * (.8 + rnd() * .45); born = -(n * .26 + rnd() * .08); const j = put(FLAME, cFLAME + 4, s.x + sd * tx + mid() * .16, .03, c.fz - rnd() * .4, 0, -(2.6 + rnd() * 1.6), 0, .34 + rnd() * .2, .31 * k, -.42 * k); WZ[j] = 0;      // they stand up and lean after the car
+      /* out of the burnout on tires as hot as they get: the road burns where they have rolled. Three tongues of fire one after the other at every spot, each smaller than the one before, and after a second it is out */
+      const pull = !go && s.full > 0 && !s.blown && !(R.wet > .5) ? s.full : 0; if (pull && !c.fire) { c.fz = s.rearZ; c.fn = 0; c.q0 = c.q1 = -1; c.mz = s.rearZ; c.mx = s.x; c.ma = 1; } c.fire = pull > 0;
+      if (pull) while (c.fz < s.rearZ - .1) {
+        c.fz += .3; for (let sd = -1; sd < 2; sd += 2) for (let n = 0; n < 3; n++) {
+          if (n && rnd() > .7 * lv) continue; const k = (1 - n * .22) * (.5 + .5 * pull) * (.8 + rnd() * .45); born = -(n * .26 + rnd() * .08); const j = put(FLAME, cFLAME + 4, s.x + sd * tx + mid() * .16, .03, c.fz - rnd() * .3, 0, -(2.6 + rnd() * 1.6), 0, .34 + rnd() * .2, .31 * k, -.42 * k); WZ[j] = 0;      // they stand up and lean after the car
         }
-        born = 0; if ((c.fn = (c.fn | 0) + 1) % 5 === 1) { const j = put(POOL, cPOOL, s.x, .05, c.fz, 0, 0, 0, 1, s.wide * 1.3, 2.2); WZ[j] = 0; tint(j, 1, .44, .1, (night ? .85 : .5) * e); shine(s.x, .5, c.fz, 0, 1, .5, .14, 4.2, .8); }
+        born = 0; if ((c.fn = (c.fn | 0) + 1) % 5 === 1) { const j = put(POOL, cPOOL, s.x, .05, c.fz, 0, 0, 0, 1, s.wide * 1.3, 2.2); WZ[j] = 0; tint(j, 1, .44, .1, (night ? .85 : .5) * pull); shine(s.x, .5, c.fz, 0, 1, .5, .14, 4.2, .8); }
       }
 
       /* smoke and rubber for as long as the tires turn faster than the road */
@@ -248,7 +250,7 @@
       /* fresh rubber on the road */
       if (burn) c.rub = Math.max(c.rub, clamp(.25 + heat * .9, 0, 1) * smooth(.1, .9, c.burn));
       if (burn && dz < dt * .6 && c.rub > .04) { const half = s.wide * .076; for (let sd = -1; sd < 2; sd += 2) { const q = mark(sd < 0 ? c.p0 : c.p1, cMARK, s.x + sd * tx, s.rearZ - 1 - c.rub * 1.3, 0, s.x + sd * tx, s.rearZ + .15, c.rub, half, 0, .5); if (sd < 0) c.p0 = q; else c.p1 = q; } if (c.q0 < 0) { c.mz = s.rearZ; c.mx = s.x; c.ma = c.rub; } }
-      const wetR = R.wet || 0, lay = (1 - .5 * wetR) * Math.max(burn ? c.rub : !go && c.rub ? c.rub * (1 - smooth(.2, 3.2, s.rearZ - c.out)) : 0, (c.went && !s.blown ? clamp(s.spin * (c.kind === 'spin' ? 2.4 : c.kind === 'bog' ? 1.1 : 3), 0, 1) : 0) * (c.kind === 'bog' ? 1 - smooth(.4, 1.4, s.rearZ - c.from) : 1), c.chirp < .1 ? .7 : 0, c.fire && c.went && !s.blown ? 1 - smooth(.7, 1, (s.rearZ - c.from) / TRAIL) : 0), burnt = c.fire && s.rearZ - c.from < TRAIL ? cBURN : cMARK;
+      const wetR = R.wet || 0, lay = (1 - .5 * wetR) * Math.max(burn ? c.rub : !go && c.rub ? c.rub * (1 - smooth(.2, 3.2, s.rearZ - c.out)) : 0, (c.went && !s.blown ? clamp(s.spin * (c.kind === 'spin' ? 2.4 : c.kind === 'bog' ? 1.1 : 3), 0, 1) : 0) * (c.kind === 'bog' ? 1 - smooth(.4, 1.4, s.rearZ - c.from) : 1), c.chirp < .1 ? .7 : 0, pull), burnt = pull ? cBURN : cMARK;
       if (lay > .03 || c.ma > .03) {
         if (c.ma <= .03 && c.q0 < 0) { c.mz = c.rear; c.mx = c.x; }
         const len = s.rearZ - c.mz;
@@ -492,7 +494,7 @@
       reset() { T.fill(0); live = at = ri = born = tick = gx = gz = ax = az = 0; nOut = nAll = gN = gSeen = 0; flashT = flashAcc = clock = 0; boomT = -9; mAt = mAll = nDirty = 0; isDirty.fill(0); marks.n = 0; fires.forEach(f => { f.t = 0; }); cars.forEach(fresh); },
       get count() { return live; },
       // what lies on the road and burns there, for the tests: pieces of tire mark, how many of them are burnt in and how far down the road, tongues of fire behind the tires
-      get road() { let burnt = 0, far = 0, fire = 0; const u = UV[cBURN * 4], u1 = UV[cBURN * 4 + 2], v = UV[cBURN * 4 + 1], v1 = UV[cBURN * 4 + 3]; for (let q = 0; q < mAll; q++) { const o = q * 72, a = MV[o + 6], b = MV[o + 7]; if ((a === u || a === u1) && b >= v && b <= v1 && MV[o + 11] + MV[o + 35] > .2) { burnt++; far = Math.max(far, MV[o + 26]); } } for (let i = 0; i < N; i++) if (T[i] === FLAME && CE[i] === cFLAME + 4) fire++; return { marks: mAll, burnt, far, fire }; }
+      get road() { let burnt = 0, far = -99, fire = 0; const u = UV[cBURN * 4], u1 = UV[cBURN * 4 + 2], v = UV[cBURN * 4 + 1], v1 = UV[cBURN * 4 + 3]; for (let q = 0; q < mAll; q++) { const o = q * 72, a = MV[o + 6], b = MV[o + 7]; if ((a === u || a === u1) && b >= v && b <= v1 && MV[o + 11] + MV[o + 35] > .2) { burnt++; far = Math.max(far, MV[o + 26]); } } for (let i = 0; i < N; i++) if (T[i] === FLAME && CE[i] === cFLAME + 4) fire++; return { marks: mAll, burnt, far, fire }; }
     };
     return R.fx = fx;
   };

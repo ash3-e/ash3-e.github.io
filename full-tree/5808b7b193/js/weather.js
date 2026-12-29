@@ -31,11 +31,11 @@
     tornado: kind('Tornado', 'Tornado. Double money', { cost: .7, dial: .6, grip: .785, mark: .87, chill: 1.35, head: 7, cover: 1, dark: .6, sun: 0, haze: .7, rain: .55, wet: .9, wind: 30, gust: 16, bolts: 14, crowd: 0, storm: true, twist: true })
   };
   /* Chances in percent. The places as they are: an October day in the hills of western Pennsylvania, a summer night in eastern Ohio, a day out of the whole year in south Florida.
-     Standard weather comes most often everywhere. The challenge matches, the hurricane in Florida and the tornado at the other two, are ten races in a hundred at every strip, because that is what was asked for. */
+     Standard weather comes most often everywhere. The challenge matches, the hurricane in Florida and the tornado at the other two, are five races in a hundred at every strip, because that is what was asked for. */
   const TABLE = {
-    keystone: { clear: 34, fair: 15, overcast: 12, leaves: 8, fog: 6, drizzle: 7, rain: 6, flurries: 2, tornado: 10 },
-    quaker: { clear: 42, fair: 15, overcast: 9, fog: 7, drizzle: 4, rain: 5, storm: 8, tornado: 10 },
-    moroso: { clear: 35, fair: 22, overcast: 7, sunshower: 11, rain: 5, storm: 10, hurricane: 10 }
+    keystone: { clear: 37, fair: 17, overcast: 12, leaves: 8, fog: 6, drizzle: 7, rain: 6, flurries: 2, tornado: 5 },
+    quaker: { clear: 45, fair: 17, overcast: 9, fog: 7, drizzle: 4, rain: 5, storm: 8, tornado: 5 },
+    moroso: { clear: 38, fair: 24, overcast: 7, sunshower: 11, rain: 5, storm: 10, hurricane: 5 }
   };
   const FLAG = { quaker: ['clear'] };      // where the flag starter may turn up: at the night strip, under a clear sky
   const dice = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };

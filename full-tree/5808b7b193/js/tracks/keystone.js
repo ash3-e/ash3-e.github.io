@@ -118,22 +118,6 @@ kwkkkkw.........
 .......e...e...e...E
 .......e...e...e...E
 .......k...k...k...k`);
-    map('turkey', 21, 18, `
-.........eEeEe
-.......EfEfEfEfE
-......eEeEeEeEeEe
-.....fEfEfEfEfEfEf
-.nn...eEeEeEeEeEe
-.ncn...EeEeEeEeE
-..cc..eeeeeeeeee
-..cceeeeEEEEeeee
-...cceeEEEEEEeee
-....eeeeEEEEEEe
-.....eeeeeeeee
-......eeeeeee
-........o..o
-........o..o
-.......oo.oo`);
     map('hog', 13, 17, `
 ..EE.EE
 .EEEEEEE
@@ -426,14 +410,14 @@ g.gGGGw.g
     board('spits', 8.8, 105); board('smph', 11.8, 105.4); board('sshift', 9.2, 111); tree(-10.8, 107, 2.2, 'red2'); card('pumps', -8.3, 105); fence(-8.8, 120, 188, 1); crowd(-9.8, 121, 187, 2.6); for (let i = 0; i < 4; i++) K.stand(-1, 13.2, 123 + i * 16, 137 + i * 16, 6, 'blue', { fans: .6 }); board('sb3', -8.9, 114.6); flag('flag3', -8.3, 119, 6); flag('flag2', -8.3, 188.6, 6); tent(-11, 153, 3, 2.6, 'k-awnred'); who('p18', -11, 151.6); card('dog1', -8, 146);
     tree(11, 118, 2.4, 'red'); flat('pile', 8.9, 116, 2.4); who('p19', 8.6, 118.2); board('sb2', 9.2, 126.6); tyres(8, 135, 4); tyres(8.8, 135.4, 3); K.cone(8.4, 133.6); who('p13', 9.9, 135.2); who('p17', 8, 145); who('sit2', 9.3, 146); card('cooler', 10.4, 146); board('ssnap', 8.8, 149.6); tree(10.9, 156, 2.3, 'gold'); board('sb0', 9.1, 165); for (let i = 0; i < 3; i++) card('drum', 7.9 + i * .9, 175 + i * .5); board('sbump', 9.5, 177.6); grader(10.3, 184.4, .05); who('p15', 8.1, 182.4); who('p4', 8.2, 186.8); who('p22', 8.4, 192); card('dog0', 9.6, 192.3, { flip: 1 }); board('sdog', 9.2, 194.8);
     rig('ams', 10.3, 212, 0); who('sit3', 8.2, 209.6); who('p15', 8.3, 215); board('ssmoke', 9.2, 224); tree(11.2, 233, 2.4, 'org2'); table(8.7, 239.4, 'k-food'); who('p10', 8.4, 240.4); who('p9', 9.6, 240.2); who('p8', 9.4, 237.6); hay(8.5, 245); hay(9.6, 245.3); card('cat0', 8.5, 244.9, { y: .6 }); card('hog', 9.3, 255); flat('worn', 9.3, 255.2, 1.6); board('shog', 9, 258); board('sb1', 9.1, 266); car(5, 10, 279, .1); who('p23', 8.3, 277); board('sview', 9.5, 286); who('p5', 8.2, 288.6); who('p3', 9.2, 288.8); tyres(8.2, 292, 5); who('p12', 9.5, 292); card('pumps', 8.5, 313); card('shock', 9.9, 314); board('sfound', 9, 324); K.box('steel', 7.7, .04, 327.2, 9.5, .18, 327.34, { sh: 0, skip: 'f' }); tree(11.4, 336, 2.5, 'red2'); who('p17', 8, 347); who('p3', 9.2, 348); board('sb3', 9.2, 358); for (let i = 0; i < 3; i++) card('drum', 7.9 + i * .9, 370); who('p16', 8.2, 382); card('ext', 9, 382);
-    tractor(-10.5, 199.4, 0); drag(-10.5, 195.4); who('p23', -8.7, 197); K.cone(-8, 193.4); board('sb0', -9.2, 210); tree(-11.2, 221, 2.4, 'rust'); cart(-9.4, 232, .2, 'red'); who('p20', -8, 233.6); for (let i = 0; i < 4; i++) card('turkey', -8.4 - i * .9, 247 + (i % 2) * 1.6, { flip: i & 1 }); card('aster', -9.8, 254); board('stree', -9, 262); card('logs', -8.6, 267); card('logs', -10.4, 267.6); who('p2', -9.6, 269.2); for (let i = 0; i < 2; i++) { K.box('k-john', -9.4 - i * 1.35, 0, 275, -8.2 - i * 1.35, 2.25, 276.2, { t: 'white', sh: 0 }); cast(rectOf(-8.8 - i * 1.35, 275.6, 0, 1.2, 1.2), 2.25); } tree(-11, 289, 2.4, 'gold'); who('sit0', -8.2, 295.6); card('cooler', -9.3, 295.4); card('dog1', -9.8, 297); board('smin', -8.6, 310.2, 16); hay(-8.4, 316); hay(-9.5, 316.3); card('jack', -8.4, 315.6, { y: .6 }); board('sb2', -9.2, 328); tree(-11.4, 341, 2.3, 'org'); picnic(-8.9, 347); who('p6', -8, 348.8); who('p21', -10.4, 347.4); board('sloud', -9, 354); who('p17', -8, 363); tow(-10.2, 372.6, .06); who('sit2', -8.2, 370.4); tyres(-8.1, 377.6, 4);
+    tractor(-10.5, 199.4, 0); drag(-10.5, 195.4); who('p23', -8.7, 197); K.cone(-8, 193.4); board('sb0', -9.2, 210); tree(-11.2, 221, 2.4, 'rust'); cart(-9.4, 232, .2, 'red'); who('p20', -8, 233.6); for (let i = 0; i < 4; i++) K.bird('turkey', -8.4 - i * 1.15, 247 + (i % 2) * 1.8, 1, { flip: i & 1 }); card('aster', -9.8, 254); board('stree', -9, 262); card('logs', -8.6, 267); card('logs', -10.4, 267.6); who('p2', -9.6, 269.2); for (let i = 0; i < 2; i++) { K.box('k-john', -9.4 - i * 1.35, 0, 275, -8.2 - i * 1.35, 2.25, 276.2, { t: 'white', sh: 0 }); cast(rectOf(-8.8 - i * 1.35, 275.6, 0, 1.2, 1.2), 2.25); } tree(-11, 289, 2.4, 'gold'); who('sit0', -8.2, 295.6); card('cooler', -9.3, 295.4); card('dog1', -9.8, 297); board('smin', -8.6, 310.2, 16); hay(-8.4, 316); hay(-9.5, 316.3); card('jack', -8.4, 315.6, { y: .6 }); board('sb2', -9.2, 328); tree(-11.4, 341, 2.3, 'org'); picnic(-8.9, 347); who('p6', -8, 348.8); who('p21', -10.4, 347.4); board('sloud', -9, 354); who('p17', -8, 363); tow(-10.2, 372.6, .06); who('sit2', -8.2, 370.4); tyres(-8.1, 377.6, 4);
     // people at the finish, reflectors all the way down both rails (the kit puts up the distance boards itself)
     for (const s of [-1, 1]) { crowd(s * 8.7, 387, 399, 2.2); for (let z = -36; z < 698; z += 7.6) { const B = at(z); B.color([1.1, 1.1, 1.1]); B.rect(U[(z / 7.6 | 0) & 1 ? 'yellow' : 'red']); B.flat(s * 7.02 - .1, z, s * 7.02 + .1, z + .34, .97); B.uv = full; } }
 
     /* past the finish: a verse on the right, corn and cows on the left */
     ['sv0', 'sv1', 'sv2', 'sv3', 'sv4'].forEach((c, i) => board(c, -9.2, 436 + i * 34, 18)); board('slift', 9, 420); board('sxing', -9.2, 449.6); card('deer', -11.6, 455);
     // hunting season: one man on a platform, one cow taking no chances
-    K.box('wood', -11.1, 2.9, 517, -9.7, 3.05, 518.2, { sh: 0 }); for (const x of [-11.05, -9.85]) K.box('wood', x, 0, 517.1, x + .1, 2.9, 517.2, { sh: 0, skip: 't' }); cast(rectOf(-10.4, 517.6, 0, 1.4, 1.2), 3.05, 2.9); who('p4', -10.4, 517.5, { y: 3.05 }); card('cowp', -9, 523.4); for (let i = 0; i < 4; i++) card('turkey', -9 - i * 1.1, 486 + (i % 2) * 2, { flip: i & 1 }); board('slast', -9.2, 578); K.cone(-8.2, 583); K.cone(-8.2, 591); who('p15', -9, 594); cart(-10.6, 597, -.5); card('ext', -8, 595); board('syinz', -8.7, 620, 15); board('syinz', 8.7, 560, 15); card('deer', -11, 650, { flip: 1 }); for (let i = 0; i < 5; i++) card('drum', -7.9 - i * .8, 684);
+    K.box('wood', -11.1, 2.9, 517, -9.7, 3.05, 518.2, { sh: 0 }); for (const x of [-11.05, -9.85]) K.box('wood', x, 0, 517.1, x + .1, 2.9, 517.2, { sh: 0, skip: 't' }); cast(rectOf(-10.4, 517.6, 0, 1.4, 1.2), 3.05, 2.9); who('p4', -10.4, 517.5, { y: 3.05 }); card('cowp', -9, 523.4); for (let i = 0; i < 4; i++) K.bird('turkey', -9 - i * 1.25, 486 + (i % 2) * 2, 1, { flip: i & 1 }); board('slast', -9.2, 578); K.cone(-8.2, 583); K.cone(-8.2, 591); who('p15', -9, 594); cart(-10.6, 597, -.5); card('ext', -8, 595); board('syinz', -8.7, 620, 15); board('syinz', 8.7, 560, 15); card('deer', -11, 650, { flip: 1 }); for (let i = 0; i < 5; i++) card('drum', -7.9 - i * .8, 684);
     const stalks = (d, i0) => K.loose(d, i0, (x, y) => y > 1 ? .2 : 0, 2);          // all tops of a field give way alike, so that nothing gapes between its pieces
     const corn = (x0, z0, x1, z1) => { const s = 5; for (let z = z0; z < z1; z += s) { for (let x = x0; x < x1; x += s) { const B = at(z), l = .86 + wob(x / 9, z / 9) * .2 + r() * .06; const i0 = B.d.length; B.color([l, l, l * .96]); B.rect(k('corntop')); B.flat(x - .12, z - .12, x + s + .12, z + s + .12, 1.9 + r() * .2); B.uv = full; stalks(B.d, i0); } { const d = at(z + s / 2).d, i0 = d.length; along(k('cornside'), x0, z, z + s, 0, 2.2, .05); stalks(d, i0); } } { const d = at(z0).d, i0 = d.length; for (let x = x0; x < x1; x += s) K.quad('k-cornside', [x + s, 0, z0], [x, 0, z0], [x, 2.2, z0], [x + s, 2.2, z0], [x, 1, z0 + 2]); stalks(d, i0); } cast(rectOf((x0 + x1) / 2, (z0 + z1) / 2, 0, x1 - x0, z1 - z0), 1.9); }; corn(13, 440, 28, 545); corn(13, 580, 33, 645); { const B = at(450); B.color([1, 1, 1]); B.rect(k('maze')); B.flat(14, 446, 27, 472, 2.2); B.uv = full; stalks(B.d, B.d.length - 72); } board('scorn', 9.6, 434); who('p23', 10.8, 431); card('pumps', 9, 452); card('pumps', 10.6, 466); card('scare', 11.4, 480); card('shock', 8.4, 474); board('sb0', 9.2, 530);
     // the pumpkin patch: a tractor, a wagon, and people who take pumpkins seriously
@@ -464,8 +448,8 @@ g.gGGGw.g
     /* staging lanes and the car park behind the line, the return road */
     for (let i = 0; i < 5; i++) K.decal('white', -9.4 - i * 3.4, -84, -9.3 - i * 3.4, -26, .02); for (let i = 0; i < 4; i++) for (let j = 0; j < 4 - (i & 1); j++) car((i * 3 + j * 5) % 9, -11 - i * 3.4, -31 - j * 6.6, 0); [[-24.8, -27], [-26.4, -33, 'yellow'], [-25, -39], [-26.6, -45, 'red'], [-24.9, -52], [-9, -20, 'yellow']].forEach(p => cart(p[0], p[1], r() * .6, p[2])); board('sstag', -9.7, -25); board('screw', -26.6, -23, 18); fan(-24, -29.4); who('p11', -23.6, -36); who('p20', -26.6, -48.6); board('sroad', -27, -60, 17, 1.6);
     const COAT = [0, [.95, .84, .64], [.62, .74, .62], [.74, .34, .32], [.56, .66, .82]]; for (let j = 0; j < 3; j++) for (let i = 0; i < 6; i++) if (r() < .85) { const c = r() * 8 | 0; car(c, 10 + i * 2.9, -54 - j * 9, (j & 1) * Math.PI + (r() - .5) * .08, 0, c === 3 || c === 5 ? pick(COAT) : 0); } car(3, -31, 60, Math.PI); car(6, -31, 262, Math.PI); cart(-31, 268, Math.PI, 'white'); K.house('siding', 'roofblue', -24.6, 296, -27.6, 300, 2.4, .9, { win: 0 }); board('sslip', -26, 294.6); who('p23', -27.4, 293.6);
-    // geese going south
-    for (let i = -5; i < 6; i++) { const x = 19 + i * 1.5, z = 232 + Math.abs(i) * 1.7, B = at(z), y = 12; B.color([1, 1, 1]); B.up = true; for (const s of [-1, 1]) { B.rect(U[s > 0 ? 'dgrey' : 'grey']); B.tri([x, y, z + .5], [x + s * .95, y + .3, z + .1], [x, y, z - .35], [0, 0], [1, 0], [1, 1]); } B.up = false; B.uv = full; cast([[x - .7, z], [x + .7, z], [x, z + .5]], 12, 12); }
+    // geese going south, and a few stragglers on the other side (js/birds.js)
+    K.flock({ kind: 'goose', n: 11, seed: 5, x: 17, y: 12, v: 10, sway: 2.2, lap: 1000, from: 330 }); K.flock({ kind: 'goose', n: 5, seed: 9, x: -15, y: 11, v: 10.5, sway: 2, lap: 1000, from: 850 });
 
     /* banners on the rails */
     [[31, 0], [66, 3], [120, 1], [155, 5], [227, 4], [268, 2], [331, 6], [376, 0], [440, 1], [518, 2], [586, 3]].forEach(b => rail(1, b[0], b[1])); [[47, 2], [79, 4], [108, 6], [140, 0], [168, 3], [222, 1], [279, 5], [333, 0], [357, 2], [421, 4], [493, 6], [556, 5], [612, 1]].forEach(b => rail(-1, b[0], b[1]));
@@ -481,7 +465,7 @@ g.gGGGw.g
   }
 
   FT.defTrack(
-    { id: 'keystone', name: 'Keystone Raceway Park', place: 'New Alexandria, Pennsylvania', short: 'Keystone', when: 'October afternoon', seed: 11, rail: true, banner: 'KEYSTONE RACEWAY PARK', bannerBg: '#1c4583',
+    { id: 'keystone', name: 'Keystone Raceway Park', place: 'New Alexandria, Pennsylvania', short: 'Keystone', when: 'October afternoon', seed: 11, rail: 'white', banner: 'KEYSTONE RACEWAY PARK', bannerBg: '#1c4583', paint: ['#2a63c4'], hut: ['sidingblue', 'dblue', 'blue'],
       env: { sun: SUN, sunC: [1.02, .83, .56], sky: [.44, .49, .60], gnd: [.36, .33, .31], fog: [130, 430], fogC: [.67, .79, .90], shade: .40 },
       surf: { base: '#8f8d8b', groove: '#33323a', line: '#f2f0e6', rough: .16, grain: .10, crack: 1 },
       ground: { grass: [['#4d7426', '#5f8a2d', '#729c36', '#8aac40', '#a5ba4e'], { specks: ['#c8702a', '#dca03a', '#a8502a'], rate: .012 }], gravel: [['#8c8374', '#9d9484', '#aea596', '#c0b8a9', '#d1cabc']], road: [['#5d5f63', '#686a6e', '#73757a', '#7e8085']], field: [['#7d6a34', '#94803f', '#a9944c', '#bda95a']] },

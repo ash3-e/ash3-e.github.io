@@ -38,7 +38,7 @@
 
   FT.chase = function (V) {
     const M = FT.M, R = V.R, gl = R.gl, W = FT.twister ? FT.twister(R) : null, calm = !!(g.matchMedia && g.matchMedia('(prefers-reduced-motion: reduce)').matches), D = { crew: [], twister: W }, rnd = { a: 0, b: 0, c: 0 };
-    let race = null, T = null, B = null, X = null, cars = [], me = 0, side = 1, duo = false, night = false, t = 0, go = -1, u = 0, wide = .774, down = false, alone = 0, threat = 0, end = null, gone = false, off = 0;
+    let race = null, T = null, B = null, X = null, cars = [], me = 0, side = 1, duo = false, night = false, t = 0, go = -1, u = 0, wide = .774, down = false, alone = 0, threat = 0, end = null, gone = false, off = 0, rumble = 0;
     const P0 = view(), P1 = view(), P2 = view(), PS = view(), M1 = view(), M2 = view(), out = [view(), view()], eye = [0, 0, 0], at = [0, 0, 0], C = [0, 0, 0], shots = [], taken = [null, null];
     const say = (type, vol, x) => { if (V.on) V.on(type, { vol, pan: clamp((x || 0) / 24, -.7, .7) }); }, shake = k => { if (V.shake) V.shake(calm ? k * .25 : k); };
     // a spring that never swings past its goal, on two numbers of o
@@ -73,7 +73,7 @@
     }
     // a hand that holds it: it breathes, and shakes the more the nearer the storm is. Measured in the picture, so a long lens shakes no more than a short one
     function place(c, o, E, dt) {
-      const j = calm ? 0 : (.0045 + .017 * threat) * E, b = V.shaking * V.shaking * (calm ? .012 : .055) * E, dY = o.K * wide * (j * (sin(t * 5.3) + .6 * sin(t * 9.7 + 1) + .35 * sin(t * 15.1 + 2)) + b * sin(t * 71)), dP = o.K * (j * (sin(t * 6.1 + 3) + .6 * sin(t * 11.3 + 4) + .35 * sin(t * 17.9)) + b * sin(t * 53 + 2)), lean = o.r + (calm ? 0 : E * (.010 * sin(t * .7 + rnd.b) + threat * .022 * sin(t * 1.9) + j * .5 * sin(t * 7.3)));
+      const j = calm ? 0 : (.0045 + .017 * threat) * E, b = rumble * rumble * (calm ? .012 : .042) * E, dY = o.K * wide * (j * (sin(t * 5.3) + .6 * sin(t * 9.7 + 1) + .35 * sin(t * 15.1 + 2)) + b * sin(t * 43)), dP = o.K * (j * (sin(t * 6.1 + 3) + .6 * sin(t * 11.3 + 4) + .35 * sin(t * 17.9)) + b * sin(t * 34 + 2)), lean = o.r + (calm ? 0 : E * (.010 * sin(t * .7 + rnd.b) + threat * .022 * sin(t * 1.9) + j * .5 * sin(t * 7.3)));
       eye[0] = o.x + sin(o.Y) * cos(o.P) * o.Q; eye[1] = o.y + sin(o.P) * o.Q; eye[2] = o.z - cos(o.Y) * cos(o.P) * o.Q; eye[1] = max(.55, eye[1]); const y = o.Y + dY, p = o.P + dP; at[0] = eye[0] - sin(y) * cos(p) * o.Q; at[1] = eye[1] - sin(p) * o.Q; at[2] = eye[2] + cos(y) * cos(p) * o.Q;
       const z = Math.pow(c.Q / c.D, 1 - E), v0 = c.camV; V.place(c, eye, at, o.K, o.n, E, dt); c.D = c.Q / z; if (abs(lean) > 1e-4) { const m = c.vp, cs = cos(lean), sn = sin(lean); for (let i = 0; i < 16; i += 4) { const p = m[i], q = m[i + 1]; m[i] = p * cs - q * sn / wide; m[i + 1] = p * wide * sn + q * cs; } }
       c.camV = lerp(v0, who().L.s.v, E);                                             // how fast the road rushes by: its picture smears
@@ -81,7 +81,8 @@
     // another shot over the ones before it: fn(o, dt, s) says where it stands, len = seconds until it is there, wait = seconds before it sets off
     const cut = (fn, len, more, wait) => { shots.push(Object.assign({ fn, t: -(wait || 0), len: calm ? .02 : len, o: view(), up: 0, uv: 0, az: 0, av: 0 }, more)); };
     D.lead = dt => {
-      if (!race || gone) return; cars = V.cars(); t += dt; wide = V.cams[0].I.a || .774; if (go >= 0) go += dt; else if (race.lanes.some(L => L.step === 'go')) go = 0; u = (go - START) / SWEEP; if (race.lanes[me].step !== 'set' && go >= 0) off += dt; if (!(u > 0)) return;
+      if (!race || gone) return; cars = V.cars(); t += dt; wide = V.cams[0].I.a || .774; rumble = min(V.shaking || 0, rumble + dt * 9); if (go >= 0) go += dt; else if (race.lanes.some(L => L.step === 'go')) go = 0;      // a blow makes the picture tremble within a tenth of a second and not from one picture to the next
+      u = (go - START) / SWEEP; if (race.lanes[me].step !== 'set' && go >= 0) off += dt; if (!(u > 0)) return;
       const N = racing(P1, dt); for (const s of shots) { s.t += dt; s.fn(s.o, dt, s); const w = ease(s.t / s.len); mix(N, N, s.o, w); if (s.hop && w < 1) { const e = 4 * w * (1 - w); N.P += .16 * e; N.y += s.hop * e; } } while (shots.length > 1 && shots[1].t >= shots[1].len) shots.shift();
       for (let i = 0; i < (duo && u < 1 ? 2 : 1); i++) { const c = V.cams[i], o = out[i]; if (u < 1) { before(P0, c); hand(copy(P2, N)); sweep(o, P0, P2, u); } else hand(copy(o, N)); place(c, o, u < 1 ? ease(u) : 1, dt); } if (duo && u >= 1) V.share();
     };
@@ -93,7 +94,7 @@
     function follow(s, x, h, z, a, K, p, k, most, turn, dt) { const el = Math.atan2(p[1] - h, hypot(p[0] - x, z - p[2])), az = Math.atan2(p[0] - x, z - p[2]) - a; spring(s, 'up', 'uv', k * clamp(el - atan(.40 * K) - atan(K * (2 * SKYLINE - 1)), 0, most), .34, dt); spring(s, 'az', 'av', k * clamp(az, -.7, .7) * turn, .42, dt); }
     // the tornado has it: from close in front of the car back to where the whole circle is in the picture
     function scene(o, dt, s) {
-      const q = s.q, k = q.k, sg = sideOf(k), b = smooth(.1, 1.9, q.t), Kx = lerp(lens() * 1.08, .55 * Math.pow(wide / .774, .5), b), x = lerp(k.x * .5, sg * 1.5, b), h = lerp(1.7, 2.2, b), z = k.z + lerp(12.5, 34, b), a = sg * TURN;
+      const q = s.q, k = q.k, sg = sideOf(k), b = smooth(.1, 1.9, q.t), Kx = lerp(lens() * 1.08, .55 * Math.pow(wide / .774, .5), b), x = lerp(k.x * .5, sg * 1.5, b), h = lerp(1.7, 2.2, b), z = k.z - (q.moved || 0) + lerp(12.5, 34, b), a = sg * TURN;      // moved: when it comes down its lane is put where it lies (land), and the camera stays where it was
       follow(s, x, h, z, a, Kx / wide, q.p, smooth(.4, 1.1, q.t), .5, .18, dt); return stand(o, x, h, z, a + s.az, Kx, lerp(12.5, 30, b), 12, s.up);
     }
     // it has come down again and blown up: close to what is left of it, with the storm behind
@@ -140,7 +141,7 @@
     function stop(q) { const L = q.k.L, s = Object.assign({}, L.s, { spin: 0, a: 0, gas: false }); q.lane = L; q.v0 = s.v; q.k.L = Object.assign(Object.create(L), { s, step: 'done', brake: 0, burn: null }); }
     // down on the strip again: from here on it is a wreck, and the race view draws it. Its lane has to be where it lies
     function land(q, Z, v) {
-      const k = q.k, d = Z - k.z; q.far = true; q.land = q.t; q.s = 0; if (foot.ref === k) foot.rel -= d; q.rel = foot.rel; k.L.s.x += d; k.z = Z; delete k.gone; say('crash', q.show ? 1 : .8, k.x);
+      const k = q.k, d = Z - k.z; q.far = true; q.land = q.t; q.s = 0; q.moved = d; if (foot.ref === k) foot.rel -= d; q.rel = foot.rel; k.L.s.x += d; k.z = Z; delete k.gone; say('crash', q.show ? 1 : .8, k.x);
       if (X) X.blow(q.i, { up: q.show ? 4.4 : 3.6, side: -sideOf(k), push: [0, v], stop: q.show ? .7 : 2.4, shake: q.show ? 1 : .8 }); if (q.show) cut(heap, 1.5, { k, i: q.i });
     }
     function carry(q, dt) {
