@@ -4,6 +4,8 @@
      C = FT.clouds()      C.plan(o)     a new sky: { shape, seed, S: metres a block, ny: layers, y0: height of the lowest one, sun: direction, ... see SHAPES }
                           C.step(ms)    works on it in small slices, true when it is finished            C.todo   the layers that are new since they were last sent to the chip
      C.data               two bytes a block. Empty: how many blocks around it are surely empty too (1..127). Solid: 255. Second byte of a solid one: its light, sun << 4 | sky
+     C.at(hub, a, w)     for a storm that turns around its middle (eye, wheel): sets up C.see(sx, h, sz), the ray that leaves the camera toward (sx, sz), h = up / across. hub = [blocks from the camera to the middle, how much
+                          the whole storm is tipped toward the camera, blocks from the camera up to the lowest layer], a = the direction of the middle, w = how far the storm has turned
      C.ray(x, y, z, dx, dy, dz, r0, r1)   metres from a place to the first cloud between r0 and r1, or 0; then C.A = its light, C.face = the side that was hit (0 +x, 1 -x, 2 below, 3 +z, 4 -z as seen by the ray) */
 (function (g) {
   const FT = g.FT = g.FT || {}, N = 256, NN = N * N, MASK = N - 1, TAU = Math.PI * 2, ZE = 440;                 // ZE: the volume is laid out around the place of the finish shot
@@ -53,11 +55,34 @@
         // what is left of the clouds behind the front: broken rags at half height
         for (let z = 0, n = 0; z < N; z++) { for (let x = 0; x < N; x++, n++) { const d = Math.hypot((((x + 128) & MASK) - 128) * .92, ((z + 127) & MASK) - 127 + R0 + front) - R0, u = a[n] * .42 + b[n] * .36 + c[n] * .22 - .60 - smooth(46, 12, d) * .3; if (u < 0 || d < 8) continue; const y0 = Math.round(12 - u * 14 + c[n] * 2.4), y1 = Math.min(ny - 1, Math.round(12 + u * 34 + b[n] * 1.6)); for (let y = Math.max(3, y0); y <= y1; y++) den[y * NN + n] = 1; } if (!(z & 7)) yield; }
       },
-      // a hurricane: bands that wind around a far centre, one after the other, dark and light, and torn rags racing under them
-      * bands(o, r) {
-        const s = o.seed, a = yield* field(6, s), b = yield* field(22, s + 1), c = yield* field(60, s + 2);
-        for (let z = 0, n = 0; z < N; z++) { for (let x = 0; x < N; x++, n++) { const u = ((x + 128) & MASK) - 128 - 70, v = ((z + 128) & MASK) - 128 + 150, d = Math.hypot(u, v), w = Math.sin(d * .165 + Math.atan2(u, v) * 2.4 + (a[n] - .5) * 5 + (b[n] - .5) * 1.6), y0 = Math.round(8 + w * 3.4 + (b[n] - .5) * 4 + (c[n] - .5) * 3.4), y1 = Math.min(ny - 1, Math.round(y0 + 5.5 - w * 4.4 + a[n] * 4)); for (let y = Math.max(3, y0); y <= y1; y++) den[y * NN + n] = 1; } if (!(z & 7)) yield; }
-        for (let i = 0; i < 64; i++) { const x = r() * N, z = r() * N, q = 2 + r() * 4, l = 1.2 + r() * 1.6; for (let k = -2; k < 3; k++) ball(x + k * q * l * .7, 1.5 + r() * 3.4, z + k * q * .5 + r() * 2, q * (1 - Math.abs(k) * .24) * (.6 + r() * .5), .42, 0); if (i % 3 === 0) yield; }
+      /* A storm that turns: everything is laid out around the middle of the volume, and the shape gives the light itself (den = sun << 4 | sky, above 1).
+         The eye of the hurricane: a round hole in a lid. Its inside is a wall in steps like the rows of a stadium, wider toward the top and in the sun. Bands wind around it, lit where they face the hole.
+         o.eye = radius of the hole, low = its lower edge, wall = height, arms and wind = how many bands and how tight, step and lean = height of a row and how far each one stands back */
+      * eye(o, r) {
+        const s = o.seed, a = yield* field(6, s), b = yield* field(22, s + 1), c = yield* field(60, s + 2), R0 = o.eye, B = o.low, H = o.wall;
+        for (let z = 0, n = 0; z < N; z++) { for (let x = 0; x < N; x++, n++) {
+          const u = ((x + 128) & MASK) - 127.5, v = ((z + 128) & MASK) - 127.5, d = Math.hypot(u, v), n1 = a[n] - .5, n2 = b[n] - .5, n3 = c[n] - .5; if (d + n1 * 3 + n2 * 2.4 < R0) continue;
+          const f = Math.atan2(u, v), ph = o.arms * (f + o.wind * Math.log(d / R0)) + n1 * 2.6 + n2 * 1.4, edge = smooth(96, 122, Math.max(Math.abs(u), Math.abs(v))), w = lerp(Math.sin(ph), n2 * 2.4, edge), out = clamp((d - R0) / 16, 0, 1), near = d - R0;
+          const y0 = Math.max(0, Math.round(B + w * o.ridge * out + n2 * 2.4 + n3 * 1.6 - 1.8 * Math.exp(-near * near / 20))), y1 = Math.min(ny - 1, B + H + Math.round(n1 * 6 + n2 * 3));
+          // the underside: a glow around the hole, pale ridges
+          const j = clamp(w + n3 * .7, -1, 1), low = clamp(Math.round((.02 + Math.exp(-near / 5) * .34 + Math.max(0, -Math.cos(ph)) * (1 - edge) * out * (.10 + Math.exp(-near / 26) * .42) + Math.max(0, j - .1) * .12 * out) * 15), 1, 15) << 4 | clamp(Math.round(3 + j * 3.2 * out + n2 * 3 + Math.exp(-near / 5) * 4), 0, 15);
+          for (let y = y0; y <= y1; y++) {
+            const h = y - B, k = (h + 9) / o.step, i = Math.floor(k), rim = R0 + Math.max(0, i * o.step - 9) * o.lean + (c[(n + y * 777) % NN] - .5) * 1.6 + n2 * 3; if (d < rim) continue; let q = low;
+            if (d < rim + 2.2) q = clamp(Math.round((.34 + clamp(h / H, 0, 1) * .62 + (k - i > .6 ? .16 : k - i < .3 ? -.14 : 0) + n3 * .5 + n2 * .35) * 15), 1, 15) << 4 | 11;
+            den[y * NN + n] = q;
+          } } if (!(z & 7)) yield; }
+      },
+      /* The storm over the tornado, seen from below: plates that wind around the middle like a staircase, wider and wider, the lowest one hangs down in the middle.
+         o.core = radius of that one, low = its underside, grow = how much wider the next plate is, riser = how much higher, rim = where the storm ends */
+      * wheel(o, r) {
+        const s = o.seed, a = yield* field(5, s), b = yield* field(20, s + 1), c = yield* field(64, s + 2), B = o.low, r0 = o.core, lg = 1 / Math.log(o.grow), R = o.rim;
+        for (let z = 0, n = 0; z < N; z++) { for (let x = 0; x < N; x++, n++) {
+          const u = ((x + 128) & MASK) - 127.5, v = ((z + 128) & MASK) - 127.5, d = Math.hypot(u, v), n1 = a[n] - .5, n2 = b[n] - .5, n3 = c[n] - .5, e = d * (1 + n1 * .16 + n2 * .11) + n3 * 1.4; if (e > R) continue;
+          const f = Math.atan2(u, v) / TAU, core = e < r0, q = core ? 0 : Math.log(e / r0) * lg + 1 - f, i = Math.floor(q), y0 = Math.max(0, Math.round(core ? B - 2.4 + n2 * 2.4 + n3 * 2 + smooth(r0 - 5, r0, e) * 1.4 : B + (i + f) * o.riser + n3 * 1.3 + n2 * .8));
+          // from below dark toward the middle and pale where a plate ends; from the side each plate has light along its lower edge
+          const edge = core ? 0 : smooth(.55, 1, q - i), deep = smooth(r0 * 3, r0, d), L = .17 + edge * .24 - deep * .10 + (n2 + n3) * .24 + smooth(R - 34, R, d) * .26, S = clamp(Math.round(5 + edge * 4 + n2 * 4 - deep * 3), 0, 15);
+          for (let y = y0; y < ny; y++) den[y * NN + n] = clamp(Math.round((L + (y === y0 ? .05 : y === y0 + 1 ? .15 : 0)) * 15), 1, 15) << 4 | S;
+        } if (!(z & 7)) yield; }
       }
     };
     function* build() {
@@ -69,6 +94,8 @@
         if (y < my - 1) { for (let z = 0; z < H; z++) { const z0 = B + (z - 1 & M) * H, z1 = B + z * H, z2 = B + (z + 1 & M) * H, c = A + z * H; for (let x = 0; x < H; x++) { const v = dis[c + x]; if (!v) continue; const a = x - 1 & M, b = x + 1 & M, m = 1 + Math.min(dis[z0 + a], dis[z0 + x], dis[z0 + b], dis[z1 + a], dis[z1 + x], dis[z1 + b], dis[z2 + a], dis[z2 + x], dis[z2 + b]); if (m < v) dis[c + x] = m; } } yield; }
         for (let pass = 0; pass < 3; pass++) for (const s of [1, -1]) { let hit = 0; for (let zz = 0; zz < H; zz++) { const z = s > 0 ? zz : M - zz, z0 = A + (z - s & M) * H, c = A + z * H; for (let xx = 0; xx < H; xx++) { const x = s > 0 ? xx : M - xx, v = dis[c + x]; if (v < 2) continue; const a = x - s & M, m = 1 + Math.min(dis[c + a], dis[z0 + a], dis[z0 + x], dis[z0 + (x + s & M)]); if (m < v) { dis[c + x] = m; hit = 1; } } } yield; if (pass && !hit) break; }
       }
+      // a shape that has given the light itself: only put it together
+      if (P.hub) { for (let y = ny - 1; y >= 0; y--) { for (let z = 0, o = y * NN; z < N; z++) for (let x = 0, q = ((y >> 1) * H + (z >> 1)) * H; x < N; x++, o++) { const e = den[o]; if (e) { dat[o * 2] = 255; dat[o * 2 + 1] = e; } else { const v = dis[q + (x >> 1)]; dat[o * 2] = v ? v * 2 - 1 : 1; } } C.todo.push(y); yield; } return; }
       // light, from the top layer down: what is left of the sun along its slant, what is left of the sky from above and around
       const L = P.sun, sy = Math.max(.42, L[1]), ox = L[0] / sy, oz = L[2] / sy, ix = Math.floor(ox), iz = Math.floor(oz), fx = ox - ix, fz = oz - iz, w0 = (1 - fx) * (1 - fz), w1 = fx * (1 - fz), w2 = (1 - fx) * fz, w3 = fx * fz, ks = Math.exp(-(P.thickSun || .30) / sy), kk = Math.exp(-(P.thickSky || .17)), top = (P.roof || 1) * 15; let S0 = new Float32Array(NN).fill(1), S1 = new Float32Array(NN), K0 = new Float32Array(NN).fill(1), K1 = new Float32Array(NN);
       for (let y = ny - 1; y >= 0; y--) {
@@ -76,9 +103,11 @@
         let t = S0; S0 = S1; S1 = t; t = K0; K0 = K1; K1 = t; C.todo.push(y);
       }
     }
-    const C = {
+    const V = new Float64Array(9), C = {
       N, ZE, plan: o => { P = Object.assign({ S: 40, ny: 24, y0: 250, seed: 1 }, o); ny = P.ny; C.P = P; C.todo = []; C.ready = false; C.steps = 0; job = build(); }, P: null, todo: [], ready: false, A: 0, face: 0, steps: 0, get data() { return dat; },
       step(ms) { if (C.ready || !job) return true; const t = performance.now() + ms; do if (job.next().done) { job = null; C.ready = true; return true; } while (performance.now() < t); return false; },
+      at(hub, a, w) { V[0] = Math.sin(a); V[1] = Math.cos(a); V[2] = Math.cos(w); V[3] = Math.sin(w); V[4] = hub[1]; V[5] = hub[2]; V[6] = hub[0]; V[7] = -hub[0] * (V[0] * V[2] - V[1] * V[3]); V[8] = -hub[0] * (V[0] * V[3] + V[1] * V[2]); return V; },
+      see(sx, h, sz, r1) { const S = P.S, k = Math.max(0, sx * V[0] + sz * V[1]), dy = h + k * V[4], l = 1 / Math.sqrt(1 + dy * dy); return C.ray(V[7] * S, P.y0 - (V[5] + k * V[4] * V[6]) * S, V[8] * S + ZE, (sx * V[2] - sz * V[3]) * l, dy * l, (sx * V[3] + sz * V[2]) * l, 0, r1); },
       ray(x, y, z, dx, dy, dz, r0, r1) {
         if (dy < 1e-4) return 0; const S = P.S, ox = x / S, oy = (y - P.y0) / S, oz = (z - ZE) / S, ix = 1 / (dx || 1e-9), iy = 1 / dy, iz = 1 / (dz || 1e-9), far = r1 / S; let t = Math.max(r0 / S, -oy * iy), f = 2; if (t > far) return 0;
         let cx = Math.floor(ox + dx * t), cy = Math.max(0, Math.floor(oy + dy * t + 1e-6)), cz = Math.floor(oz + dz * t), k = 0; const D = dat;
@@ -106,4 +135,6 @@ if(v.r>.75)return vec4(t,floor(v.a*255.+.5),max(0.,dot(m*(1.-2.*p),uSun)),m.y);
 float q=floor(v.r*255.+.5);vec3 b=c+1.-q+p*(2.*q-1.),s=(b-uVo)*n;t=min(s.x,min(s.y,s.z));if(t>uVr.y)break;m=step(s,vec3(t));c=mix(floor(uVo+d*t),b-1.+p,m);if(c.y>=uVr.z)break;}
 return vec4(-1.);}
 `;
+  /* The same for a storm that turns (C.at): d = the way the camera looks, o = the place of the camera seen from the middle of the storm. A block is as bright as the shape says, uSun = how much of it each side shows: across, below, along */
+  FT.clouds.TURN = GLSL.replace('cloud(vec3 d)', 'cloud(vec3 d,vec3 o)').replace(/uVo([^,;])/g, 'o$1').replace('max(0.,dot(m*(1.-2.*p),uSun))', 'dot(m,uSun)');
 })(typeof window !== 'undefined' ? window : globalThis);

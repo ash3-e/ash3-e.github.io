@@ -3,8 +3,8 @@
    FT.store  data, save(), flush(), exportCode(), importCode(text), reset(), works (false = this browser keeps nothing), onchange
              A phone without a save gets one right away, with a race number of its own.
    FT.eco    price(id) canBuy(id) buy(id) next()               shopping
-             purse(cfg, lane) settle(cfg, result)              what a win pays; pay it out, once per result. In a hurricane (cfg.day) both are double, but not in one somebody called with a second tap (day.called)
-             doubles(cfg)                                      true if this race pays double: a hurricane that came by chance
+             purse(cfg, lane) settle(cfg, result)              what a win pays; pay it out, once per result. In a challenge match (cfg.day: hurricane, tornado) both are double, but not in one somebody called with a second tap (day.called)
+             doubles(cfg)                                      true if this race pays double: a challenge match that came by chance
              maxBet(who) cashIn(amount)                        money on this phone
              tuneOf(id)                                        what is bought, fitted and set on a car: { own, fit, set }, null = as it came from the factory
              partPrice(id, group, stage) buyPart(id, group)    the next stage of a group: pays, owns and fits it. true, or false when it cannot be done
@@ -266,9 +266,9 @@
   const worth = x => x > 0 ? Math.min(2.4, 1 + K.harder * x) : Math.max(0.2, 1 / (1 - K.softer * x));
   const mine = cfg => Math.max(0, cfg.lanes.findIndex(l => l.who === 'p1'));
 
-  /* What a win pays the driver in that lane (player 1 if you leave it out), before extras and without the pot of a money match. Twice as much in a hurricane, once the day is known:
-     before the start nobody knows it, and the setup screen shows the plain purse. A hurricane that was called (main.js) pays that plain purse too. prize() is always the plain one. */
-  const stormy = cfg => !!(cfg && cfg.day && cfg.day.wx === 'hurricane' && !cfg.day.called), purse = (cfg, lane) => prize(cfg, lane) * (stormy(cfg) ? 2 : 1);
+  /* What a win pays the driver in that lane (player 1 if you leave it out), before extras and without the pot of a money match. Twice as much in a challenge match (kind.storm in weather.js), once the day is known:
+     before the start nobody knows it, and the setup screen shows the plain purse. One that was called (main.js) pays that plain purse too. prize() is always the plain one. */
+  const sky = cfg => FT.weather ? FT.weather.of(cfg.day) : {}, stormy = cfg => !!(cfg && cfg.day && !cfg.day.called && sky(cfg).storm), purse = (cfg, lane) => prize(cfg, lane) * (stormy(cfg) ? 2 : 1);
   function prize(cfg, lane) {
     if (!cfg || cfg.mode === 'solo' || !cfg.lanes || cfg.lanes.length < 2) return 0;
     const i = lane === undefined ? mine(cfg) : lane, a = cfg.lanes[i], b = cfg.lanes[1 - i], me = drives(a), level = cfg.type === 'bracket', it = level ? me : drives(b);
@@ -282,7 +282,8 @@
   /* Pay out a finished race and write it into the books, once per result (ask again and you get the same answer).
      Returns { cash, lines: [{ label, amount }], pocket, cans, wallet, topup, note, best, streak }.
      cash is how much the wallet changed since before the race, bet included, and is what the lines add up to. cans = cars now within reach.
-     Everything a race in a hurricane pays is paid twice, whoever won, as a line of its own. The bet is not: what one side loses is what the other one gets.
+     Everything a challenge match pays is paid twice, whoever won, as a line of its own. The bet is not: what one side loses is what the other one gets. A car the storm has caught (slip.caught, race.js)
+     has run and lost: a race and a loss in the books, never a time.
      topup = what the house put in player 2's pocket. note says why when there was no pay. Bets only count between people, never against the computer. */
   function settle(cfg, res) {
     if (res && paid.has(res)) return paid.get(res);
@@ -294,7 +295,7 @@
     const add = (label, amount) => { amount = five(amount); if (amount > 0) { lines.push({ label, amount }); out.cash += amount; } };
     const went = i => { const x = L[i]; return !!x && (ok(x.rt) || ok(x.et) || !!x.red || !!x.blown); };                                             // left the starting line
     const neat = i => { const x = L[i]; return !!x && !x.red && !x.blown && !x.left && ok(x.et); };                                                  // a clean run, start to finish
-    const real = i => { const x = L[i]; return !!x && !x.left && !(x.rt > 2) && (ok(x.et) ? x.et < C(i).et * 1.3 : !!x.blown && ok(x.ft330)); };     // somebody was driving
+    const real = i => { const x = L[i]; return !!x && !x.left && !(x.rt > 2) && (ok(x.et) ? x.et < C(i).et * 1.3 : (!!x.blown || !!x.caught) && ok(x.ft330)); };     // somebody was driving
     const lit = i => went(i) && !L[i].red && !left(i) && (!!L[i].perfect || !!FT.isPerfect(cfg, L[i].rt));
     /* called off: nobody left the line, both walked away, or (on one phone) the other chair was empty */
     const off = !solo && ((!went(0) && !went(1)) || (tie && res.why === 'left') || (duo && !went(l))), even = off || tie;
@@ -332,8 +333,8 @@
         if (o > -0.0005 && o < 0.0205) add('Dead on the dial', K.dead * base); else if (o > 0 && o < 0.0505) add('Close to the dial', K.close * base);
       }
     }
-    if (stormy(cfg) && out.cash > 0) add('Hurricane, double money', out.cash);
-    if (!lines.length && !out.note) out.note = my.red ? 'Red light. No pay.' : my.blown ? 'Blown engine. No pay.' : left(me) ? 'You left early. No pay.' : 'No pay this time.';
+    if (stormy(cfg) && out.cash > 0) add(sky(cfg).name + ', double money', out.cash);
+    if (!lines.length && !out.note) out.note = my.caught ? 'Too slow for the ' + String(sky(cfg).name || 'storm').toLowerCase() + '. No pay.' : my.red ? 'Red light. No pay.' : my.blown ? 'Blown engine. No pay.' : left(me) ? 'You left early. No pay.' : 'No pay this time.';
     d.cash += out.cash; s.earned += out.cash;
     if (bet) { const a = won ? bet : -bet; lines.push({ label: 'Money match', amount: a }); out.cash += a; s.bets++; if (won) s.betWon++; }
 

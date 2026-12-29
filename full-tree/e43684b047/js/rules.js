@@ -17,13 +17,19 @@
   };
 
   /* L = one slip per lane: { rt, et, red, blown, left, x }. et is null when the car never got to the finish, x = metres covered.
-     Returns { winner: 0 | 1 | -1, why, margin }. margin = seconds at the stripe when both finished, else null. */
+     caught = the storm of a challenge match took this car because it fell too far behind (race.js), caughtAt = when, in seconds after the tree started. That one has lost, whatever the other one did, unless
+     the other one walked away. With both of them caught the first one has lost.
+     Returns { winner: 0 | 1 | -1, why, margin }. margin = seconds at the stripe when both finished, else null. why: 'time' | 'holeshot' | 'red' | 'breakout' | 'blown' | 'caught' | 'left', alone on the strip always
+     'solo' with winner 0: nobody has won or lost there, and what became of the run is in its slip. */
   FT.judge = function (cfg, L) {
     if (cfg.lanes.length < 2 || !L[1]) return { winner: 0, why: 'solo', margin: null };
     const p = FT.PERFECT[cfg.tree], out = (w, why, m) => ({ winner: w, why, margin: m === undefined ? null : m });
     const gone = L.map(s => !!s.left);
     if (gone[0] !== gone[1]) return out(gone[0] ? 1 : 0, 'left');
     if (gone[0]) return out(-1, 'left');
+    const got = L.map(s => !!s.caught);
+    if (got[0] !== got[1]) return out(got[0] ? 1 : 0, 'caught');
+    if (got[0]) { const at = L.map(s => s.caughtAt), k = at.every(v => v != null) && at[0] !== at[1] ? at : L.map(s => Math.max(0, s.x || 0)); return out(k[0] === k[1] ? -1 : k[0] > k[1] ? 0 : 1, 'caught'); }      // -1: neither of them ever left the line
     if (L[0].red !== L[1].red) return out(L[0].red ? 1 : 0, 'red');
     if (L[0].red) return out(L[0].rt - p >= L[1].rt - p ? 0 : 1, 'red');                 // both too early: the worse one loses
     const end = L.map((s, i) => s.et == null ? null : FT.handicap(cfg, i) + s.rt + s.et);

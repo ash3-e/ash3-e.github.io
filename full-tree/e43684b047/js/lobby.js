@@ -178,9 +178,10 @@
   const myNo = () => { const p = FT.net.players.get(FT.net.me); return p ? p.n : alias || D().number; };
 
   /* ---- call somebody out, or answer with other terms (d) ---- */
+  const lot = () => { const ids = Object.keys(TRACK); return ids[Math.floor(Math.random() * ids.length)]; };      // a new race gets a strip out of the hat, the cards still change it
   function form(to, d) {
     const N = FT.net, s0 = D().setup || (D().setup = {}), cap = most(), least = Math.min(10, cap), unit = v => v < 100 ? 10 : v < 500 ? 25 : v < 2000 ? 100 : v < 10000 ? 500 : 2500, fit = v => clamp(Math.round(v) || 100, least, Math.max(least, cap)), t = d && d.terms || {};
-    const o = { track: t.track || (TRACK[D().track] ? D().track : 'keystone'), type: t.type || s0.type || 'heads', tree: t.tree || s0.tree || 'full', money: cap > 0 && (d ? t.bet > 0 : !!s0.netMoney), bet: fit(t.bet || s0.netBet || 100), car: D().car };
+    const o = { track: t.track || lot(), type: t.type || s0.type || 'heads', tree: t.tree || s0.tree || 'full', money: cap > 0 && (d ? t.bet > 0 : !!s0.netMoney), bet: fit(t.bet || s0.netBet || 100), car: D().car };
     const ids = Object.keys(TRACK), cards = ids.map(id => tap(h('button.u-card', { type: 'button', role: 'radio' }, h('span.u-pic', FT.ui && FT.ui.trackPic ? FT.ui.trackPic(id, root.clientWidth < 430 ? 1.5 : 2) : ''), h('b', TRACK[id])), () => { o.track = id; upd(); }, 'pick'));
     const st = stepper('Bet', [[-1, '-'], [1, '+']], () => cash(o.bet), q => { const u = unit(q < 0 ? o.bet - 1 : o.bet); o.bet = fit(Math.round((o.bet + q * u) / u) * u); upd(); });
     const quick = h('div.u-quick', [[.1, 'Small'], [.25, 'Fair'], [.5, 'Brave'], [1, 'All in']].map(q => btn(q[1], () => { const v = cap * q[0], u = unit(v); o.bet = q[0] === 1 ? cap : fit(Math.round(v / u) * u); upd(); }, 'sm', { sound: 'pick' })));
@@ -214,7 +215,8 @@
   const easy = d => d.terms.type === 'heads' && d.terms.bet <= wallet() / 4;          // nothing to think about: one tap takes it. Anything bigger shows the card first
 
   /* ---- a call came in, or came back ---- */
-  const alike = (a, b) => ['track', 'type', 'tree', 'bet'].every(k => a[k] === b[k]);
+  // the strip does not count: it comes out of the hat on both phones
+  const alike = (a, b) => ['type', 'tree', 'bet'].every(k => a[k] === b[k]);
   function match() {                                                          // you both asked for the same race: that is a yes. The later one of the two takes the earlier call
     for (const a of calls()) { const b = a.to === FT.net.me && mineTo(a.from); if (!b || !alike(a.terms, b.terms)) continue; if (a.id < b.id && a.terms.bet <= wallet()) take(a, b.car); return true; } return false;
   }
@@ -229,10 +231,10 @@
     else if (open) toast(why === 'late' ? 'Too late. That call ran out.' : why === 'off' ? n(d.from) + ' took the call back.' : 'That call is gone.');
   }
 
-  /* ---- the same race again, both keep their terms ---- */
+  /* ---- the same race again, both keep their terms, at a new strip out of the hat ---- */
   const rival = () => again && [...FT.net.players.values()].find(p => p.n === again.n && p.p !== FT.net.me);
   function rerun() {
-    const N = FT.net, p = rival(); if (!p) return toast(again.n + ' is not in here any more.'); const t = again.terms, d = calls().find(q => q.from === p.p && q.to === N.me && alike(q.terms, t));
+    const N = FT.net, p = rival(); if (!p) return toast(again.n + ' is not in here any more.'); const t = Object.assign({}, again.terms, { track: lot() }), d = calls().find(q => q.from === p.p && q.to === N.me && alike(q.terms, t));
     if (t.bet > wallet()) { toast('You have ' + cash(wallet()) + ' left. Pick a smaller bet.'); return form(p); } if (d) return void take(d, again.car);
     if (sent(N.dare(p.p, t, again.car, t.type === 'bracket' ? dialOf(again.car) : undefined))) toast('Asked ' + p.n + ' to run it back.');
   }

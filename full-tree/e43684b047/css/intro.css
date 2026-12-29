@@ -1,0 +1,35 @@
+/* The opening (js/intro.js). While it runs <html> has the class fi: the logo stands in the middle of the screen, may be wider than the game's column and passes in front of the menu. */
+html.fi #game, html.fi .u, html.fi .u-scr { overflow: visible; }
+html.fi .u-top { z-index: 2; }
+#fi-back { position: fixed; left: 0; top: 0; width: 100%; height: 100%; background: var(--bg, #07080a); pointer-events: none; }
+
+/* The same flag as the curtain before every race (FT.wipe in js/intro.js), and the strip's name on a plate in front of it. It covers the whole window, the sheet with a question stays above it */
+#cloth { position: fixed; left: 0; top: 0; width: 100%; height: 100%; min-height: 100vh; z-index: 24; overflow: hidden; pointer-events: none; }
+#cloth div, #cloth canvas { position: absolute; left: 0; top: 0; } #cloth canvas { image-rendering: crisp-edges; image-rendering: pixelated; }
+#curtain > div { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+#curtain.cloth, #curtain.cloth.on { background: none; opacity: 1; transition: none; }
+#curtain.cloth > div { min-width: min(300px, 80vw); max-width: 88vw; padding: 17px 20px 16px; border-radius: 20px; background: linear-gradient(180deg, #24262b, #121316 75%); box-shadow: inset 0 1px 0 rgba(255,255,255,.13), inset 0 0 0 1px rgba(255,255,255,.09), 0 0 0 5px rgba(5,6,7,.55), 0 22px 44px -8px rgba(0,0,0,.95); opacity: 0; transform: scale(.96); transition: opacity .11s ease-in, transform .11s ease-in; }
+#curtain.cloth.on > div { opacity: 1; transform: none; animation: c-in .16s .17s ease-out backwards; } @keyframes c-in { from { opacity: 0; transform: scale(.9); } }
+#curtain.cloth b { padding: 0; text-wrap: balance; } #curtain.cloth span { color: var(--mint); text-shadow: 0 0 9px rgba(134,255,192,.35); } #curtain.cloth span::first-line { color: var(--mid); text-shadow: none; }
+
+/* A new player's first lesson (js/first.js, SCR.help in js/ui.js). The logo of the title card lands in the header, where the arrow back is otherwise */
+html.fi .u-bar { z-index: 2; }
+.f-bar { padding-left: 4px; gap: 10px; } .u .f-bar h1 { letter-spacing: 0; }
+/* "Next" on a page that is new: dark, and it fills up while the page is looked at */
+.key.go.f-wait { color: var(--mid); text-shadow: none; background: linear-gradient(180deg, var(--key-a), var(--key-b)); box-shadow: inset 0 1px 0 rgba(255,255,255,.13), inset 0 0 0 1px rgba(0,0,0,.35), 0 5px 10px -3px rgba(0,0,0,.8); pointer-events: none; animation: none; }
+.key.go.f-wait::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(180deg, #ffae52, #f47a10); opacity: .3; clip-path: inset(0 100% 0 0); } .key.go.f-run::before { animation: f-fill 1.1s linear forwards; } @keyframes f-fill { to { clip-path: inset(0); } }
+.key.go .u-t { position: relative; }
+/* "Go race" on the last page: a soft bounce once a second, and the glow swells with it. Nothing blinks */
+.key.go.u-pulse:not(.f-wait) { animation: f-hop 1.2s ease-in-out infinite; } .key.go.u-pulse:not(.f-wait)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 0 14px 1px rgba(255,170,80,.85), 0 0 38px 7px rgba(255,140,31,.7); animation: f-glow 1.2s ease-in-out infinite; }
+@keyframes f-hop { 0%, 62%, 100% { transform: none; } 24% { transform: translateY(-4px) scale(1.045); } 45% { transform: translateY(1px) scale(.988); } } @keyframes f-glow { 0%, 70%, 100% { opacity: .22; } 26% { opacity: 1; } }
+.key.go.u-pulse:active, .key.go.u-pulse.down { animation: none; }
+@media (prefers-reduced-motion: reduce) { .key.go.u-pulse, .key.go.u-pulse::after, .key.go.f-run::before { animation: none !important; } .key.go.u-pulse:not(.f-wait)::after { opacity: .6; } }
+
+/* The time slip of that first race: what to do next, where the finish photo is otherwise. On a short phone everything moves closer together, so that nothing is cut off */
+.f-slip .u-verdict { padding-left: 4px; padding-right: 4px; }
+.f-steps { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: space-evenly; gap: 4px; padding: 0 2px; margin: 0; list-style: none; }
+.f-steps li { display: flex; align-items: center; gap: 10px; animation: u-in .2s ease-out backwards; } .f-steps li:nth-child(1) { animation-delay: .25s; } .f-steps li:nth-child(2) { animation-delay: .5s; } .f-steps li:nth-child(3) { animation-delay: .75s; }
+.f-steps i { flex: none; width: 42px; height: 34px; display: grid; place-items: center; overflow: hidden; } .f-steps i .u-barnpic { border-radius: 0; }
+.u .f-steps p { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.25; color: #d3d7dd; text-wrap: balance; } .f-steps b { color: var(--orange); font-weight: 700; }
+@media (min-height: 780px) { .f-steps { padding: 0 4px 6px; } .f-steps li { gap: 13px; } .f-steps i { width: 56px; height: 48px; } .u .f-steps p { font-size: 17px; line-height: 1.34; } }
+@media (max-height: 700px) { .f-steps { gap: 2px; } .f-steps i { height: 32px; } .f-slip .u-verdict { padding-top: 2px; } .f-slip .u-verdict h1 { font-size: 27px; } .f-slip .u-verdict p { margin-top: 1px; font-size: 15px; } .f-slip .u-paper { padding: 7px 14px 11px; font-size: 13.5px; line-height: 14.5px; } .f-slip .u-paper .hd { line-height: 14px; } .f-slip .u-paper hr { margin: 2px 0; } .f-slip .u-paper .no { line-height: 18px; } .f-slip .u-paper .et { line-height: 16.5px; } }

@@ -10,7 +10,7 @@
    session.whenTree          promise of the same number
    session.send(type, data)  tell the other phone. Pass on every race.on event of lane 0, names it does not know are ignored:
                              'ready' 'burnout' 'fall' {side} 'heat' {heat, kind, fell} 'pre' 'stage' 'unstage' 'set' {rpm} 'launch' {rt, t, rpm, kind, heat} 'react' {rt}
-                             'red' {rt} 'gas' {on} 'shift' {rpm, gear} 'lift' 'blown'
+                             'red' {rt} 'gas' {on} 'shift' {rpm, gear} 'lift' 'blown' 'caught' {t} (too slow for the storm, race.js: the lane is over, its slip has caught: true)
                              'snap' with the lane itself (race.lanes[0]) every frame: it goes out 6 times a second, which is plenty (the other phone works out the rest) and saves the lobby half of its messages
    session.on = (type, data) => {}      what the other phone did, same names (never 'snap'), and also
                              'tree' {at}    'finish' their slip    'left' they are out and the win is yours: drive on, then finish() as usual
@@ -27,10 +27,11 @@
                              Called off is { winner: -1, why: 'left', off: true, text }. A race lost because the signal was gone too long also has a text that says so. The stake is put aside in here when the tree starts (FT.eco.hold) and given back if the race is called off.
                              Call FT.eco.settle(cfg, result) once for every other result, best in finish().then(), so it is paid even if the screen has changed
    session.rival { number, icon, car, tune, old }    session.bet    session.ping (ms)    session.over
+   cfg.day                   the weather, thrown by the lobby. hunt: 1 in it = a challenge match in which a car that is too slow is caught: only when both phones and the lobby know how (game 5)
    Positions travel as time since the tree started, so the order at the stripe on the screen is the order the judge sees, whatever the clocks say. */
 (function (g) {
   const FT = g.FT = g.FT || {};
-  const V = 1, GAME = 4, GRACE = 12, perf = () => g.performance.now(), clamp = (v, a, b) => v < a ? a : v > b ? b : v, ok = v => typeof v === 'number' && isFinite(v);
+  const V = 1, GAME = 5, GRACE = 12, perf = () => g.performance.now(), clamp = (v, a, b) => v < a ? a : v > b ? b : v, ok = v => typeof v === 'number' && isFinite(v);
   // state: 'off' | 'calling' | 'in' | 'taken' (pick another number) | 'lost' (trying again at retryAt) | 'shut' (see why: full, old, moved, kicked)
   // open: the lobby screen sets it while it is up. cover(bet): the lobby answers whether the wallet has that much
   const N = FT.net = { ready: true, state: 'off', why: '', open: false, me: 0, players: new Map(), chat: [], dares: new Map(), session: null, max: 5000, ping: 0, offset: 0, retryAt: 0, tries: 0, cover: () => true };
@@ -168,7 +169,7 @@
   }
 
   /* ---- one race ---- */
-  const STEPS = ['creep', 'staged', 'set', 'go', 'done'], PASS = ['ready', 'burnout', 'fall', 'heat', 'pre', 'stage', 'unstage', 'set', 'launch', 'react', 'red', 'gas', 'shift', 'lift', 'blown'], ONCE = ['ready', 'burnout', 'fall', 'heat', 'set', 'launch', 'react', 'red', 'blown', 'finish', 'left'];
+  const STEPS = ['creep', 'staged', 'set', 'go', 'done'], PASS = ['ready', 'burnout', 'fall', 'heat', 'pre', 'stage', 'unstage', 'set', 'launch', 'react', 'red', 'gas', 'shift', 'lift', 'blown', 'caught'], ONCE = ['ready', 'burnout', 'fall', 'heat', 'set', 'launch', 'react', 'red', 'blown', 'caught', 'finish', 'left'];
   const FIELDS = ['rt', 'ft60', 'ft330', 'ft660', 'mph8', 'ft1000', 'et', 'mph', 'x', 'heat', 'lrpm', 'shifts'];
   function makeSession(m) {
     const id = m.id, me = m.me, t0 = m.t0, cfg = local(m.cfg, me), did = {}, heard = {}, buf = [], early = [], P = { x: 0, v: 0, a: 0 };
@@ -195,7 +196,7 @@
       },
       finish(q) {
         if (S.over) return Promise.resolve(S.result);
-        if (!slip) { slip = {}; for (const f of FIELDS) slip[f] = q && ok(q[f]) ? q[f] : null; for (const f of ['red', 'blown', 'left']) slip[f] = !!(q && q[f]); if (q && q.kind) slip.kind = q.kind; post({ t: 'slip', id, d: slip }); }
+        if (!slip) { slip = {}; for (const f of FIELDS) slip[f] = q && ok(q[f]) ? q[f] : null; for (const f of ['red', 'blown', 'left']) slip[f] = !!(q && q[f]); if (q && q.kind) slip.kind = q.kind; if (q && q.caught) { slip.caught = true; slip.caughtAt = ok(q.caughtAt) ? q.caughtAt : null; } post({ t: 'slip', id, d: slip }); }
         return done;
       },
       leave() {
@@ -254,9 +255,9 @@
       resume(v) {
         clearTimeout(wait); if (gone) { gone = false; say('back', { who: 0 }); } if (v.at) X.tree(v.at);
         const told = k => k === 'launch' ? v.mine.rt !== null : k === 'heat' ? v.mine.heat !== null : !!v.mine[k];
-        for (const k of ['ready', 'burnout', 'heat', 'stage', 'set', 'launch', 'red', 'blown']) if (did[k] && !told(k)) post({ t: 'r', id, k, d: did[k] });      // say again what got lost
+        for (const k of ['ready', 'burnout', 'heat', 'stage', 'set', 'launch', 'red', 'blown', 'caught']) if (did[k] && !told(k)) post({ t: 'r', id, k, d: did[k] });      // say again what got lost
         if (v.mine.slip) acked = true; else if (slip) post({ t: 'slip', id, d: slip });
-        const o = v.rival; if (o.burnout) X.hear('burnout', {}); if (o.heat !== null) X.hear('heat', { heat: o.heat }); for (const k of ['stage', 'set', 'red', 'blown']) if (o[k]) X.hear(k, {}); if (o.rt !== null) X.hear('launch', { rt: o.rt }); if (o.slip) X.hear('finish', o.slip); if (o.out) X.hear('left', {}); if (o.gone) say('gone', { who: 1, left: GRACE });
+        const o = v.rival; if (o.burnout) X.hear('burnout', {}); if (o.heat !== null) X.hear('heat', { heat: o.heat }); for (const k of ['stage', 'set', 'red', 'blown']) if (o[k]) X.hear(k, {}); if (o.rt !== null) X.hear('launch', { rt: o.rt }); if (o.caught) X.hear('caught', {}); if (o.slip) X.hear('finish', o.slip); if (o.out) X.hear('left', {}); if (o.gone) say('gone', { who: 1, left: GRACE });
       }
     };
     return X;

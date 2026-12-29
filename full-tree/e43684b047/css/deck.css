@@ -45,6 +45,8 @@
 .dk-mark i { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; font-style: normal; opacity: 0; will-change: opacity; transition: opacity .3s ease-out; color: #ffc27a; text-shadow: 0 0 4px #ff8c1f, 0 0 9px #ff7a10, 0 0 16px #ff6a00; }
 .dk-mark.on i { opacity: 1; transition-duration: .05s; }
 .dk-mark.ink i { color: #fff0d8; text-shadow: 0 0 2px #7a3000, 0 0 3px #7a3000, 0 0 8px #ff7a10, 0 0 14px #ff6a00; } .dk-mark.blue i { color: #c4e4ff; text-shadow: 0 0 4px #4aa8ff, 0 0 9px #2f8cf0, 0 0 16px #1d7dff; } .dk-mark.ink.blue i { color: #eaf5ff; text-shadow: 0 0 2px #06336e, 0 0 3px #06336e, 0 0 8px #2f8cf0, 0 0 14px #1d7dff; }
+/* the storm has this driver: his side of the panel goes dark, the tree stays */
+.dk-dead { left: 0; top: 0; opacity: 0; transition: opacity .4s; } .dk-dead.on { opacity: .66; } .dk-dead > * { position: absolute; border-radius: 16px; background: #050607; }
 .dk-own { border-radius: 7px; opacity: 0; }
 .dk-own.on { opacity: 1; box-shadow: 0 0 0 1px var(--pc), 0 0 9px -2px var(--pc); } .dk-own.orange { --pc: rgba(255,140,31,.62); } .dk-own.blue { --pc: rgba(74,168,255,.7); }
 .dk-hud { position: absolute; top: var(--sat); left: var(--sal); right: var(--sar); bottom: 0; pointer-events: none; overflow: hidden; }
