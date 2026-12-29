@@ -123,7 +123,7 @@
     // day = { seed, wx, starter } what this race is like: who came, the weather, the flag starter's hair or -1
     V.set = (r, trackId, day) => {
       race = r; T = FT.track(R, trackId); day = day || {}; kind = FT.weather ? FT.weather.of(day) : {}; since = 0; if (T.day) T.day(day); duo = r.cfg.mode === 'duo'; me = Math.max(0, r.lanes.findIndex(L => L.human)); fresh = 1; t = 0; trauma = 0; V.shot = 'race'; if (fx) fx.reset(); split.style.opacity = 0;
-      cars = r.lanes.map((L, i) => ({ L, m: FT.carModel(R, L.car.id), x: i ? -LANE : LANE, z: 0, pitch: 0, vp: 0, roll: 0, vr: 0, wr: 0, wf: 0, squat: 0, up: 0, land: 0, yaw: 0, shine: 0, shifted: false, power: clamp((11.3 - L.car.et) / 1.8, 0, 1) }));
+      cars = r.lanes.map((L, i) => ({ L, m: FT.carModel(R, FT.wears(L.car)), x: i ? -LANE : LANE, z: 0, pitch: 0, vp: 0, roll: 0, vr: 0, wr: 0, wf: 0, squat: 0, up: 0, land: 0, yaw: 0, shine: 0, shifted: false, power: clamp((11.3 - L.car.et) / 1.8, 0, 1) }));
       for (const c of cars) try { c.L.icon = sprite(c.m); } catch (_) { c.L.icon = null; }
       for (const i of [0, 1]) if (T.score) T.score(i, '', '', 0); if (T.win) T.win(-1); if (T.reach) T.reach(0);
       if (V.storm) V.storm.free(); V.storm = null; T.wx = wx; if (wx) { wx.on = (type, d) => { if (V.on) V.on(type, d || {}); }; wx.set(kind, day, T, { calm: !!(g.matchMedia && g.matchMedia('(prefers-reduced-motion: reduce)').matches) }); }
@@ -255,7 +255,7 @@
       if (wx) { wx.update(live, { cams, cars, phase: race.phase, win: cams[0].end, duo }); T.wind = wx.wind || T.wind; T.flash = wx.flash || 0; mood.wind = T.wind; if (fx) fx.wind = T.wind; } if (V.storm) V.storm.update(live); if (crowd) people(live); const env = bright(T);
       if (fx) {
         const li = lights(night); if (fx.lights) fx.lights(li);
-        if (live) cars.forEach((c, i) => { const L = c.L, s = L.s, m = c.m; fx.car(i, { x: c.x, z: c.z, v: s.v, a: s.a, spin: s.spin, gas: s.gas || (L.hold && (L.step === 'staged' || L.step === 'set' || !!L.burn)), step: L.burn || line(L) ? 'burn' : L.step, heat: L.burn ? L.burn.heat : L.heat, zone: L.burn && !L.burn.out ? L.burn.zone : 0, kind: s.kind, blown: s.blown, len: m.len, rearZ: c.z + m.zr, wide: m.wide, rr: m.rr, air: L.car.air, cyl: L.car.cyl, rpm: s.rpm, red: L.car.red, shiftedNow: c.shifted, land: c.land, night }, live); c.shifted = false; });
+        if (live) cars.forEach((c, i) => { const L = c.L, s = L.s, m = c.m; fx.car(i, { x: c.x, z: c.z, v: s.v, a: s.a, spin: s.spin, gas: s.gas || (L.hold && (L.step === 'staged' || L.step === 'set' || !!L.burn)), step: L.burn || line(L) ? 'burn' : L.step, heat: L.burn ? L.burn.heat : L.heat, full: L.heat >= .995, zone: L.burn && !L.burn.out ? L.burn.zone : 0, kind: s.kind, blown: s.blown, len: m.len, rearZ: c.z + m.zr, wide: m.wide, rr: m.rr, air: L.car.air, cyl: L.car.cyl, rpm: s.rpm, red: L.car.red, shiftedNow: c.shifted, land: c.land, night }, live); c.shifted = false; });
         fx.update(live);
       } else lights(night);
       const A = cams[0], B = cams[1], two = duo && (Math.abs(A.tz - B.tz) > .02 || Math.abs(A.x - B.x) > .02 || Math.abs(A.Y - B.Y) > .001 || Math.abs(A.P - B.P) > .001 || Math.abs(A.Q - B.Q) > .02); split.style.opacity = two ? clamp(Math.abs(A.tz - B.tz) / 2 + Math.abs(A.Y - B.Y) * 3 + Math.abs(A.Q - B.Q) / 4, .25, 1).toFixed(2) : 0;

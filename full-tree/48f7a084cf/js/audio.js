@@ -42,7 +42,8 @@
     demon:      { l: .77, p: 8.8, cam: .07, side: .56, lag: .5, hdr: .3, pipe: [2.1, .50, .80], wide: 5, deaf: .20, lo: 1600, hi: 8000, rasp: .42, grit: 1.2, pop: 1, vol: .296, db: 1.5, air: ['sc', 6.8, .95, [.55, 1, .75, .45]] },
     gn:         { l: .64, p: 9.4, cam: .88, side: .52, lag: 1.7, hdr: .6, pipe: [1.9, .35, .60], wide: 4, deaf: .24, lo: 1500, hi: 6100, rasp: .46, grit: 1.1, pop: .35, vol: .342, db: 1, air: ['turbo', 4100, .58, .55, 3] },
     ventura:    { l: 1.09, p: 7.0, cam: 1, side: .54, lag: .4, hdr: .4, pipe: [1.15, .18, .45], wide: 2.6, deaf: .05, lo: 1350, hi: 9200, rasp: .52, grit: 1.3, pop: .85, vol: .33, db: 1.3, air: ['na', 0, .60] },
-    firebird:   { l: .82, p: 5.0, cam: .18, side: .48, lag: 1.0, hdr: .9, pipe: [2.7, .40, .80], wide: 4.5, deaf: .40, lo: 1150, hi: 5600, rasp: .31, grit: .9, pop: .3, vol: .449, db: -.6, air: ['na', 0, .36] }
+    firebird:   { l: .82, p: 5.0, cam: .18, side: .48, lag: 1.0, hdr: .9, pipe: [2.7, .40, .80], wide: 4.5, deaf: .40, lo: 1150, hi: 5600, rasp: .31, grit: .9, pop: .3, vol: .449, db: -.6, air: ['na', 0, .36] },
+    bug:        { l: .50, p: 3.8, cam: .02, side: 1, lag: .2, hdr: .9, pipe: [2.9, .55, 1.4], wide: 4.5, deaf: .60, lo: 1250, hi: 4600, rasp: .26, grit: .6, pop: 0, vol: .419, db: -3, air: ['na', 0, .20], kit: ['sc', 11, .85, [1, .12, .55, .1, .3]] }
   };
   /* Eight of them are voiced above the way they sound when they are built. This is how they leave the factory. The more of the way from stock to `to` kilowatts at the wheels is done,
      the closer they get to the voice above. hp: more than this in cars.js means the list has the car built already, and `from` is what it had before that. */
@@ -78,11 +79,11 @@
     const B = S ? V : wild(V), at = (n, x) => mix(A[n], B[n], x), hz = (n, x) => A[n] * Math.pow(B[n] / A[n], x), a = A.air, z = B.air, big = (k + b) / 2; let air;
     if (a[0] === kind && z[0] === kind) air = kind === 'na' ? ['na', 0, mix(a[2], z[2], Math.max(i, .6 * e))] : [kind, mix(a[1], z[1], b), mix(a[2], z[2], big) * (1 + .2 * i), kind === 'sc' ? a[3] : mix(a[3], z[3], big), (b > .3 ? z : a)[4]];
     else if (z[0] === kind) { air = z.slice(); air[1] *= 1.15 - .15 * b; air[2] *= .8 + .2 * b; }                       // the first, smaller turbo sings a little higher
-    else if (a[0] === kind) { air = a.slice(); air[2] += .2 * Math.max(i, .6 * e); } else { air = KIT[kind].slice(); air[1] *= 1 + .08 * b; air[2] *= .75 + .35 * b; }
+    else if (a[0] === kind) { air = a.slice(); air[2] += .2 * Math.max(i, .6 * e); } else { air = (V.kit && V.kit[0] === kind ? V.kit : KIT[kind]).slice(); air[1] *= 1 + .08 * b; air[2] *= .75 + .35 * b; }
     return { l: at('l', e), p: at('p', k), cam: at('cam', m), side: at('side', l), lag: at('lag', l), hdr: at('hdr', l), pipe: A.pipe.map((x, j) => mix(x, B.pipe[j], l)), wide: at('wide', l), deaf: at('deaf', l), lo: hz('lo', l), hi: hz('hi', l), rasp: at('rasp', (k + l) / 2), grit: at('grit', (k + l) / 2), pop: at('pop', l), db: at('db', (k + l) / 2), twin: B.twin && kind !== 'na', air };
   }
   // which bank each cylinder in firing order is on: the uneven left-right order is what makes a V8 burble
-  const BANKS = { 8: [0, 1, 1, 0, 1, 0, 0, 1], 6: [0, 1, 0, 1, 0, 1] };
+  const BANKS = { 8: [0, 1, 1, 0, 1, 0, 0, 1], 6: [0, 1, 0, 1, 0, 1], 5: [0, 0, 0, 0, 0] };
 
   /* ------------------------------------------------------------------ engine loops */
   const flow = r => r >= 1 ? 0 : r <= .54 ? .673 : Math.sqrt(8.06 * (Math.pow(r, 1.504) - Math.pow(r, 1.752)));

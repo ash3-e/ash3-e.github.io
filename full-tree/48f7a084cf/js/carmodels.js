@@ -47,15 +47,17 @@
   S.ventura = Object.assign({}, S.nova, { whl: [.215, .80, .356, .326, .285, .21] });
   S.firebird = { L: 4.86, W: 1.84, H: 1.345, top: [[0, .78], [.015, .83], [.15, .96], [.22, .985], [.5, .955], [.78, .945], [.93, .86], [1, .79]],
     cab: { rb: .125, rr: .30, rf: .50, wb: .622, b: [.37] }, whl: [.218, .783, .356, .332, .285, .215] };
+  S.bug = S.bugx = { L: 4.28, W: 1.82, H: 1.49, top: [[0, .55], [.02, .82], [.07, 1.0], [.2, 1.02], [.76, .99], [.89, .91], [.96, .76], [1, .56]],
+    cab: { rb: .10, rr: .32, rf: .60, wb: .75, b: [.39] }, whl: [.201, .792, .33, .33, .225, .225] };
   S.gn = Object.assign({}, S.regal, { whl: [.205, .80, .365, .32, .31, .17] });
   S.dragpak = Object.assign({}, S.challenger, { whl: [.205, .80, .385, .345, .33, .15] });
   S.demon = Object.assign({}, S.challenger, { W: 2.0, whl: [.205, .80, .37, .37, .34, .34] });
 
   const PAINT = { nova: '#2b66ad', novals: '#1f7fd0', elcamino: '#f2660f', mustang: '#e6e8ea', regal: '#646a78', chevelle: '#d5121f', challenger: '#1c57a5',
     impala: '#1d1f27', cts2: '#ece9df', cts3: '#1b1d24', camaro: '#ffcb05', charger: '#666c78', elcamino80: '#1c2230', magnum: '#e32318', ram: '#e6e9ea',
-    dragpak: '#edeff0', demon: '#6a2fa6', gn: '#16171c', ventura: '#d0141c', firebird: '#74782a' };
+    dragpak: '#edeff0', demon: '#6a2fa6', gn: '#16171c', ventura: '#d0141c', firebird: '#74782a', bug: '#cf1b21', bugx: '#16181d' };
   const RIMS = { nova: 'steel', novals: 'five', elcamino: 'rally', mustang: 'turbine', regal: 'five', chevelle: 'drag', challenger: 'black5', impala: 'drag', cts2: 'multi', cts3: 'multib',
-    camaro: 'black5', charger: 'black5', elcamino80: 'five', magnum: 'blackdrag', ram: 'chrome5', dragpak: 'drag', demon: 'black5', gn: 'drag', ventura: 'five', firebird: 'multi' };
+    camaro: 'black5', charger: 'black5', elcamino80: 'five', magnum: 'blackdrag', ram: 'chrome5', dragpak: 'drag', demon: 'black5', gn: 'drag', ventura: 'five', firebird: 'multi', bug: 'steel', bugx: 'black5' };
   FT.PAINT = PAINT;
 
   /* ---- the texture sheet ---- */

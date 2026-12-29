@@ -6,6 +6,7 @@
    FT.tuneBest(id, tune)      "Set it for me", close to the best;    FT.tuneLevel(id, k) a build with about that share of the way done
    FT.tuneFit(id, tune, group, stage)   the same tune with that stage fitted, its settings carried over to the new parts. Use it when buying, fitting and for "what would it bring"
    FT.spec(id, tune, kind)    the car as it races. Without a tune it IS FT.CAR[id]. kind = the weather, FT.weather.of(day): on a bad day the car as it is then (FT.wet in physics.js), on a good one the very same
+   FT.tuneFull(id, tune)      true with every part fitted
    FT.perf(spec)              the numbers to show */
 (function (g) {
   const FT = g.FT = g.FT || {}, GRAV = 9.81;
@@ -141,7 +142,7 @@
   function build(id, t) {
     const { c, D } = open(id, t.fit); apply(c, D, t.set); const f = c.fx; delete c.fx; c.tune = t; c.parts = f.all;
     c.hp = Math.round(c.base.hp * c.P / c.base.P); c.k = null; delete c.roll; FT.prep(c, true); const r = FT.pass(c, FT.idealPlan(c));
-    c.et = c.ideal = +r.et.toFixed(3); c.mph = c.idealMph = +r.mph.toFixed(1); c.ft60 = +r.ft60.toFixed(3); c.leave = +r.rollout.toFixed(3); return c;
+    c.et = c.ideal = +r.et.toFixed(3); c.mph = c.idealMph = +r.mph.toFixed(1); c.ft60 = +r.ft60.toFixed(3); c.leave = +r.rollout.toFixed(3); if (c.base.dress && whole(id, t.fit)) { c.look = c.base.dress; c.color = FT.LOOKS[c.look].color; } return c;
   }
   /* One pass with a tune, straight from the physics. For the tools: nothing is kept or rounded. */
   function run(id, tune, dt) { const t = fix(id, tune) || { fit: {}, set: {} }, { c, D } = open(id, t.fit); apply(c, D, t.set); c.k = null; delete c.roll; FT.prep(c, true); const r = FT.pass(c, FT.idealPlan(c), dt); r.car = c; return r; }
@@ -198,5 +199,7 @@
     let sum = 0; for (const [G, s, w] of all) { if (sum + w / 2 > k + 1e-9 && k < 1) break; fit[G] = s; sum += w; } return fix(id, { fit, set: {} });
   }
 
-  FT.tuneFix = fix; FT.tuneText = (id, t) => text(fix(id, t)); FT.tuneRead = read; FT.tuneSets = sets; FT.tuneBest = best; FT.tuneLevel = level; FT.tuneFit = fitted; FT.spec = spec; FT.perf = perf; FT.tuneRun = run;
+  /* Is every part on? With all of them one car changes its looks (FT.LOOKS in cars.js), and economy.js wants to know it too. */
+  function whole(id, fit) { return !!fit && !!(FT.PARTS && FT.PARTS[id]) && GROUPS.every(G => (num(fit[G.id])) >= stages(id, G.id).length); }
+  FT.tuneFull = (id, t) => known(id) && whole(id, (t || {}).fit); FT.tuneFix = fix; FT.tuneText = (id, t) => text(fix(id, t)); FT.tuneRead = read; FT.tuneSets = sets; FT.tuneBest = best; FT.tuneLevel = level; FT.tuneFit = fitted; FT.spec = spec; FT.perf = perf; FT.tuneRun = run;
 })(typeof window !== 'undefined' ? window : globalThis);

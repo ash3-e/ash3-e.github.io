@@ -73,7 +73,7 @@
   const hund = v => Math.round(v * 100) / 100, f2 = v => v.toFixed(2), clamp = (v, a, b) => v < a ? a : v > b ? b : v, put = (e, t) => { if (e.textContent !== t) e.textContent = t; };
   const cash = n => '$' + Math.round(n || 0).toLocaleString('en-US'), clock = s => Math.floor(Math.ceil(s) / 60) + ':' + String(Math.ceil(s) % 60).padStart(2, '0');
   const D = () => api.store.data, wallet = () => Math.max(0, Math.floor(D().cash || 0)), most = () => Math.min(FT.net.max, FT.eco && FT.eco.maxBet ? FT.eco.maxBet('p1') : wallet());
-  const C = id => FT.CAR[id] || FT.CARS[0], garage = () => FT.CARS.filter(c => (D().owned || ['nova']).includes(c.id)).map(c => c.id), after = (L, v, n) => L[(L.indexOf(v) + n + L.length) % L.length];
+  const C = id => FT.CAR[id] || FT.CARS[0], garage = () => (FT.EVERY || FT.CARS).filter(c => (D().owned || ['nova']).includes(c.id)).map(c => c.id), after = (L, v, n) => L[(L.indexOf(v) + n + L.length) % L.length];
   const TRACK = { keystone: 'Keystone', quaker: 'Quaker City', moroso: 'Moroso' }, RACE = { heads: 'heads-up', bracket: 'bracket' }, TREE = { full: 'full tree', pro: 'pro tree' };
   const HELP = { heads: 'Same green for both. First one to the stripe wins.', bracket: 'You each say what you will run, and the slower car leaves first. Run quicker than you said and you lose.' };
   const RULES = ['Be decent. Everybody in here can read it.', 'Numbers only. No real names, no phone numbers, and links get cut.', 'Somebody bothers you? Tap their number, then Mute.', 'All the money in here is game cash. None of it is real.'];
@@ -97,7 +97,7 @@
   function pic(cv, k, cls) { const r = g.devicePixelRatio || 1; k = Math.max(1, Math.round(k * r)) / r; cv.className = 'pixel ' + (cls || ''); cv.style.width = cv.width * k + 'px'; cv.style.height = cv.height * k + 'px'; cv.setAttribute('aria-hidden', 'true'); return cv; }      // whole screen dots per painted pixel
   const ico = (name, k, c) => { const m = ICON[name], p = new FT.Px(m[0].length, m.length); p.map(0, 0, m, { x: c || '#e2e5ea' }); return pic(p.cv, k || 2); };
   const cat = (i, px) => { const c = face(document.createElement('canvas'), i | 0), r = g.devicePixelRatio || 1; return pic(c, Math.max(1, Math.floor(px * r / c.width)) / r); };
-  const ride = (id, k) => FT.ui && FT.ui.carPic ? FT.ui.carPic(id, k) : h('span');
+  const ride = (id, k, u) => FT.ui && FT.ui.carPic ? FT.ui.carPic(id, k, typeof u === 'string' ? FT.net.tune(id, u) : u) : h('span');        // u = its tune, one car looks different with every part on
   // a key: label, small second line, icon. race: the next thing after this tap may be the track, and main.js uses that very tap to wake the tilt sensor on an iPhone
   function btn(label, fn, cls, o) { o = o || {}; const b = h('button.key' + (cls ? '.' + cls : ''), { type: 'button', 'aria-label': o.aria, 'data-race': o.race }, o.icon && ico(o.icon, o.k, o.ink), label != null && h('span.u-t', h('span', label), o.sub != null && h('small', o.sub))); return fn ? tap(b, fn, o.sound) : b; }
   const label = (b, t, sub) => { put(b.querySelector('.u-t > span'), t); const q = b.querySelector('small'); if (q) put(q, sub || ''); };
@@ -137,7 +137,7 @@
   function side(cls, who, pick) {
     const nm = h('b'), yr = h('small'), pc = h('span.u-car'), et = h('span.digits'), un = h('small', '1/4 mile'), more = h('small.lb-runs'), arrow = (n, w) => btn(null, () => pick(n), 'icon', { icon: n < 0 ? 'back' : 'next', aria: w + ' car', sound: 'pick' });
     const e = h('div.u-side.' + cls, h('div.u-scn.well', h('div.u-tag', h('i', who), yr), nm, pc), h('div.u-step', pick && arrow(-1, 'Previous'), h('div.u-mid', et, un), pick && arrow(1, 'Next')), more);
-    e.upd = (id, u, dial) => { const q = runs(id, u, true); const c = C(id); if (e.id !== id) { e.id = id; put(nm, c.name); put(yr, String(c.year)); pc.replaceChildren(ride(id, 2)); } put(et, f2(dial || q.et)); put(un, dial ? 'dial-in' : q.built ? 'built' : 'stock'); put(more, dial ? 'Runs ' + f2(q.et) + rated(q) : q.rating ? 'Rating ' + q.rating : ''); }; return e;
+    e.upd = (id, u, dial) => { const q = runs(id, u, true); const c = C(id); if (e.id !== id || e.u !== u) { e.id = id; e.u = u; put(nm, c.name); put(yr, String(c.year)); pc.replaceChildren(ride(id, 2, u)); } put(et, f2(dial || q.et)); put(un, dial ? 'dial-in' : q.built ? 'built' : 'stock'); put(more, dial ? 'Runs ' + f2(q.et) + rated(q) : q.rating ? 'Rating ' + q.rating : ''); }; return e;
   }
 
   /* ---- panels that slide over the lobby. Fresh ones ignore the first half second, so a tap that was meant for something else does nothing ---- */
@@ -162,7 +162,7 @@
   function person(id) {
     const N = FT.net, p = N.players.get(id); if (!p) return toast('They are not in here any more.'); if (id === N.me) return mine();
     const c = C(p.c), does = runs(p.c, p.u, true), led = h('i.led'), what = h('span'), note = h('p.u-dim'), call = btn('Call them out', () => { const d = openOf(id); d ? offer(d) : form(N.players.get(id) || p); }, 'go.u-race'), hush = btn('Mute', () => { const on = !N.muted(p); N.mute(p, on); toast(on ? p.n + ' is muted. You will not see what they write, and their calls do not reach you.' : p.n + ' can talk to you again.'); s.tick(); }, '');
-    const s = sheet('Number ' + p.n, [h('div.lb-id2', h('span.well', cat(p.i, 72)), h('div', h('b.digits', p.n), h('p', c.year + ' ' + c.name), h('p.lb-runs', f2(does.et) + ' s' + rated(does)), h('p.lb-state', led, what))), h('div.well.lb-show', ride(p.c, 3)), note], [call, hush], { who: id });
+    const s = sheet('Number ' + p.n, [h('div.lb-id2', h('span.well', cat(p.i, 72)), h('div', h('b.digits', p.n), h('p', c.year + ' ' + c.name), h('p.lb-runs', f2(does.et) + ' s' + rated(does)), h('p.lb-state', led, what))), h('div.well.lb-show', ride(p.c, 3, p.u)), note], [call, hush], { who: id });
     s.tick = () => { const q = N.players.get(id); if (!q) { shut(); return toast(p.n + ' just left.'); } const m = N.muted(q), L = LED[q.s] || LED.idle; led.className = 'led ' + L[0]; put(what, L[1]); label(call, openOf(id) ? 'See their call' : 'Call them out'); label(hush, m ? 'Unmute' : 'Mute'); call.classList.toggle('dead', q.s === 'race' || !!mineTo(id) || m); put(note, m ? 'You muted this number.' : mineTo(id) ? 'You already called them out. Waiting for the answer.' : q.s === 'race' ? 'They are on the track. Try again in a minute.' : q.s === 'slip' ? 'They are reading their time slip. Go ahead and ask, it shows up there too.' : q.s === 'away' ? 'They put the phone down for a moment. You can still ask.' : c.note || ''); }; s.tick();
   }
 
@@ -173,7 +173,7 @@
     const step = k => { d.car = after(garage(), d.car, k); tell({ icon: d.icon, car: d.car }); s.tick(); }, one = garage().length < 2, arrow = (k, w) => btn(null, () => step(k), 'icon' + (one ? '.dead' : ''), { icon: k < 0 ? 'back' : 'next', aria: w + ' car', sound: 'pick' });
     const s = sheet('This is you', [h('div.lb-num2', h('div.well', h('small', 'Number'), num), btn('Change', () => numpad('Your number', myNo(), 'One to four digits. It goes on your windshield too.', q => { mine(); if (q !== myNo() && sent(N.card({ number: q }))) V.asked = q; }), '')),
       h('div.u-cats.line.scroll', { role: 'radiogroup', 'aria-label': 'Your cat' }, pets), h('div.lb-pick', arrow(-1, 'Previous'), h('div.well', show, car), arrow(1, 'Next')), h('h2.lb-h', 'House rules'), h('ul.lb-ul', RULES.map(r => h('li', r)))], null, {});
-    s.tick = () => { put(num, myNo()); pets.forEach((b, i) => b.setAttribute('aria-checked', String(i === d.icon % n))); if (s.car !== d.car) { s.car = d.car; const c = C(d.car); show.replaceChildren(ride(d.car, 1.5)); put(car.firstChild, c.name); put(car.lastChild, f2(mineRuns(d.car).et) + ' s'); put(can, rated(mineRuns(d.car)).slice(2).replace(/^r/, 'R')); } }; s.tick(); const on = pets[d.icon % n]; if (on) on.parentNode.scrollLeft = on.offsetLeft - 120;
+    s.tick = () => { put(num, myNo()); pets.forEach((b, i) => b.setAttribute('aria-checked', String(i === d.icon % n))); if (s.car !== d.car) { s.car = d.car; const c = C(d.car); show.replaceChildren(ride(d.car, 1.5, FT.eco.tuneOf(d.car))); put(car.firstChild, c.name); put(car.lastChild, f2(mineRuns(d.car).et) + ' s'); put(can, rated(mineRuns(d.car)).slice(2).replace(/^r/, 'R')); } }; s.tick(); const on = pets[d.icon % n]; if (on) on.parentNode.scrollLeft = on.offsetLeft - 120;
   }
   const myNo = () => { const p = FT.net.players.get(FT.net.me); return p ? p.n : alias || D().number; };
 
@@ -245,7 +245,7 @@
     e.main = tap(h('button.lb-man', { type: 'button' }, e.icon, h('span.lb-who', h('span.lb-top2', e.no, e.tag), h('span.lb-state', e.led, e.what)), e.car), () => { const d = calls().find(q => q.from === id && (!q.to || q.to === FT.net.me)); d ? offer(d) : person(id); }); e.el = h('div.lb-one', { role: 'listitem' }, e.main, e.take); return e;
   }
   function fill(e, p) {
-    const N = FT.net, to = calls().find(d => d.from === p.p && d.to === N.me), my = mineTo(p.p), op = openOf(p.p), m = N.muted(p), L = LED[p.s] || LED.idle, d = !m && (to || op), q = d ? runs(d.car, d.tune) : runs(p.c, p.u); if (e.i !== p.i) { e.i = p.i; e.icon.replaceChildren(cat(p.i, 48)); } if (e.c !== p.c) { e.c = p.c; e.car.replaceChildren(ride(p.c, 1)); }
+    const N = FT.net, to = calls().find(d => d.from === p.p && d.to === N.me), my = mineTo(p.p), op = openOf(p.p), m = N.muted(p), L = LED[p.s] || LED.idle, d = !m && (to || op), q = d ? runs(d.car, d.tune) : runs(p.c, p.u); if (e.i !== p.i) { e.i = p.i; e.icon.replaceChildren(cat(p.i, 48)); } if (e.c !== p.c || e.u !== p.u) { e.c = p.c; e.u = p.u; e.car.replaceChildren(ride(p.c, 1, p.u)); }
     put(e.no, p.n); e.led.className = 'led ' + (m ? '' : d ? 'o' : my ? 'o' : L[0]); e.led.hidden = !!d; put(e.tag, d ? to ? 'calls you out' : stake(op.terms) : q ? f2(q.et) + (q.rating ? ' \u00b7 ' + q.rating : '') : ''); e.tag.classList.toggle('lb-can', !d); put(e.what, m ? 'Muted' : to ? clock(N.secs(to)) + ' left to answer' : my ? 'Thinking it over ' + clock(N.secs(my)) : op ? q ? f2(q.et) + ' s, ' + said(op.terms) : big(said(op.terms)) : L[1]);
     e.el.classList.toggle('hot', !!d); e.el.classList.toggle('dim', m || p.s === 'away'); e.take.hidden = !d; e.car.hidden = !!d; if (d) { const now = !to && easy(op); put(e.take, now ? 'Take it' : 'Look'); e.take.toggleAttribute('data-race', now); } e.main.setAttribute('aria-label', 'Number ' + p.n + ', ' + C(d ? d.car : p.c).name + ', ' + (d ? e.tag.textContent + ', ' : q ? f2(q.et) + ' seconds' + rated(q) + ', ' : '') + e.what.textContent);
   }
@@ -321,7 +321,7 @@
   /* ---- both said yes: a look at the pairing, then the track ---- */
   function lineup(c) {
     shut(); V.input.blur(); if (V.line) V.line.remove(); const [a, b] = c.lanes, bd = board(b.number), does = l => h('small', f2(c.type === 'bracket' ? l.dial : (FT.spec ? FT.spec(l.car, l.tune) : C(l.car)).et)); V.lineAt = g.performance.now(); sound('stage'); buzz(20);
-    V.scr.append(V.line = h('div.lb-lineup', { role: 'status' }, h('div.mod.lb-panel', h('h2', 'Lining up'), bd.box, h('div.lb-vs', h('div.u-scn.well.p1', h('div.u-tag', h('i', 'You'), does(a)), h('b', C(a.car).name), h('span.u-car', ride(a.car, 2))), h('div.u-scn.well.p2', h('div.u-tag', h('i', b.number), does(b)), h('b', C(b.car).name), h('span.u-car', ride(b.car, 2)))), h('p.lb-big', c.bet ? cash(c.bet) + ' each. Winner takes ' + cash(c.bet * 2) + '.' : 'For fun. Nobody pays.'), h('p', FT.TRACK && FT.TRACK[c.track] ? FT.TRACK[c.track].name : TRACK[c.track])))); draw();
+    V.scr.append(V.line = h('div.lb-lineup', { role: 'status' }, h('div.mod.lb-panel', h('h2', 'Lining up'), bd.box, h('div.lb-vs', h('div.u-scn.well.p1', h('div.u-tag', h('i', 'You'), does(a)), h('b', C(a.car).name), h('span.u-car', ride(a.car, 2, a.tune))), h('div.u-scn.well.p2', h('div.u-tag', h('i', b.number), does(b)), h('b', C(b.car).name), h('span.u-car', ride(b.car, 2, b.tune)))), h('p.lb-big', c.bet ? cash(c.bet) + ' each. Winner takes ' + cash(c.bet * 2) + '.' : 'For fun. Nobody pays.'), h('p', FT.TRACK && FT.TRACK[c.track] ? FT.TRACK[c.track].name : TRACK[c.track])))); draw();
     clearTimeout(V.lineT); V.lineT = setTimeout(() => { if (V && V.line) { unline(); toast('That did not work out. Try again.'); } }, 12000);
   }
   function unline() { clearTimeout(V.lineT); if (V.line) V.line.remove(); V.line = null; soonish(); }

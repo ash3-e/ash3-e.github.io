@@ -11,7 +11,8 @@
   const T = {                                                       // five shades each, dark to light
     steel: ['#2b323d', '#4f5b6a', '#8090a0', '#b7c4ce', '#eef4f6'], alu: ['#454e59', '#75808c', '#a6b1ba', '#d3dce0', '#fbfdfc'], iron: ['#2b1b1a', '#54312a', '#87503d', '#b8754f', '#e4ad80'],
     gold: ['#4b2f12', '#87601e', '#c4932f', '#eec85a', '#fff3b4'], red: ['#4a0d14', '#8f1c20', '#d2322d', '#f46850', '#ffbf9f'], blue: ['#12224c', '#22498e', '#3778d4', '#6cadf6', '#c6e6ff'],
-    rub: ['#191b21', '#2b2f37', '#444a55', '#676f7c', '#9aa3b0'], org: ['#4c1b0c', '#953815', '#dc6122', '#f99542', '#ffd796'], grn: ['#0e2d1f', '#1a5638', '#288a55', '#4dbf7b', '#aff0bd'], white: ['#5d636e', '#959ca6', '#c6ccd1', '#e8ebea', '#ffffff']
+    rub: ['#191b21', '#2b2f37', '#444a55', '#676f7c', '#9aa3b0'], org: ['#4c1b0c', '#953815', '#dc6122', '#f99542', '#ffd796'], grn: ['#0e2d1f', '#1a5638', '#288a55', '#4dbf7b', '#aff0bd'], white: ['#5d636e', '#959ca6', '#c6ccd1', '#e8ebea', '#ffffff'],
+    glow: ['#06204a', '#0a4fb4', '#1f9cff', '#8fe4ff', '#ffffff'], vio: ['#1f0b3a', '#5a23a0', '#8f4de0', '#c79bff', '#f3e6ff']                                                                                // light from somewhere else
   };
   const tone = (r, k) => r[clamp(Math.floor(k * r.length), 0, r.length - 1)];
   const lit = (r, x, y) => tone(r, (x * LX + y * LY + Math.sqrt(Math.max(0, 1 - x * x - y * y)) * LZ + .34) / 1.34);          // light on something round, x and y -1..1 on it
@@ -213,6 +214,53 @@
       a.part(p => { p.rect(4, 3, 4, 3, T.gold[3]).rect(4, 3, 4, 1, T.gold[4]); }); a.part(p => p.rect(16, 3, 4, 3, T.steel[3]).rect(16, 3, 4, 1, T.steel[4]));
       a.part(p => { p.rect(1, 9, 22, 12, T.rub[2]).rect(1, 9, 22, 1, T.rub[3]).rect(1, 20, 22, 1, T.rub[1]); p.rect(3, 12, 18, 6, T.blue[2]).rect(3, 12, 18, 1, T.blue[3]); }); a.part(p => p.rect(1, 6, 22, 3, T.red[2]).rect(1, 6, 22, 1, T.red[3]));
       a.part(p => p.rect(5, 14, 3, 1, T.white[4]).rect(6, 13, 1, 3, T.white[4]).rect(16, 14, 3, 1, T.white[4]), 0);
+    },
+    /* parts that no shop on this planet sells */
+    // a barrel with a window, and a small sun behind it
+    fusion(a) {
+      a.part(p => p.rect(3, 19, 4, 4, T.rub[2]).rect(17, 19, 4, 4, T.rub[2])); a.part(p => tube(p, [[8, 5], [8, 1], [16, 1], [16, 5]], 1.3, T.gold));
+      a.part(p => { drum(p, 2, 5, 20, 15, T.alu, true); for (const x of [2, 20]) drum(p, x, 4, 2, 17, T.steel, true); });
+      a.part(p => ring(p, 12, 12.5, 6.2, 0, (q, d) => d > .84 ? tone(T.steel, .62 - Math.sin(q + .7) * .4) : d > .62 ? (Math.cos(q * 8) > .2 ? '#ff8a14' : '#c23c0a') : d > .34 ? '#ffd02e' : '#fffbe0'));
+    },
+    crystal(a) {
+      const shard = (l, m) => a.part(p => { p.poly(l, T.vio[1]); p.poly([l[0], m, l[l.length - 2], l[l.length - 1]], T.vio[3]); p.line(l[0][0], l[0][1], m[0], m[1], T.vio[4]); });
+      shard([[5, 9], [8, 13], [7, 21], [3, 21], [2, 13]], [5, 21]); shard([[19, 7], [22, 12], [21, 21], [17, 21], [16, 12]], [19, 21]); shard([[12, 0], [17, 6], [15, 21], [8, 21], [7, 6]], [12, 21]);
+      a.part(p => p.poly([[1, 19], [23, 19], [21, 23], [3, 23]], (x, y) => y < 20 ? T.steel[4] : T.steel[2])); a.part(p => p.px(10, 5, '#ffffff').px(10, 6, '#ffffff').px(9, 8, T.vio[4]), 0);
+    },
+    ion(a) {
+      for (const y of [7, 17]) {
+        a.part(p => tube(p, [[0, y], [11, y]], [2.6, 3.6], T.alu, true)); a.part(p => ring(p, 11.5, y, 4.4, 0, (q, d) => d > .78 ? T.steel[4] : d > .5 ? T.glow[1] : d > .28 ? T.glow[2] : T.glow[4], 1));
+        a.part(p => { for (let j = -3; j < 4; j++) for (let x = 14; x < 24 - Math.abs(j) * 2; x++) { const k = (x - 13) / (11 - Math.abs(j) * 2); if (FT.Px.mix(x, y + j, 1.15 - k, 0, 1)) p.px(x, y + j - .5, j === 0 ? T.glow[4] : Math.abs(j) < 2 ? T.glow[3] : T.glow[2]); } }, 0);
+      }
+    },
+    // a thunderstorm in a preserving jar
+    flux(a) {
+      a.part(p => { p.rect(4, 4, 16, 17, '#0d1c3a'); p.rect(3, 6, 18, 13, '#0d1c3a'); p.ell(12, 13, 6.5, 6.5, '#15336b'); }, '#9fc4dc');
+      a.part(p => { drum(p, 5, 1, 14, 4, T.steel); p.rect(5, 2, 14, 1, T.steel[1]); }); a.part(p => drum(p, 3, 20, 18, 3, T.steel)); a.part(p => { p.px(1, 3, T.red[3]).px(22, 3, T.red[3]); tube(p, [[1.5, 21], [1.5, 4], [5, 3]], .9, T.red); tube(p, [[22.5, 21], [22.5, 4], [19, 3]], .9, T.red); });
+      a.part(p => { const bolt = [[13, 5], [9, 11], [12, 11], [8, 18], [16, 10], [13, 10], [16, 5]]; for (const [x, y] of [[-1, 0], [1, 0], [0, 1], [0, -1]]) p.poly(bolt.map(q => [q[0] + x, q[1] + y]), T.glow[2]); p.poly(bolt, '#fff3a0'); p.line(13, 6, 11, 10, '#ffffff'); p.px(6, 15, T.glow[3]).px(18, 15, T.glow[3]).px(17, 17, T.glow[4]).px(6, 9, T.glow[4]); p.line(5, 7, 5, 12, '#dff2ff').px(5, 14, '#dff2ff'); }, 0);
+    },
+    warp(a) {
+      a.part(p => tube(p, [[1, 12], [23, 12]], 2, T.steel)); for (const x of [7, 17]) a.part(p => ring(p, x, 12, 10.6, 5.6, (q, d, i, j) => { const s = Math.floor((q / Math.PI + 1) * 9) & 1; return d > .93 || d < .6 ? T.iron[1] : s ? tone(T.gold, .8 - (j - 3) * .03) : T.iron[2]; }, 1.04));
+      a.part(p => { for (const x of [7, 17]) p.ell(x, 12, 5, 5.2, (i, j) => { const d = Math.hypot(i + .5 - x, (j + .5 - 12)) / 5; return d > .86 ? T.glow[0] : d > .6 ? T.glow[1] : d > .34 ? T.glow[2] : T.glow[4]; }); }, 0); a.part(p => tube(p, [[9, 12], [15, 12]], 1.4, T.steel), 0);
+    },
+    // one drop, held by two magnets so it touches nothing
+    matter(a) {
+      for (const s of [-1, 1]) { const X = v => 12 + s * v; a.part(p => { tube(p, [[X(6), 4.5], [X(9.4), 5.5], [X(9.8), 12], [X(9.4), 18.5], [X(6), 19.5]], 2.3, T.red, true); }); a.part(p => p.rect(s > 0 ? 16 : 5, 2, 3, 5, T.steel[4]).rect(s > 0 ? 16 : 5, 17, 3, 5, T.steel[4]).rect(s > 0 ? 18 : 5, 2, 1, 5, T.steel[2]).rect(s > 0 ? 18 : 5, 17, 1, 5, T.steel[2])); }
+      a.part(p => { ring(p, 12, 12, 6.4, 0, (q, d, x, y) => d > .8 ? (Math.cos(q * 6) > .1 ? T.vio[1] : null) : d > .58 ? ((x + y) & 1 ? T.vio[1] : null) : d > .38 ? T.vio[2] : d > .2 ? T.vio[3] : '#ffffff'); }, 0);
+    },
+    wormhole(a) {
+      a.part(p => p.ell(12, 12, 11.3, 11.3, (x, y) => { let c = '#07060f'; for (let i = 0; i < 7; i++) { const r = 11.3 - i * 1.6, X = 12 + i * .55, Y = 12 + i * .35, d = Math.hypot(x + .5 - X, y + .5 - Y), q = Math.atan2(y + .5 - Y, x + .5 - X); if (d <= r) c = d > r - 1 ? (Math.sin(q * 2 + i * 1.1) > -.2 ? T.vio[Math.min(4, 1 + (i >> 1) + (Math.sin(q + .7 + i * .5) < -.4 ? 1 : 0))] : T.glow[1]) : '#0d0a1f'; } return c; }));
+      a.part(p => { p.ell(15.6, 14.4, 1.8, 1.8, '#ffffff'); for (const [x, y] of [[5, 7], [8, 18], [18, 6], [4, 13]]) p.px(x, y, '#e9f2ff'); }, 0);
+    },
+    // a little planet with a ring: as heavy as somebody asks it to be
+    gravity(a) {
+      const orbit = back => a.part(p => { for (let i = 0; i < 90; i++) { const q = i / 90 * Math.PI * 2; if ((Math.sin(q) < 0) !== back) continue; const u = Math.cos(q) * 11.4, v = Math.sin(q) * 3.2; for (const k of [0, 1]) p.px(12 + u * .94 + v * .34 - .5, 12.5 - u * .34 + v * .94 - .5 + k, k ? T.gold[2] : T.gold[4]); } }, back ? INK : 0);
+      orbit(true); a.part(p => { ball(p, 12, 12.5, 7.2, 7.2, T.blue); for (const [x, y, w] of [[7, 8, 4], [6, 9, 6], [7, 10, 4], [13, 14, 4], [12, 15, 5], [13, 16, 3], [14, 7, 3]]) p.rect(x, y, w, 1, T.grn[x > 11 ? 2 : 3]); }); orbit(false);
+    },
+    field(a) {
+      const hex = (x, y, r) => [...Array(6)].map((_, i) => [x + Math.cos(i * Math.PI / 3 + Math.PI / 6) * r, y + Math.sin(i * Math.PI / 3 + Math.PI / 6) * r]);
+      a.part(p => { p.poly(hex(12, 12, 11.6), T.glow[2]); p.poly(hex(12, 12, 10.2), (x, y) => (x + y) & 1 ? '#0b2550' : '#0d2f68'); }, T.glow[0]);
+      a.part(p => { for (const [x, y] of [[12, 12], [12 - 6.6, 12], [12 + 6.6, 12], [8.7, 6.3], [15.3, 6.3], [8.7, 17.7], [15.3, 17.7]]) { const h = hex(x, y, 3.5); for (let i = 0; i < 6; i++) p.line(h[i][0] - .5, h[i][1] - .5, h[(i + 1) % 6][0] - .5, h[(i + 1) % 6][1] - .5, x === 12 ? T.glow[4] : T.glow[1]); } p.line(5, 6, 11, 2, '#ffffff').line(4, 8, 4, 11, T.glow[3]); }, 0);
     }
   };
   // a tire seen from the side and a little from behind; slick = no grooves, tall wrinkled sidewall, letters
@@ -262,6 +310,7 @@
 
   /* What the tiles say. The names of the groups fit every car, these fit the one on the lift */
   function short(id, k, tight) {
+    const own = (FT.PARTS[id] || {}).says; if (own && own[k]) return own[k];                  // a car with parts of another kind brings its own words
     const has = (...i) => list(id, k).some(s => i.includes(s.icon));
     return k === 'boost' ? has('turbo', 'twins') ? 'Turbo' : 'Blower' : k === 'launch' ? has('clutch') ? 'Clutch' : 'Converter' : k === 'trans' && tight ? 'Trans' : groupOf(k).name;
   }
@@ -291,7 +340,7 @@
   const shade = b => { const e = S.ui, H = e.pic.clientHeight, set = (n, v) => { if (S[n] === v) return; S[n] = v; e.pic.style.setProperty(n, v); }; set('--over', b && b[1] < e.over.offsetHeight ? Math.max(0, Math.round(b[1]) - 2) + 'px' : '100%'); set('--room', b && b[1] + b[3] > H - e.strip.offsetHeight ? Math.max(0, Math.round(H - b[1] - b[3]) - 1) + 'px' : '100%'); const T = b ? taken().map(q => b[0] < q[0] + q[2] && b[0] + b[2] > q[0] && b[1] < q[1] + q[3] && b[1] + b[3] > q[1]) : []; set('--name', T[2] || T[3] ? '0' : '1'); set('--rate', T[4] ? '0' : '1'); set('--strip', T[5] ? '0' : '1'); };
   const look = k => { if (S.look !== k) { S.look = k; bay('look', k); } };
   const own = k => S.tune && S.tune.own && S.tune.own[k] || 0, on = k => S.tune && S.tune.fit && S.tune.fit[k] || 0;
-  const perf = t => FT.perf(FT.spec(S.id, t)), withPart = (k, n) => FT.tuneFit(S.id, S.tune, k, n);
+  const wears = () => FT.wears(FT.spec(S.id, S.tune)), perf = t => FT.perf(FT.spec(S.id, t)), withPart = (k, n) => FT.tuneFit(S.id, S.tune, k, n);
   const press = (e, fn, s) => { e.addEventListener('click', ev => { if (!S) return; snd(s || 'tap'); buzz(8); fn(ev); }); return e; };
 
   function open(box, id, api) {
@@ -314,7 +363,7 @@
     try { el.focus({ preventScroll: true }); } catch (_) { /* old browsers */ }
   }
   function room(number) {
-    const s = S, pic = s.ui.pic, ok = bay('show', pic, s.id, { number }); if (!ok && FT.bay && FT.bay.sign) { const q = FT.bay.sign(130, 90); q.className = 'pixel gar-sign'; pic.prepend(q); }
+    const s = S, pic = s.ui.pic, ok = bay('show', pic, s.worn = wears(), { number }); if (!ok && FT.bay && FT.bay.sign) { const q = FT.bay.sign(130, 90); q.className = 'pixel gar-sign'; pic.prepend(q); }
     if (FT.bay) { FT.bay.onhoist = dir => { if (S) snd('hoist', { up: dir === 'up' }); }; FT.bay.onradio = () => { if (S !== s) return; snd('tap'); buzz(8); tunes(); }; FT.bay.knob = s.ui.radio; FT.bay.onsign = b => { if (S === s) shade(b); }; radio(tuned()); } s.ui.radio.hidden = !ok; if (s.look) bay('look', s.look);
     const tell = () => { if (S === s && ok) bay('tip', s.again ? 0 : tips().radio > 0 ? 2 : 5, taken); };      // once a visit, when the door is up
     if (!ok || !(s.api.door === undefined ? !opened : s.api.door)) return tell(); opened = true; s.el.classList.add('door'); const done = () => { if (S === s) { s.el.classList.remove('door'); tell(); } };
@@ -381,6 +430,8 @@
   function changed(small) {
     const was = S.series || S.now; S.tune = FT.eco.tuneOf(S.id); S.now = S.goal = perf(S.tune); S.then = S.thenTune = null; S.base = was; if (!S.series) Object.assign(S.shown, was);
     bay('bump', small ? .4 : 1); snd('drill', small ? { short: true } : undefined); buzz(small ? 12 : [14, 40, 22]); glide(S.series ? 120 : 620); if (S.now.rating !== was.rating) pop(S.ui.rating);
+    // with the last part on one car shows what it really is, and with one off again it is the old one
+    if (S.worn && S.worn !== wears()) { const more = FT.tuneFull(S.id, S.tune); if (more) { flash(S.ui.pic); later(160, () => snd('chat')); buzz([20, 50, 20, 50, 90]); } bay('show', S.ui.pic, S.worn = wears(), {}); }
     clearTimeout(S.settle); S.settle = later(3000, () => { if (S.then || S.flush) return; S.series = null; S.base = S.now; numbers(); }); labels();
   }
   function pop(e) { if (!calm() && e.animate) e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.16)', offset: .3 }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' }); }

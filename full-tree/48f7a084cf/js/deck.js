@@ -140,7 +140,8 @@
     ctsv2: { head: 'knob', ring: 1, strip: 3.6, boot: 'leather', plate: 'boot', trim: 'satin', base: '#8b9097', gates: G6 }, callaway: { head: 'knob', round: 1, ring: 1, boot: 'leather', plate: 'boot', trim: 'satin', gates: G6 },
     impala: { head: 'grip', z0: 40, r0: 8.8, r1: 12.8, button: 1, boot: 'leather', plate: 'boot' }, ctsv3: { head: 'grip', z0: 42, r0: 9.4, r1: 13.2, strip: 5.4, button: 1, boot: 'leather', plate: 'boot', trim: 'chrome', weave: 1 },
     magnum: { head: 'grip', z0: 36, r0: 6.4, r1: 14, strip: 7.4, silver: 1, plate: 'gate' }, challenger: { head: 'wing', boot: 'leather', plate: 'boot', trim: 'satin' }, charger: { head: 'wing', boot: 'leather', plate: 'boot', trim: 'satin' }, demon: { head: 'wing', satin: '#3b3d43', boot: 'leather', plate: 'boot', trim: 'dark', red: 1 },
-    dragpak: { head: 'ball', bare: 1, plate: 'race' }, ram: { head: 'column', plate: 'dash' }, ventura: { head: 'column', slim: 1, plate: 'dash' }, firebird: { head: 'tee', skin: '#1d1e21', smooth: 1, plate: 'console', wood: 1 }
+    dragpak: { head: 'ball', bare: 1, plate: 'race' }, ram: { head: 'column', plate: 'dash' }, ventura: { head: 'column', slim: 1, plate: 'dash' }, firebird: { head: 'tee', skin: '#1d1e21', smooth: 1, plate: 'console', wood: 1 },
+    bug: { head: 'knob', round: 1, ring: 1, boot: 'leather', plate: 'boot', trim: 'satin', gates: G5 }
   };
   const leverOf = id => LEVERS[id] || LEVERS.gn;
   // what sort of shifter it is, for the sound: a gated stick, a lever on the steering column, a ratchet (horseshoe or race lever), or a console automatic
@@ -641,6 +642,31 @@
     for (const q of a.fan) { const u = q[1] * sn + q[2] * cs, v = q[1] * cs - q[2] * sn, hw = u < neck ? a.shaft : (a.tip - u) / a.head * a.wide + .4, d = Math.max(Math.abs(v) - hw, a.tail - u, u - a.tip); px[q[0]] = d <= 0 ? !bad && Math.abs(v) < a.shaft * .42 && u < neck + a.head * .3 ? a.core : col[v < -hw * .35 ? 0 : v < hw * .4 ? 1 : 2] : d <= 1.35 ? a.ink : 0; }
     a.P.c.putImageData(a.im, 0, 0); return a.P.cv;
   }
+  /* Letters on fire, for tires at 100 %. The heat sits in the letters, climbs a dot at a time, a little to the left or right as it likes, and cools on the way. One small picture for each text, made when it is first
+     needed, and nothing new after that. Twenty-four steps a second; with less motion the flames stand still. ink paints the letters, w x h dots, on a canvas at x, y; up = room above them for the flames */
+  const BLAZE = new Map(), EMBERS = ['#5c1206', '#a8260a', '#e24a10', '#ff7d1c', '#ffb02e', '#ffdc6a', '#fff6c8'], BOIL = .995; let dice = 0, ember32 = null;
+  function blaze(key, w, h, up, ink, dt) {
+    let b = BLAZE.get(key); const T = st.race.now; ember32 = ember32 || EMBERS.map(u32);
+    if (!b) { const W = w + 10, H = h + up + 2, P = new FT.Px(W, H), seed = []; ink(P.c, 5, up); const d = P.c.getImageData(0, 0, W, H).data; for (let i = 0; i < W * H; i++) if (d[i * 4 + 3]) seed.push(i); const im = P.c.createImageData(W, H); BLAZE.set(key, b = { W, H, up, cv: P.cv, c: P.c, im, px: new Uint32Array(im.data.buffer), heat: new Uint8Array(W * H), cool: new Float32Array(W), seed: Uint16Array.from(seed), t: 0, n: 0, at: -9, still: false }); }
+    if (!(T - b.at < .4 && T >= b.at)) { b.heat.fill(0); b.t = 1 / 24; b.still = false; } b.at = T; b.t = Math.min(b.t + dt, .2); let n = Math.floor(b.t * 24 + 1e-6); b.t -= n / 24; if (st.calm) { n = b.still ? 0 : 40; b.still = true; } if (n <= 0) return b;
+    const { W, H, heat, cool, seed, px } = b; for (; n > 0; n--) {
+      const t = b.n++ / 24; for (let x = 0; x < W; x++) cool[x] = (up < 10 ? 1.7 : 1) * (7 + 8 * (1 + Math.sin(x * .62 + t * 6.1) * Math.cos(x * .27 - t * 3.7)));      // tongues: here it cools slower, there faster, and that wanders
+      for (let i = 0, y = 0; y < H - 1; y++) for (let x = 0; x < W; x++, i++) { const r = NOISE[dice = dice + 1 & 4095], v = heat[i + W + (r > .28 ? x < W - 1 ? 1 : 0 : r < -.28 && x ? -1 : 0)] - cool[x] - Math.abs(r) * 34; heat[i] = v > 0 ? v : 0; }
+      for (let k = 0; k < seed.length; k++) heat[seed[k]] = 200 + NOISE[dice = dice + 1 & 4095] * 108;
+    }
+    for (let i = 0; i < heat.length; i++) px[i] = heat[i] < 30 ? 0 : ember32[Math.min(6, (heat[i] - 30) / 32 | 0)]; b.c.putImageData(b.im, 0, 0); return b;
+  }
+  // snowflakes around the word COLD: they hang there, turn and sway a little, and small ones come down behind the letters. h = half the width of the word, y = its upper edge
+  const FLAKES = [[['.....x.....', '...x.x.x...', '.x..xxx..x.', '..x..x..x..', '.x.x.x.x.x.', 'xxxxxoxxxxx', '.x.x.x.x.x.', '..x..x..x..', '.x..xxx..x.', '...x.x.x...', '.....x.....'], ['...x...x...', '...xx.xx...', '.x..xxx..x.', '.xx..x..xx.', '...xxoxx...', 'xxxxoooxxxx', '...xxoxx...', '.xx..x..xx.', '.x..xxx..x.', '...xx.xx...', '...x...x...']],
+    [['....x....', '..x.x.x..', '...xxx...', '.x..x..x.', 'xxxxoxxxx', '.x..x..x.', '...xxx...', '..x.x.x..', '....x....'], ['....x....', '..x.x.x..', 'x..xxx..x', '.xx.x.xx.', '..xxoxx..', '.xx.x.xx.', 'x..xxx..x', '..x.x.x..', '....x....']],
+    [['..x..', '.xox.', 'xoxox', '.xox.', '..x..'], ['x.x.x', '.xox.', 'xoxox', '.xox.', 'x.x.x']], [['.x.', 'xxx', '.x.'], ['x.x', '.x.', 'x.x']]];
+  // where they hang: how much of h to the side, dots more, dots below the upper edge, which size
+  const HANG = [[[-1, -9, 4, 0], [1, 9, 3, 0], [-1, 1, -9, 1], [1, -3, -10, 1], [0, 0, -7, 2], [-1, -13, -8, 2], [1, 13, -9, 2], [-1, -17, 13, 2], [1, 17, 12, 2], [-.45, 0, -13, 3], [.40, 0, -14, 3]], [[-1, -8, 3, 1], [1, 8, 2, 1], [-.5, 0, -5, 2], [.55, 0, -6, 2], [0, 1, -8, 3]]]; let flakes = null;
+  function snow(c, h, y, two) {
+    flakes = flakes || FLAKES.map(q => q.map(r => { const P = new FT.Px(r[0].length + 2, r.length + 2); P.map(1, 1, r, { x: '#ffffff', o: '#a9dcff' }); P.outline('#0b2a50'); return P.cv; })); const T = st.calm ? 0 : st.race.now, L = HANG[two ? 1 : 0]; c.fillStyle = '#eaf6ff';
+    for (let i = 0; i < (two ? 4 : 9); i++) c.fillRect(Math.round((((i * 37) % 17) / 16 - .5) * (h * 2 + 16) + Math.sin(T * 1.3 + i * 2) * 2), Math.round(y - 8 + (T * 7 + i * 11.3) % (two ? 18 : 30)), 1, 1);
+    for (let i = 0; i < L.length; i++) { const q = L[i], f = flakes[q[3]][Math.floor(T * .9 + i * .37) & 1]; c.drawImage(f, Math.round(q[0] * h + q[1] + Math.sin(T * 1.1 + i * 1.7) * 1.4 - f.width / 2), Math.round(y + q[2] + Math.sin(T * .8 + i * 2.9) * 1.6 - f.height / 2)); }
+  }
   const ENDS = { sticky: ['STICKY', 'TIRES'], hot: ['HOT', 'TIRES'], warm: ['WARM', 'TIRES'], cold: ['COLD', 'TIRES'], left: ['BOGGED', 'OUT'], right: ['TOO MUCH', 'GAS'] };
   function meter(U, q, L, m, dt) {
     const b = L.burn, a = q.arc, two = st.n > 1, c = U.c, f = F, v = FT.app && FT.app.view, at = v && v.spot && v.spot(q.p.lane), H = two ? a.cy + 9 : a.H, sx = at ? (at[0] - U.ox) / HP : U.vw * (q.p.lane ? .72 : .25), sy = at ? (at[1] - U.oy) / HP : U.vh * .51, left = sx < U.vw / 2, half = U.vw / 2, side = 66;
@@ -648,11 +674,13 @@
     const cx = two ? left ? clamp(sx, 62, half - 28) : clamp(sx, half + 28, U.vw - 62) : left ? clamp(sx, 66, U.vw - a.W / 2 - side - 4) : clamp(sx, a.W / 2 + side + 4, U.vw - 66), ty = clamp(Math.min(sy - 20 - H, U.y - 33), U.sy + 36, Math.max(U.sy + 36, U.vh - H - 2));
     if (q.mx === undefined) { q.mx = cx; q.my = ty; } const e = Math.min(1, dt * 9); q.mx += (cx - q.mx) * e; q.my += (ty - q.my) * e; let x = Math.round(q.mx - a.W / 2), y = Math.round(q.my); const X = Math.round(q.mx), Y = y;
     const bad = b.out ? b.fell && m.overT < .4 : m.edge, blink = bad && (st.calm || (st.race.now * 11 & 1)), w = warmth(m.grip); if (bad && !st.calm) { const n = st.race.now * 32 | 0, k = 1.2 + 3.4 * clamp(Math.abs(b.tip) - b.safe * .84, 0, 1); x += Math.round(NOISE[n * 37 & 4095] * 2 * k); y += Math.round(NOISE[n * 53 + 9 & 4095] * 2 * k); }
+    const s = pct(m.grip), P = 1 + (st.calm ? 0 : (b.out ? .1 : .34) * m.pop * m.pop), full = m.grip >= BOIL, big = (two ? f.num1 : f.num2)[full ? 1 : w], sw = big.width(s), bx = left ? X + (a.W >> 1) + 3 : X - (a.W >> 1) - side, nx = two ? X : left ? bx + sw / 2 + 1 : bx + side - 4 - sw / 2, ny = Y + (two ? a.cy - 3 : 13), low = b.left < 1, tw = two ? 34 : 33, tx = two ? X - 17 : bx + 30, by = two ? Y + a.cy + 5 : Y + 31;
+    if (full) { const B = blaze(q.p.lane * 2 + (two ? 1 : 0), sw, two ? 12 : 24, two ? 8 : 13, (c, x, y) => big(c, x, y, s), dt); c.setTransform(P, 0, 0, P, Math.round(nx), ny); c.drawImage(B.cv, -(sw >> 1) - 5, (two ? -6 : -12) - B.up); c.setTransform(1, 0, 0, 1, 0, 0); }      // behind the arc and the words
     if (!b.out || bad) c.drawImage(balance(a, b, blink), x, y);
     else {                                                             // the last word, in the place of the arc
-      const key = b.fell ? b.fell < 0 ? 'left' : 'right' : FT.heatKind ? FT.heatKind(b.heat) : KINDS[warmth(b.heat)], k = b.fell ? 4 : warmth(b.heat), s = st.calm ? 1 : 1 - .4 * clamp(1 - (m.overT - (b.fell ? .4 : 0)) / .12, 0, 1), W = two ? f.end1[k] : f.end2[k], lh = two ? 9 : 17, wd = Math.max(W.width(ENDS[key][0]), W.width(ENDS[key][1])) / 2 + 1, r = (a.W >> 1) - (two ? 1 : 0); c.setTransform(s, 0, 0, s, Math.round(left ? Math.min(X, X + r - wd) : Math.max(X, X - r + wd)), Y + (two ? 12 : 20)); ENDS[key].forEach((t, i) => W(c, 0, (i - 1) * lh + 1, t, 'c')); c.setTransform(1, 0, 0, 1, 0, 0);
+      const key = b.fell ? b.fell < 0 ? 'left' : 'right' : FT.heatKind ? FT.heatKind(b.heat) : KINDS[warmth(b.heat)], k = b.fell ? 4 : warmth(b.heat), s = st.calm ? 1 : 1 - .4 * clamp(1 - (m.overT - (b.fell ? .4 : 0)) / .12, 0, 1), hot = !b.fell && b.heat >= BOIL, W = (two ? f.end1 : f.end2)[hot ? 1 : k], lh = two ? 9 : 17, wd = Math.max(W.width(ENDS[key][0]), W.width(ENDS[key][1])) / 2 + 1, r = (a.W >> 1) - (two ? 1 : 0), words = (c, x, y) => ENDS[key].forEach((t, i) => W(c, x, y + (i - 1) * lh + 1, t, 'c')); c.setTransform(s, 0, 0, s, Math.round(left ? Math.min(X, X + r - wd) : Math.max(X, X - r + wd)), Y + (two ? 12 : 20)); 
+      if (hot) { const e = Math.ceil(wd) + 1, B = blaze(4 + q.p.lane * 2 + (two ? 1 : 0), e * 2, lh * 2, two ? 8 : 13, (c, x, y) => words(c, x + e, y + lh), dt); c.drawImage(B.cv, -e - 5, -lh - B.up); } if (key === 'cold') snow(c, W.width('COLD') >> 1, -lh + 1, two); words(c, 0, 0); c.setTransform(1, 0, 0, 1, 0, 0);
     }
-    const s = pct(m.grip), P = 1 + (st.calm ? 0 : (b.out ? .1 : .34) * m.pop * m.pop), big = (two ? f.num1 : f.num2)[w], sw = big.width(s), bx = left ? X + (a.W >> 1) + 3 : X - (a.W >> 1) - side, nx = two ? X : left ? bx + sw / 2 + 1 : bx + side - 4 - sw / 2, ny = Y + (two ? a.cy - 3 : 13), low = b.left < 1, tw = two ? 34 : 33, tx = two ? X - 17 : bx + 30, by = two ? Y + a.cy + 5 : Y + 31;
     c.setTransform(P, 0, 0, P, Math.round(nx), ny); big(c, -(sw >> 1), two ? -6 : -12, s); c.setTransform(1, 0, 0, 1, 0, 0); if (!two) f.whtS(c, bx, by - 1, 'GRIP');
     if (!b.out) { const n = Math.round((tw - 2) * clamp(b.left / (b.time || 5), 0, 1)); U.px.rect(tx, by, tw, 5, '#08090c').rect(tx + 1, by + 1, tw - 2, 3, '#343942'); if (n > 0) U.px.rect(tx + 1, by + 1, n, 3, low ? '#ff4a30' : b.left <= 2 ? '#ff8a1c' : '#ffd21c').rect(tx + 1, by + 1, n, 1, low ? '#ffb09c' : b.left <= 2 ? '#ffd8a0' : '#fff2a0'); }
   }

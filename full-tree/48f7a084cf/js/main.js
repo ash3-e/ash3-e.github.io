@@ -1,7 +1,7 @@
 /* Puts it all together: menus, race, sound, winnings. */
 (function () {
   const FT = window.FT, $ = q => document.querySelector(q), game = $('#game'), deckEl = $('#deck'), uiEl = $('#ui'), A = FT.audio, wait = ms => new Promise(r => setTimeout(r, ms));
-  FT.CARS.forEach(FT.prep);
+  FT.EVERY.forEach(FT.prep);
   const S = () => FT.store.data, set = () => S().set || {};
   let view = null, race = null, cfg = null, session = null, engines = [], raf = 0, last = 0, stage = 'menu', slow = 0, avg = 16, token = 0, wake = null, away = false;
   const app = FT.app = { get race() { return race; }, get view() { return view; }, start, get stage() { return stage; } };
@@ -73,6 +73,7 @@
     hush(); cry(false); cancelAnimationFrame(raf); const t = FT.TRACK[c.track] || FT.TRACKS[0]; c = Object.assign({}, c, { day: dayFor(c, t.id, sess) }); cfg = c; session = sess || null; FT.showroom.stop(); const say = w => { curtain.querySelector('span').textContent = (t.place || t.where || '') + (w ? '\n' + w : ''); }, sky = () => FT.weather ? FT.weather.note(c) || FT.wipe && { clear: 'Clear skies', fair: 'Broken clouds', overcast: 'Overcast' }[c.day.wx] || '' : '';
     curtain.querySelector('b').textContent = t.name; say(twice ? '\u00a0' : sky()); const closed = shut(); let told = performance.now() + 200; await wait(60); if (FT.FOLK) await Promise.race([FT.FOLK.load(), wait(1500)]);      // the people beside the strip come in one picture, loaded once
     if (twice) { if (await twice) c.day = dayFor(c, t.id, null, FT.weather.wild(t.id)); say(sky() || '\u00a0'); told = performance.now(); await wait(30); }                       // only now is the weather known: a second tap on the key (ui.js) calls the hurricane
+    const odd = FT.eco.stranger(c, asked.has('bug') ? () => 0 : undefined); if (odd) { const L = c.lanes.slice(), i = L.findIndex(l => l.who === 'bot'); c.stood = L[i]; L[i] = odd; c.lanes = L; }      // somebody else is in the other lane
     await closed; if (my !== token) return; bare(); if (FT.eco.doubles(c)) FT.ui.cry();                                            // painted now, behind the curtain: 50 ms on a slow phone, that would be a hitch later on
     if (!view) { view = new FT.View($('#view')); app.gl = view.R; } picture();
     const races = (S().stats && S().stats.races) || 0; race = new FT.Race(c, { autostage: !!set().autostage, autoshift: !!set().autoshift, lag: +set().lag || 0 }); race.on = heard; if (c.first) FT.first.ace(race);
@@ -124,7 +125,7 @@
     if (won) setTimeout(() => { if (my === token) { play('win'); view.party(w); } }, 350); else if (!solo && race.cfg.mode !== 'duo') setTimeout(() => { if (my === token) play('lose'); }, 350);
     const pay = FT.eco ? FT.eco.settle(cfg, res) : { cash: 0, lines: [] }, mode = cfg.mode; if (cfg.first) FT.first.over();
     const got = res.lanes ? res.lanes.findIndex(s => s && s.caught) : -1, lost = solo ? got : w === 0 ? 1 : w === 1 ? 0 : -1, bolt = view.storm && lost >= 0 && res.why !== 'left' ? view.storm.lost(lost) : null;                    // a challenge match: the storm takes the car that lost. Alone on the strip only the one it has caught
-    const left = res.why === 'left' && race.lanes.some(L => L.human && L.slip && L.slip.left); if (bolt) await Promise.race([bolt, wait(6500)]); if (my !== token) return; await (left ? wait(250) : linger(bolt ? 1500 : mode === 'solo' ? 3700 : 4300, my)); if (my !== token) return;      // the finish shot (view.js) takes 2.1 s
+    const left = res.why === 'left' && race.lanes.some(L => L.human && L.slip && L.slip.left); if (bolt) await Promise.race([bolt, wait(8500)]); if (my !== token) return; await (left ? wait(250) : linger(bolt ? 1500 : mode === 'solo' ? 3700 : 4300, my)); if (my !== token) return;      // the finish shot (view.js) takes 2.1 s
     stage = 'slip'; if (FT.deck && FT.deck.away) FT.deck.away(true); for (const e of engines) if (e) e.set({ rpm: 0, gas: false, load: 0, spin: 0, v: 0, gear: 0, blown: true });
     if (FT.ui) FT.ui.show('slip', { cfg, result: res, pay, session: !!session }); if (pay && pay.cash > 0) setTimeout(() => play('cash'), 500);
     try { if (wake) wake.release(); } catch (_) {} wake = null;
@@ -164,7 +165,7 @@
   app.garage = garage;
   /* what the next race needs: the picture, the chosen track, the car, the shifter and the pedal. A new player's first one is always the same (first.js) */
   const novice = () => !!(FT.first && FT.first.on);
-  const chores = [() => { if (!view) { view = new FT.View($('#view')); app.gl = view.R; picture(); } }, () => { const id = novice() ? 'keystone' : S().track; if (FT.TRACK[id] && !(view.R.tracks && view.R.tracks[id])) FT.track(view.R, id); }, () => { FT.carModel(view.R, S().car); }, () => { if (novice()) FT.carModel(view.R, 'chevelle'); }, () => FT.deck && FT.deck.warm ? FT.deck.warm(1, undefined, [S().car]) : 0];
+  const chores = [() => { if (!view) { view = new FT.View($('#view')); app.gl = view.R; picture(); } }, () => { const id = novice() ? 'keystone' : S().track; if (FT.TRACK[id] && !(view.R.tracks && view.R.tracks[id])) FT.track(view.R, id); }, () => { FT.carModel(view.R, FT.wears(FT.spec(S().car, FT.eco.tuneOf(S().car)))); }, () => { if (novice()) FT.carModel(view.R, 'chevelle'); }, () => FT.deck && FT.deck.warm ? FT.deck.warm(1, undefined, [S().car]) : 0];
   function warm() { setTimeout(() => { if (stage !== 'menu' || race) return; for (const f of chores) f(); more(0); }, 700); }
   /* The first start: the flag (intro.js) waves until all of that is there, so nothing has to load once it has lifted. A phone that needs too long gets the rest later. */
   async function begin() {

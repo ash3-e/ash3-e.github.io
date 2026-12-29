@@ -696,6 +696,42 @@
       weight: [
         { icon: 'seat', name: 'Carpet and radio out', note: 'With this engine, nobody will miss the music.', kg: 15, cost: 41 },
         { icon: 'wheel', name: 'Front skinnies', note: 'Thin front tires, less to spin and less to push.', kg: 10, cost: 47 }]
+    },
+
+    /* the car nobody is told about (cars.js). Nothing in here can be bought anywhere, which is how it gets that quick */
+    bug: {
+      top: { et: 8.90, mph: 154 }, says: { boost: 'Flux', launch: 'Clutch', trans: 'Gearbox', susp: 'Gravity' },
+      engine: [
+        { icon: 'fusion', name: 'Fusion core', note: 'Runs on banana peels and tap water. Please do not open the lid.', pow: 60, rpm: 800, peak: 700, engine: 'Fusion core', cost: 190 },
+        { icon: 'crystal', name: 'Time crystal cam', note: 'It opens the valves a moment before you ask for it.', pow: 14, rpm: 500, peak: 430, cost: 62 },
+        { icon: 'pistons', name: 'Meteorite pistons', note: 'They fell from the sky already the right size.', pow: 10, rpm: 300, peak: 260, cost: 48 }],
+      air: [
+        { icon: 'filter', name: 'Vacuum intake', note: 'Breathes the nothing between the stars. There is plenty of it.', pow: 8, cost: 26 },
+        { icon: 'ion', name: 'Ion exhaust', note: 'Glows blue at the end, and it hums in tunnels.', pow: 9, cost: 32 }],
+      boost: [
+        { icon: 'flux', name: 'Flux capacitor', note: 'Keeps a whole thunderstorm in a jar and lets it go in one second.', pow: 52, psi: 18, air: 'sc', engine: 'Flux fusion core', cost: 196 },
+        { icon: 'warp', name: 'Warp coils', note: 'Wound by hand. The left one hums a few minutes ahead of the right one.', pow: 26, psi: 32, engine: 'Warp flux fusion core', cost: 128 }],
+      fuel: [
+        { icon: 'matter', name: 'Antimatter pump', note: 'One drop lasts until next Christmas. Do not spill it.', pow: 14, cost: 58 },
+        { icon: 'chip', name: 'Quantum computer', note: 'It has run this race both ways already. You won one of them.', pow: 12, cost: 46 }],
+      trans: [
+        { icon: 'wormhole', name: 'Wormhole gearbox', note: 'Second gear is closer than you think.', shift: .5, cost: 24 },
+        { icon: 'trans', name: 'Phase shifter', note: 'For a moment it is in two gears at once.', shift: .3, cost: 24 }],
+      launch: [
+        { icon: 'gravity', name: 'Gravity clutch', note: 'It grabs the planet instead of the flywheel.', grip: 8, stall: 700, cost: 22 },
+        { icon: 'twostep', name: 'Countdown computer', note: 'Ten, nine and so on. It skips to the good part.', grip: 6, stall: 300, band: .4, cost: 18 }],
+      rear: [
+        { icon: 'gears', name: 'Tachyon gears', note: 'The teeth arrive a little before the car does.', grip: 6, final: 3.9, cost: 18 },
+        { icon: 'axle', name: 'Magnetic axle', note: 'It floats, so it has never heard of friction.', grip: 8, cost: 22 }],
+      susp: [
+        { icon: 'gravity', name: 'Anti-gravity shocks', note: 'Weight goes to the back tires because it was told to.', grip: 12, band: .1, cost: 18 },
+        { icon: 'field', name: 'Force field bars', note: 'You cannot see them. That is how you know they work.', grip: 8, cost: 14 }],
+      tires: [
+        { icon: 'radial', name: 'Memory rubber', note: 'Remembers every launch it ever made, and learns from them.', grip: 26, cost: 24 },
+        { icon: 'slick', name: 'Neutron slicks', note: 'A spoonful weighs as much as a mountain. All of it pushes down.', grip: 20, cost: 22 }],
+      weight: [
+        { icon: 'wormhole', name: 'Back seat into hyperspace', note: 'The spare wheel and the radio went along. They send postcards.', kg: 170, cost: 14 },
+        { icon: 'field', name: 'Featherlight field', note: 'The scale has given up on this car.', kg: 180, cost: 18 }]
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

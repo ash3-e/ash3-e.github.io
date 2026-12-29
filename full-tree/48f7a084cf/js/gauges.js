@@ -66,8 +66,7 @@
      cut: black lines every so many rpm (short: only the thousands go all the way)   block, lamp: art pixels from one to the next   comb: fine teeth   trace: a row of lights outside
      num: numbers in the scale (ink: black ones), big: inside it, under: below a straight one   warn: a yellow line before the red one   flag: the red pointer people set at the redline
      out: numbers outside of it, drop: room for them on top, stem: a needle that stops short instead of going all the way to the middle
-     hand: the needle, or 'arrow' and 'caret'   hub   digits   dials: small round gauges, [x, y, radius, width, colour]   bar: a second row for boost   row: lights that close in on the mark   bulb: shift light
-     wake: 'sweep' = to the end and back when it comes on, else it just comes up from zero */
+     hand: the needle, or 'arrow' and 'caret'   hub   digits   dials: small round gauges, [x, y, radius, width, colour]   bar: a second row for boost   row: lights that close in on the mark   bulb: shift light */
   const B = 0, S = 1, DEF = {
     nova: { name: 'Column tach with a red pointer at the limit', top: 6000, from: -118, to: 118, R: [36, 24], w: [8, 6], fill: ['gold', 'yellow', 'yellow', 'yellow'], cut: 1000, hand: 'white', hub: 'steel', flag: 1 },
     ventura: { name: 'Flat fan with a red needle, like its dash', top: 6000, drop: [4, 4], from: -37, to: 37, R: [62, 42], w: [8, 6], fill: ['ivory'], off: 'dusk', comb: [500, 1000], out: [1000, 2000], hand: 'red', stem: [21, 14] },
@@ -75,20 +74,21 @@
     chevelle: { name: 'Round gauge of the sport dash', top: 7000, from: -108, to: 108, R: [36, 24], w: [5, 4], fill: ['yellow'], cut: 500, big: [1000, 2000], hand: 'orange', thick: 1, hub: 'coal' },
     firebird: { name: 'Factory tach, out on the hood', top: 8000, drop: [4, 4], from: -90, to: 90, R: [31, 20], w: [8, 6], fill: ['ice'], off: 'navy', comb: [500, 1000], out: [1000, 2000], hand: 'orange', hub: 'coal' },
     mustang: { name: 'Half-round dash tach with the orange needle', top: 7000, from: -96, to: 98, R: [36, 24], w: [8, 6], fill: ['orange'], cut: 500, short: 1, num: [1000, 2000], warn: 1000, hand: 'orange', thick: 1, hub: 'coal' },
-    ttype: { name: 'Factory light bars, revs over boost', top: 6000, line: [[[4, 7], [80, 7]], [[4, 6], [54, 6]]], w: [9, 6], fill: ['orange'], off: 'rust', block: [4, 3], under: [1000, 2000], hand: 'caret', digits: 'd', bar: [[4, 40, 76, 5], [4, 27, 50, 4]], word: [1, 0], wake: 'sweep' },
+    ttype: { name: 'Factory light bars, revs over boost', top: 6000, line: [[[4, 7], [80, 7]], [[4, 6], [54, 6]]], w: [9, 6], fill: ['orange'], off: 'rust', block: [4, 3], under: [1000, 2000], hand: 'caret', digits: 'd', bar: [[4, 40, 76, 5], [4, 27, 50, 4]], word: [1, 0] },
     gn: { name: 'Round tach with a boost gauge beside it', top: 8000, from: [-120, -118], to: [82, 80], R: [36, 24], w: [8, 6], fill: ['gold'], cut: 1000, num: [1000, 2000], hand: 'orange', hub: 'coal', dials: [[[72, 50, 9, 3.4, 'sky']], [[50, 35, 6.5, 2.6, 'sky']]] },
     ram: { name: 'Diesel tach with boost and exhaust heat', top: 4000, grow: 500, from: -88, to: 88, R: [35, 24], w: [9, 6], fill: ['orange', 'gold'], cut: 500, short: 1, num: [1000, 1000], hand: 'white', thick: 1, hub: 'coal', dials: [[[11, 50, 9, 3.4, 'sky'], [73, 50, 9, 3.4, 'orange', 'heat']], [[8, 35, 6.5, 2.6, 'sky'], [50, 35, 6.5, 2.6, 'orange', 'heat']]] },
     elcaminols: { name: 'Eighties add-on tach, a row of lamps', top: 6000, from: -100, to: 100, R: [36, 24], w: [7, 5], fill: ['gold'], off: 'rust', lamp: [8.05, 6.8], hand: 'arrow' },
     impala: { name: 'Wide dash gauge', top: 6000, from: -72, to: 72, R: [38, 26], w: [8, 6], fill: ['ice'], off: 'navy', cut: 1000, num: [1000, 2000], hand: 'arrow' },
-    magnum: { name: 'White dash gauge with a red needle', top: 7000, from: [-116, -104], to: [116, 104], R: [36, 24], w: [9, 7], fill: ['white'], off: 'shade', cut: 500, short: 1, num: [1000, 1000], ink: 1, hand: 'red', hub: 'steel', wake: 'sweep' },
-    novals: { name: 'Race dash, a light bar and a row of lights', top: 8000, line: [[[7, 58], [7, 7, 23], [79, 7]], [[6, 40], [6, 6, 16], [54, 6]]], w: [9, 6], fill: ['blue', 'sky'], off: 'navy', block: [4, 3], hand: 'caret', digits: 'd', row: [[48, 33, 7, 5, 6], [32, 22, 5, 4, 5]], wake: 'sweep' },
-    challenger: { name: 'Dash gauge with big numbers', top: 8000, from: -118, to: 118, R: [36, 24], w: [7, 5], fill: ['white'], off: 'dark', comb: [250, 500], big: [1000, 2000], hand: 'red', hub: 'coal', wake: 'sweep' },
-    ctsv2: { name: 'Dash gauge with lights that follow the needle', top: 7000, from: -124, to: 124, R: [35, 24], w: [10, 7], fill: ['white'], trace: [7, 4], cut: 1000, hand: 'white', hub: 'steel', wake: 'sweep' },
-    callaway: { name: 'Square dash gauge', top: 8000, from: -126, to: 126, sq: [[35, 28, 5], [24, 19, 5]], w: [8, 6], fill: ['yellow'], cut: 1000, num: [1000, 2000], hand: 'red', hub: 'coal', wake: 'sweep' },
-    ctsv3: { name: 'Digital dash', top: 8000, from: -124, to: 124, R: [35, 24], w: [7, 5], fill: ['blue'], comet: ['ice', 'sky', 'blue', 'deep'], off: 'navy', hand: 'caret', digits: 'd', mid: 1, wake: 'sweep' },
-    charger: { name: 'Red dash gauge', top: 8000, from: -128, to: 112, R: [35, 24], w: [10, 7], fill: ['red'], off: 'wine', cut: 500, short: 1, num: [1000, 2000], hand: 'white', core: 'red', hub: 'coal', wake: 'sweep' },
+    magnum: { name: 'White dash gauge with a red needle', top: 7000, from: [-116, -104], to: [116, 104], R: [36, 24], w: [9, 7], fill: ['white'], off: 'shade', cut: 500, short: 1, num: [1000, 1000], ink: 1, hand: 'red', hub: 'steel' },
+    novals: { name: 'Race dash, a light bar and a row of lights', top: 8000, line: [[[7, 58], [7, 7, 23], [79, 7]], [[6, 40], [6, 6, 16], [54, 6]]], w: [9, 6], fill: ['blue', 'sky'], off: 'navy', block: [4, 3], hand: 'caret', digits: 'd', row: [[48, 33, 7, 5, 6], [32, 22, 5, 4, 5]] },
+    challenger: { name: 'Dash gauge with big numbers', top: 8000, from: -118, to: 118, R: [36, 24], w: [7, 5], fill: ['white'], off: 'dark', comb: [250, 500], big: [1000, 2000], hand: 'red', hub: 'coal' },
+    ctsv2: { name: 'Dash gauge with lights that follow the needle', top: 7000, from: -124, to: 124, R: [35, 24], w: [10, 7], fill: ['white'], trace: [7, 4], cut: 1000, hand: 'white', hub: 'steel' },
+    callaway: { name: 'Square dash gauge', top: 8000, from: -126, to: 126, sq: [[35, 28, 5], [24, 19, 5]], w: [8, 6], fill: ['yellow'], cut: 1000, num: [1000, 2000], hand: 'red', hub: 'coal' },
+    ctsv3: { name: 'Digital dash', top: 8000, from: -124, to: 124, R: [35, 24], w: [7, 5], fill: ['blue'], comet: ['ice', 'sky', 'blue', 'deep'], off: 'navy', hand: 'caret', digits: 'd', mid: 1 },
+    charger: { name: 'Red dash gauge', top: 8000, from: -128, to: 112, R: [35, 24], w: [10, 7], fill: ['red'], off: 'wine', cut: 500, short: 1, num: [1000, 2000], hand: 'white', core: 'red', hub: 'coal' },
     dragpak: { name: 'Five-inch race tach with a shift light, 10,000 rpm', top: 10000, from: -96, to: 122, R: [36, 24], w: [8, 6], fill: ['yellow'], cut: 1000, num: [1000, 2000], hand: 'orange', thick: 1, hub: 'steel', bulb: [[7.5, 53, 5.5], [5.5, 36, 4]] },
-    demon: { name: 'White dash gauge, purple up to the needle', top: 8000, from: -118, to: 118, R: [36, 24], w: [10, 7], fill: ['violet'], off: 'white', cut: 1000, num: [1000, 1000], ink: 1, hand: 'red', hub: 'coal', wake: 'sweep' }
+    demon: { name: 'White dash gauge, purple up to the needle', top: 8000, from: -118, to: 118, R: [36, 24], w: [10, 7], fill: ['violet'], off: 'white', cut: 1000, num: [1000, 1000], ink: 1, hand: 'red', hub: 'coal' },
+    bug: { name: 'One round clock with everything in it', top: 7000, from: [-130, -118], to: [130, 118], R: [32, 24], w: [9, 7], fill: ['ice'], off: 'navy', cut: 500, short: 1, num: [1000, 2000], hand: 'red', hub: 'steel' }
   };
 
   function tach(spec, opt) {
@@ -171,13 +171,13 @@
     still.set(fixed); for (const m of outs) if (!mask[m.i]) still[m.i] = m.c; else m.b = m.c = fixed[m.i]; const col = paint(D.hand), core = D.core ? paint(D.core)[1] : 0, fat = D.thick ? 1.3 : 1, arrow = D.hand === 'arrow', caret = D.hand === 'caret', halo = 2.2 / mean;
     function draw(o) {
       const lit = !!o.on, T = now(), dt = Math.min(.1, (T - st.last) / 1000), near = o.near >= 0 ? o.near : o.hi > o.lo ? 1 - Math.abs(o.rpm - o.best) / (o.hi - o.lo) * 2 : 0, glow = !lit ? 0 : near > .93 ? 3 : near > .8 ? 2 : near > .55 ? 1 : 0, spool = o.spool === null || o.spool === undefined ? 0 : clamp(o.spool, 0, 1); st.last = T;
-      if (lit && !st.awake) st.t0 = T; st.awake = lit; if (o.lo !== st.lo || o.hi !== st.hi || o.best !== st.best || glow !== st.glow) gate(o.lo, o.hi, o.best, glow);
-      const real = o.rpm > 0 ? Math.min(1, o.rpm / top) : 0, e = (T - st.t0) / (D.wake ? 460 : 260); let t = real, j = 0; if (lit && e < 1) t = D.wake ? e < .5 ? ease(e * 2) : mix(1, t, ease(e * 2 - 1)) : t * ease(e) * (1 + .12 * Math.sin(e * Math.PI));
+      if (o.lo !== st.lo || o.hi !== st.hi || o.best !== st.best || glow !== st.glow) gate(o.lo, o.hi, o.best, glow);
+      const real = o.rpm > 0 ? Math.min(1, o.rpm / top) : 0, t = real; let j = 0;      // always where the revs really are, also in the moment the gauge comes on
       px.set(still); if (tail) for (; j < n && val[j] <= t; j++) px[idx[j]] = tail[Math.min(3, (t - val[j]) * 11 + (idx[j] % W + (idx[j] / W | 0) & 1) * .4 | 0)][j]; else for (; j < n && val[j] <= t; j++) px[idx[j]] = on[j]; for (j--; j >= 0 && val[j] > t - halo; j--) px[idx[j]] = peak[j]; for (let i = 0; i < gn; i++) px[gi[i]] = gc[i];
       st.heat += (clamp(.16 + .3 * real / r0 + .42 * spool, 0, 1) - st.heat) * Math.min(1, dt * 1.6);              // the exhaust warms up slower than the boost builds
       for (let s = 0; s < small.length; s++) { const m = small[s], v = m.what ? st.heat : spool, L = m.L; for (let i = 0; i < L.length && L[i][0] <= v; i++) px[L[i][1]] = L[i][2]; if (m.T) { m.T.point(v, p); hand(px, U.white, m.mw + .4, m.mr + .8, .5, .9, 0, 0, 0); } }
-      if (lit) for (let s = 0; s < lights.length; s++) { const l = lights[s]; if (near >= l.from || e < 1) for (let i = 0; i < l.L.length; i += 2) px[l.L[i]] = l.L[i + 1]; }
-      if (bulb && lit && (t > r0 * .985 || e < .8)) for (let i = 0; i < shine.length; i += 2) px[shine[i]] = shine[i + 1];
+      if (lit) for (let s = 0; s < lights.length; s++) { const l = lights[s]; if (near >= l.from) for (let i = 0; i < l.L.length; i += 2) px[l.L[i]] = l.L[i + 1]; }
+      if (bulb && lit && t > r0 * .985) for (let i = 0; i < shine.length; i += 2) px[shine[i]] = shine[i + 1];
       digits(o.rpm, U.count[glow], glow > 1 ? GLOW : INK); tr.point(t, p);
       if (arrow) hand(px, U.white, w + 1.2, w + (k ? 12 : 19), k ? 1.7 : 2.6, k ? 1.7 : 2.6, k ? 5 : 7.5, k ? 4 : 5.6, U.orange[1]); else if (caret) hand(px, U.white, w - 1, w + (k ? 6 : 9) - (D.under ? 1.5 : 0), k ? 1.3 : 2, k ? 1.3 : 2, k ? 4 : 6, k ? 3 : 4.6, 0); else hand(px, col, w - 1.4, D.stem ? w + pick(D.stem) : p.r, (k ? .8 : 1) * fat, (k ? 1.7 : 2.5) * fat, 0, 0, core);
       for (let i = 0; i < hub.length; i += 2) px[hub[i]] = hub[i + 1];

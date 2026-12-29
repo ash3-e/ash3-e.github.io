@@ -17,7 +17,7 @@
    K.walltop(side, z0, z1, style)         painted blocks on top of the wall: 'red' 'yellow' 'blue' 'check'
    K.panel(cell, x, y, z, w, h, turn, lean)  any picture of the sheet as a standing sign
    K.loose, K.tall, K.hang, K.frond, K.throw  make what has just been built move in the wind, see 'what moves in the wind' in the kit. K.pennants, K.flag, trees and palms of the kit do so already
-   K.tallBoard(z0, z1, side)              the black BADBUICK board along the wall, letters stacked. common() places it on both sides
+   K.tallBoard(z0, z1, side, name)        the black BADBUICK board along the wall, letters stacked, or another one from TALL. common() places one on each side
 
    PICTURES. In the sheet hook: S.add(name, w, h, (ctx, w, h, canvas) => ...) for a canvas, S.art(name, w, h, a => ...) for a pixel block (see Art below).
    A full sheet only warns in the console. ground: palettes [[dark to light], { specks, rate }] are painted at 8 pixels a metre, functions keep their own size.
@@ -443,6 +443,31 @@
     },
     '60 FOOT SHOES': (a, w, h, L) => {
       plain(a, w, h, '#f4f5f6', '#17181c'); if (L) { a.rect(1, 1, 27, h - 2, '#17181c'); icon(a, 'shoe', 5, 8); fit(a, 30, 2, 52, h - 4, '60 FOOT', '#e8342a', { shade: '#c9ced3' }); fit(a, 84, 2, w - 87, h - 4, 'SHOES', '#17181c', {}); } else { letters(a, w >> 1, 3, '60 FOOT', '#e8342a', { align: 'c' }); icon(a, 'shoe', (w - 18) >> 1, 12); a.rect(1, h - 9, w - 2, 8, '#17181c'); letters(a, w >> 1, h - 7, 'SHOES', '#ffffff', { font: 3, align: 'c', gap: 2 }); }
+    },
+    /* only in Florida, where the black board stands once: a sunset with a red-hot tire going down in it, and a slice of lime that is a clutch disc. The third one is a tall board (TALL) */
+    'SUNBURN TIRES': (a, w, h, L) => {
+      a.grad(0, 0, w, h, ['#ffe58a', '#ffc24a', '#ff9440', '#fb6350', '#e53f6e', '#a83089', '#6a2a86'], 'v'); const X = L ? 15 : 12, Y = L ? h / 2 + 1 : h - 11, R = L ? 9.5 : 8.6;      // the block board stands on the left: the words are on the side of the road, where a narrow phone still shows them
+       a.ell(X, Y, R + 3, R + 3, '#ffd45a').ell(X, Y, R + 1.6, R + 1.6, '#fff6c0'); tyre(a, X, Y, R); a.ell(X, Y, R * .56, R * .56, '#ff5a1c').ell(X, Y, R * .4, R * .4, '#ffb52a').ell(X, Y, R * .2, R * .2, '#fff6c0');
+      const palm = (x, y, s) => { a.line(x, y, x + 2 * s, y - 13, '#3a0f3e').line(x + 1, y, x + 1 + 2 * s, y - 13, '#3a0f3e'); const cx = x + 2 * s, cy = y - 14; for (const [u, v] of [[-6, 2], [-5, -2], [-1, -4], [4, -3], [6, 1]]) a.line(cx, cy, cx + u, cy + v, '#3a0f3e').line(cx, cy + 1, cx + u, cy + v + 1, '#3a0f3e'); }; if (L) { palm(w - 12, h - 1, 1); palm(w - 5, h - 1, -1); }
+      const O = { sx: 1, sy: 2, edge: '#4a1040', gap: 2 }; if (L) { letters(a, 33, 6, 'SUNBURN', '#ffffff', O); letters(a, 36 + measure('SUNBURN', O), 6, 'TIRES', '#ffe58a', Object.assign({}, O, { gap: 1 })); } else { letters(a, w - 4, 4, 'SUNBURN', '#ffffff', Object.assign({ align: 'r' }, O)); letters(a, w - 5, h - 13, 'TIRES', '#ffe58a', { bold: 0, gap: 2, edge: '#4a1040', align: 'r' }); }
+      a.frame(0, 0, w, h, '#ffffff');
+    },
+    'KEY LIME CLUTCH': (a, w, h, L) => {
+      plain(a, w, h, '#fff8dc', '#2c8a34', '#a9dc5a'); const X = L ? 15 : w - 14, Y = L ? h / 2 : 13, R = 10; a.ell(X, Y, R + .8, R + .8, '#1d5a26').ell(X, Y, R, R, '#57b83a').ell(X, Y, R - 1.4, R - 1.4, '#f6fbd8');
+      a.ell(X, Y, R - 2.2, R - 2.2, (x, y) => { const q = Math.atan2(y + .5 - Y, x + .5 - X) / 6.2832 * 8, f = Math.abs(q - Math.round(q)); return f > .36 ? '#f6fbd8' : f > .2 ? '#9ede4a' : '#7cc93c'; }); a.ell(X, Y, 3.4, 3.4, '#59626d').ell(X, Y, 2.4, 2.4, '#d5dce2').ell(X, Y, 1, 1, '#2a2e35');
+      const G = ['#4fbf3e', '#36a336', '#23812f'], O = { bold: 1, gap: 1, shade: '#d9e8a8' };
+      if (L) { letters(a, 31, 6, 'KEY LIME', G, { sx: 1, sy: 2, bold: 1, gap: 1, shade: '#d9e8a8' }); a.rect(w - 41, 4, 37, h - 8, '#e0337a').rect(w - 41, 4, 37, 1, '#ff86b4'); letters(a, w - 22, h / 2 - 3, 'CLUTCH', '#ffffff', { align: 'c', gap: 1, shade: '#8a1546' }); }
+      else { letters(a, 5, 4, 'KEY', G, O); letters(a, 5, 13, 'LIME', G, O); a.rect(2, h - 11, w - 4, 9, '#e0337a').rect(2, h - 11, w - 4, 1, '#ff86b4'); letters(a, w >> 1, h - 10, 'CLUTCH', '#ffffff', { align: 'c', bold: 1, gap: 2, shade: '#8a1546' }); }
+    }
+  };
+  // the boards beside the starting line, 30 x 156, letters one above the other
+  const TALL = {
+    'BADBUICK': a => { a.rect(0, 0, 30, 156, '#0b0c0f').grad(2, 2, 26, 152, ['#24272e', '#0d0f12', '#08090b', '#101216'], 'h').frame(0, 0, 30, 156, '#eef2f6').frame(1, 1, 28, 154, '#6b7580').rect(3, 3, 1, 150, '#ff2a20').rect(26, 3, 1, 150, '#ff2a20'); [...'BADBUICK'].forEach((q, i) => letters(a, 15, 8 + i * 18, q, CHROME, { sx: 3, sy: 2, align: 'c', edge: '#000000' })); },
+    // race fuel from the swamp, with somebody who lives there
+    'SWAMP GAS': a => {
+      a.grad(0, 0, 30, 156, ['#0b2a1e', '#0f3b26', '#14502e', '#1b6334'], 'v'); for (const [x, y, q] of [[5, 146, 3], [24, 120, 2], [6, 98, 2], [25, 62, 3], [4, 40, 2], [24, 22, 2], [25, 148, 2], [5, 70, 1.5]]) a.ell(x, y, q + .6, q + .6, '#2f8a4a').ell(x, y, q - .3, q - .3, '#1b6334').px(x - 1, y - 1, '#b6f27a');
+      a.frame(0, 0, 30, 156, '#f2ea4a').frame(1, 1, 28, 154, '#7d8a1c'); [...'SWAMP'].forEach((q, i) => letters(a, 15, 6 + i * 16, q, ['#f0ffb0', '#c8f94e', '#8fe032', '#5cb526'], { sx: 3, sy: 2, align: 'c', edge: '#04140c' })); [...'GAS'].forEach((q, i) => letters(a, 15, 106 + i * 16, q, ['#fff6c0', '#ffdb3a', '#ffad22', '#f07a1f'], { sx: 3, sy: 2, align: 'c', edge: '#04140c' }));
+      a.map(3, 88, ['......kkk...............', '.....kwek..kkkk.........', '..kkkkgggkkggggkkkkkkk..', '.kggggggggggggggggggnkk.', 'kgggggggggggggggggggggk.', 'kggggkwkwkwkwkwkwkwkwk..', 'kgggkwkwkwkwkwkwkwkwk...', 'kggggkkkkkkkkkkkkkkkkk..', '.kdddddddddddddddddddk..', '..kkkkkkkkkkkkkkkkkkk...'], { k: '#04140c', g: '#57c23a', d: '#c9e87a', w: '#ffffff', e: '#d1251f', n: '#1c5a22' });
     }
   };
   const BRANDS = ['6400 SPEED SHOP', 'HOLESHOT OIL', 'TURBO SIX GARAGE', 'BURNOUT PIZZA', 'NINE SECOND WAGON WORKS', 'TALL TIRE CO.', 'ORANGE CAT DINER', 'GAP IT SPARK PLUGS', 'BIG END BANK', 'STALL SPEED CONVERTERS', 'LAST AMBER COFFEE', 'SLOW ROLL TOWING', 'FIRST ROUND AUTO PARTS', 'DIAL-IN RADIO 96.4', 'BOOST & SONS', 'SPOOL HALL', '60 FOOT SHOES', 'BADBUICK'];
@@ -502,7 +527,7 @@
     };
     K.board = (z0, side, w, h, name, style, o) => {
       o = o || {}; style = style || 'wall'; const lit = t.night && (o.lit || name === 'BADBUICK') ? 1.35 : 1, edge = name === 'BADBUICK' ? 'white' : o.edge || 'white';
-      if (style === 'lean' || style === 'angle') { const turn = style === 'angle' ? -side * .5 : 0; K.panel(o.wide ? cell('brand1', () => { const a = new Art(58, 32); a.rect(0, 0, 58, 32, '#0b0c0f').grad(2, 2, 54, 28, ['#2a2e35', '#101216', '#08090b'], 'v').frame(0, 0, 58, 32, '#eef2f6').frame(1, 1, 56, 30, '#59626d'); letters(a, 29, 5, name, CHROME, { sx: 1, sy: 2, align: 'c', edge: '#000000', gap: 1, bold: 0 }); a.rect(4, 22, 50, 1, '#ff2a20').rect(4, 23, 50, 1, '#8c0f0c'); for (let i = 0; i < 6; i++) a.rect(6 + i * 8, 26, 5, 1, '#59626d'); return a; }) : brand(name, w / h > 2.4), side * ((o.x || 7.3) + w / 2 * Math.cos(turn) + (turn ? .1 : 0)), o.y === undefined ? .5 : o.y, z0 + (turn ? w / 2 * Math.sin(.5) : 0), w, h, turn, o.lean === undefined ? .62 : o.lean, { edge, l: lit, legs: 2 }); return; }
+      if (style === 'lean' || style === 'angle') { const turn = style === 'angle' ? -side * .5 : 0; K.panel(o.wide && name !== 'BADBUICK' ? cell('wide:' + name, () => { const a = new Art(58, 36); BRAND[name](a, 58, 36); return a; }) : o.wide ? cell('brand1', () => { const a = new Art(58, 32); a.rect(0, 0, 58, 32, '#0b0c0f').grad(2, 2, 54, 28, ['#2a2e35', '#101216', '#08090b'], 'v').frame(0, 0, 58, 32, '#eef2f6').frame(1, 1, 56, 30, '#59626d'); letters(a, 29, 5, name, CHROME, { sx: 1, sy: 2, align: 'c', edge: '#000000', gap: 1, bold: 0 }); a.rect(4, 22, 50, 1, '#ff2a20').rect(4, 23, 50, 1, '#8c0f0c'); for (let i = 0; i < 6; i++) a.rect(6 + i * 8, 26, 5, 1, '#59626d'); return a; }) : brand(name, w / h > 2.4), side * ((o.x || 7.3) + w / 2 * Math.cos(turn) + (turn ? .1 : 0)), o.y === undefined ? .5 : o.y, z0 + (turn ? w / 2 * Math.sin(.5) : 0), w, h, turn, o.lean === undefined ? .62 : o.lean, { edge, l: lit, legs: 2 }); return; }
       const far = style === 'fence', x0 = side * (o.x || (far ? 8.2 : 6.99)), y0 = far ? 1.25 : .96, a = far ? .8 : .56, x1 = x0 + side * h * Math.cos(a), y1 = y0 + h * Math.sin(a), z1 = z0 + w, zl = side > 0 ? z0 : z1, zr = side > 0 ? z1 : z0, d = dim(x0) * lit, c = brand(name, w / h > 2.4);
       face(c, [x0, y0, zl], [x0, y0, zr], [x1, y1, zr], [x1, y1, zl], d); face(edge, [x1, y1, zl], [x1, y1, zr], [x1 + side * .1, y1 - .04, zr], [x1 + side * .1, y1 - .04, zl], d * .95);
       const lo = far ? y0 - .15 : .3; for (const z of [z0, z1]) { const B = P(z), k = d * (z === z0 ? .62 : .5); B.color([k, k, k]); B.rect(U.dgrey); B.quad([x0, lo, z], [x1, lo, z], [x1, y1 - .03, z], [x0, y0 - .03, z], null, [x0, 0, (z0 + z1) / 2]); B.uv = [0, 0, 1, 1]; }
@@ -511,8 +536,8 @@
       K.cast([[x0, y0, z0], [x0, y0, z1], [x1, y1, z1], [x1, y1, z0]]);
     };
     // the black board that runs along the wall beside the starting line, letters one above the other so they stand upright for the race camera
-    K.tallBoard = (z0, z1, side) => {
-      const c = cell('tall', () => { const a = new Art(30, 156); a.rect(0, 0, 30, 156, '#0b0c0f').grad(2, 2, 26, 152, ['#24272e', '#0d0f12', '#08090b', '#101216'], 'h').frame(0, 0, 30, 156, '#eef2f6').frame(1, 1, 28, 154, '#6b7580').rect(3, 3, 1, 150, '#ff2a20').rect(26, 3, 1, 150, '#ff2a20'); [...'BADBUICK'].forEach((q, i) => letters(a, 15, 8 + i * 18, q, CHROME, { sx: 3, sy: 2, align: 'c', edge: '#000000' })); return a; });
+    K.tallBoard = (z0, z1, side, name) => {
+      name = TALL[name] ? name : 'BADBUICK'; const c = cell(name === 'BADBUICK' ? 'tall' : 'tall:' + name, () => { const a = new Art(30, 156); TALL[name](a); return a; });
       const a = side * 7.02, b = side * 8.6, y0 = .97, y1 = 1.3, l = t.night ? 1.3 : 1, L = side > 0 ? [b, y1] : [a, y0], Rr = side > 0 ? [a, y0] : [b, y1]; face(c, [L[0], L[1], z0], [Rr[0], Rr[1], z0], [Rr[0], Rr[1], z1], [L[0], L[1], z1], l);
       for (const [p, q, y2, y3, k] of [[a, b, y0, y1, .6]]) { const B = P(z0); B.color([k, k, k]); B.rect(U.dgrey); B.quad([p, .2, z0], [q, .2, z0], [q, y3 - .02, z0], [p, y2 - .02, z0], null, [p, 0, z1]); B.quad([b, .2, z0], [b, .2, z1], [b, y1, z1], [b, y1, z0], null, [a, 0, z1]); B.uv = [0, 0, 1, 1]; }
       K.cast([[a, y0, z0], [a, y0, z1], [b, y1, z1], [b, y1, z0]]);
@@ -734,7 +759,8 @@
     for (const s of [1, -1]) {
       for (const [z, l] of [[FT.D.ft60, '60 FT'], [FT.D.ft330, '330 FT'], [FT.D.ft660, '1/8 MILE'], [FT.D.ft1000, '1000 FT'], [FT.D.ft1320, 'FINISH']]) { if (l === '60 FT' && t.florida && s > 0) K.fair(() => K.marker(z, s, l)); else K.marker(z, s, l); }
       // on the left of the Florida strip the storm crew sets up here, so this board goes in before a hurricane
-      const lean = () => K.board(12.6, s, 2.6, 1.62, 'BADBUICK', 'lean', { lit: 1, x: 7.1, wide: 1 }); K.tallBoard(2.4, 11, s); if (t.florida && s > 0) K.fair(lean); else lean();
+      // Florida has the black board only once, on the left where a single player rolls up, and three signs of its own instead of the others
+      const here = t.florida ? { 1: ['BADBUICK', 'SUNBURN TIRES'], [-1]: ['SWAMP GAS', 'KEY LIME CLUTCH'] }[s] : ['BADBUICK', 'BADBUICK'], lean = () => K.board(12.6, s, 2.6, 1.62, here[1], 'lean', { lit: 1, x: 7.1, wide: 1 }); K.tallBoard(2.4, 11, s, here[0]); if (t.florida && s > 0) K.fair(lean); else lean();
     }
     // the people who work here, all of them behind the wall
     [[7.9, -2.6, 0], [-7.9, -1.4], [8.1, -5.2], [-8.0, -6.4], [8.3, -9.8], [-8.4, -11.5]].forEach(p => K.man(p[0], p[1], { n: p[2], pool: 'start' }));
