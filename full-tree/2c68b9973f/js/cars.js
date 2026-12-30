@@ -24,6 +24,10 @@
       hp: 175, kg: 1600, et: 15.30, mph: 89, src: 'test',
       gears: [2.52, 1.52, 1.00], final: 3.08, tire: 26, shift: 4700, red: 5400, blow: 6400, boost: 2000, air: 'na', cyl: 8, psi: 28, spark: 32,
       note: 'Small block and three gears. An honest place to start.' },
+    { id: 'transam', name: 'Trans Am', year: '1978', engine: '400 V8', body: 'transam', color: 'Silver',
+      hp: 220, kg: 1785, et: 15.25, mph: 93, src: 'test',
+      gears: [2.43, 1.61, 1.23, 1.00], final: 3.42, tire: 27.4, shift: 4700, red: 5300, blow: 6300, boost: 2200, air: 'na', cyl: 8, box: 'man', psi: 28, spark: 31,
+      note: 'The scoop is bolted to the engine, so it shakes along.' },
     { id: 'impala', name: 'Impala SS', year: '1996', engine: '5.7 LT1 V8', body: 'impala', color: 'Black',
       hp: 260, kg: 1962, et: 15.10, mph: 92, src: 'test',
       gears: [3.06, 1.63, 1.00], final: 3.08, tire: 27, shift: 5200, red: 5700, blow: 6700, boost: 2100, air: 'na', cyl: 8, psi: 30, spark: 30,
@@ -36,6 +40,10 @@
       hp: 325, kg: 1675, et: 14.70, mph: 98, src: 'test',
       gears: [2.48, 1.48, 1.00], final: 3.36, tire: 26, shift: 5000, red: 5400, blow: 6400, boost: 2150, air: 'na', cyl: 8, psi: 28, spark: 34,
       note: 'First of the birds, and it came with 400 cubic inches.' },
+    { id: 'formula', name: 'Firebird Formula', year: '1992', engine: '5.7 TPI V8', body: 'formula', color: 'Green',
+      hp: 240, kg: 1625, et: 14.60, mph: 95, src: 'test',
+      gears: [3.06, 1.63, 1.00], final: 3.23, tire: 25.6, shift: 4700, red: 5200, blow: 6200, boost: 2100, air: 'na', cyl: 8, psi: 32, spark: 29,
+      note: 'The fast one without the loud stickers.' },
     { id: 'mustang', name: 'Mustang GT 5.0', year: '1987', engine: '302 V8', body: 'mustang', color: 'White',
       hp: 225, kg: 1530, et: 14.40, mph: 97, src: 'test',
       gears: [3.35, 1.93, 1.29, 1.00], final: 3.08, tire: 25.7, shift: 5000, red: 5900, blow: 6900, boost: 2500, air: 'na', cyl: 8, box: 'man', psi: 32, spark: 29,
@@ -101,7 +109,7 @@
   FT.EVERY = FT.CARS.concat(FT.SECRET);
   FT.wears = c => c && (c.look || c.id);                               // the model and the little picture for a car as it is tuned now (FT.spec)
   // drag area (Cd x frontal area, square metres) by body
-  const CDA = { ventura: .97, firebird: .90, nova: .95, novals: .92, elcamino: .98, elcamino80: .92, mustang: .74, regal: .88, gn: .88, chevelle: .96,
+  const CDA = { ventura: .97, firebird: .90, nova: .95, novals: .92, elcamino: .98, elcamino80: .92, transam: .86, formula: .68, mustang: .74, regal: .88, gn: .88, chevelle: .96,
     challenger: .93, dragpak: .93, demon: .98, cts2: .80, cts3: .78, camaro: .80, charger: .82, magnum: .90, impala: .80, ram: 1.35, bug: .79 };
   FT.CAR = {};
   FT.EVERY.forEach((c, i) => { c.i = i; c.cda = CDA[c.body]; c.pk = c.shift * 0.87; FT.CAR[c.id] = c; });

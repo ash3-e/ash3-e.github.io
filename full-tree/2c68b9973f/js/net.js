@@ -31,7 +31,7 @@
    Positions travel as time since the tree started, so the order at the stripe on the screen is the order the judge sees, whatever the clocks say. */
 (function (g) {
   const FT = g.FT = g.FT || {};
-  const V = 1, GAME = 6, GRACE = 12, perf = () => g.performance.now(), clamp = (v, a, b) => v < a ? a : v > b ? b : v, ok = v => typeof v === 'number' && isFinite(v);
+  const V = 1, GAME = 7, GRACE = 12, perf = () => g.performance.now(), clamp = (v, a, b) => v < a ? a : v > b ? b : v, ok = v => typeof v === 'number' && isFinite(v);
   // state: 'off' | 'calling' | 'in' | 'taken' (pick another number) | 'lost' (trying again at retryAt) | 'shut' (see why: full, old, moved, kicked)
   // open: the lobby screen sets it while it is up. cover(bet): the lobby answers whether the wallet has that much
   const N = FT.net = { ready: true, state: 'off', why: '', open: false, me: 0, players: new Map(), chat: [], dares: new Map(), session: null, max: 5000, ping: 0, offset: 0, retryAt: 0, tries: 0, cover: () => true };

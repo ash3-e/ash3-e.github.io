@@ -14,6 +14,7 @@
    smoke and more rubber. Without heat it is guessed from how long the tires have been spinning. When spin goes to 0 the cloud stays where it is.
    full: above 0 only while the car pulls out of the burnout on tires that got as hot as they can (100 % on the gauge), and back to 0 at the end of that way: there it leaves two trails of fire, gone in a second, and two
    scorched marks that stay for the whole race. Nowhere else, and not at the launch.
+   cough: seconds since the engine bogged out in the burnout, 0 when it did not: then it coughs a few sick puffs out of the pipes.
    land: true or 0..1 on the frame the front wheels come down.  pipe (optional): exhaust tips [[x, y, z], ...] from the middle of the car.
    Glows last until the next update after they were drawn, so the order of glow and update does not matter.                             */
 (function (g) {
@@ -173,7 +174,7 @@
 
     /* ---- one car ---- */
     const cars = []; for (let i = 0; i < 8; i++) cars.push({});
-    const fresh = c => { c.on = c.went = c.shift = c.land = c.blown = c.fin = c.fire = false; c.fz = c.fn = 0; c.kind = ''; c.t = c.x = c.z = c.rear = c.v = c.a = c.hot = c.bt = c.from = c.burn = c.out = c.rub = c.warm = c.dirt = c.ember = 0; c.tyre = c.crumb = c.haze = c.spray = c.grit = c.dust = c.wind = c.hood = c.lick = c.wisp = c.mist = c.drop = 0; c.q0 = c.q1 = c.qo = c.p0 = c.p1 = -1; c.mz = c.mx = c.ma = c.mk = c.oz = c.ox = c.ok = 0; c.chirp = 9; return c; };
+    const fresh = c => { c.on = c.went = c.shift = c.land = c.blown = c.fin = c.fire = false; c.fz = c.fn = 0; c.kind = ''; c.t = c.x = c.z = c.rear = c.v = c.a = c.hot = c.bt = c.from = c.burn = c.out = c.rub = c.warm = c.dirt = c.ember = c.cough = 0; c.tyre = c.crumb = c.haze = c.spray = c.grit = c.dust = c.wind = c.hood = c.lick = c.wisp = c.mist = c.drop = 0; c.q0 = c.q1 = c.qo = c.p0 = c.p1 = -1; c.mz = c.mx = c.ma = c.mk = c.oz = c.ox = c.ok = 0; c.chirp = 9; return c; };
     const EMBER = [1, .3, .04];
     cars.forEach(fresh);
     let clock = 0, boomT = -9, boomX = 0, flashT = 0, flashZ = 0, flashAcc = 0, tipX = 0, tipY = 0, tipZ = 0;
@@ -270,6 +271,11 @@
           else { tip(s, k); small(tipX, tipY, tipZ, mid() * .4, .1 + rnd() * .3, -(.8 + up * 2.4 + rnd()), .95, .4, 1.3, .84, .85, 2); }
         }
       }
+
+      /* bogged out: the engine coughs three times, hardest when the word comes up, and what leaves the pipes has the color of the smell over it (deck.js) */
+      const cough = s.cough > 0 ? 1 + (s.cough > .4) + (s.cough > .6) : 0; if (cough > c.cough) for (let k = 0, n = (cough === 2 ? 14 : 7) * lv; k < n; k++) {
+        born = 0; tip(s, k); const q = rnd(), j = small(tipX + mid() * .3, tipY, tipZ, mid() * 3, .5 + rnd() * 1.2, v * (.15 + .6 * q) - 1.2 - rnd() * 2, .55 + rnd() * .6, .45, .9 + rnd() * (cough === 2 ? 1.1 : .5), 1, .85, 2.6); tint(j, .94, .97, .68, .8); TH[j] = -1;      // in the red of the brake lights they would look like fire
+      } c.cough = cough;
 
       /* shifts */
       const sh = !!s.shiftedNow;
@@ -378,7 +384,7 @@
         const ty = T[i]; if (!ty) continue;
         const a = A[i] += dt, life = L[i]; if (a < 0) continue; if (a >= life) { T[i] = 0; live--; continue; }
         const t = a / life;
-        if (ty <= SPECK && ty !== FIRE && ty !== FLAME && ty !== SPARK && (a < dt * 1.5 || (i + tick) % 3 === 0)) { if (nAll) shineOn(i); else GL[i] = 0; }       // lamp light: a third of them each frame
+        if (ty <= SPECK && ty !== FIRE && ty !== FLAME && ty !== SPARK && (a < dt * 1.5 || (i + tick) % 3 === 0)) { if (nAll && TH[i] >= 0) shineOn(i); else GL[i] = 0; }       // lamp light: a third of them each frame. TH below 0: none at all
         if (ty >= SPARK && ty <= BIT) {                                         // thrown: falls, bounces, slides
           const d = Math.min(dt, a), k = Math.exp(-K[i] * d); PX[i] += U[i] * d; PZ[i] += W[i] * d; PY[i] += V[i] * d - 4.9 * d * d; V[i] -= 9.81 * d; U[i] *= k; W[i] *= k;
           if (PY[i] < .04) { PY[i] = .04; if (V[i] < 0) { V[i] *= ty === BIT ? -.42 : -.36; U[i] *= .7; W[i] *= ty === SPARK ? .8 : .68; } }

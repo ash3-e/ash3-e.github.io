@@ -67,7 +67,7 @@
   };
 
   /* ---- the pictures of a wreck: fire in four, smoke in two, a wheel, and plain colours ---- */
-  const PAINT = { White: '#e6e4de', Black: '#24252b', Blue: '#2850b0', Orange: '#dc6420', Red: '#b8241c', Grey: '#868e98', Yellow: '#e6bc20', Purple: '#5c2c90', Olive: '#74782a' };
+  const PAINT = { White: '#e6e4de', Black: '#24252b', Blue: '#2850b0', Orange: '#dc6420', Red: '#b8241c', Grey: '#868e98', Yellow: '#e6bc20', Purple: '#5c2c90', Olive: '#74782a', Silver: '#a9adb0', Green: '#1c5241' };
   function sheet() {
     const S = FT.sheet(128, 64), { cell } = S, r = FT.rng(77);
     for (let f = 0; f < 4; f++) cell('fire' + f, 20, 28, q => { for (let j = 0; j < 28; j++) { const e = j / 27, m = 10 + sin(e * 5 + f * 1.571) * 3.2 * e, w = 8.6 * Math.pow(1 - e, .72) * (1 + .22 * sin(e * 11 + f * 2.4)); for (let i = 0; i < 20; i++) { const d = abs(i + .5 - m) / max(.01, w), k = d + e * .75; if (d < 1) q.px(i, 27 - j, k < .42 ? '#fff6c4' : k < .72 ? '#ffd444' : k < 1.02 ? '#fb8c16' : '#d63e08'); } } for (let i = 0; i < 3; i++) q.px(5 + (i * 5 + f * 3) % 11, 2 + (i * 7 + f * 5) % 7, '#fb8c16'); }, 1);

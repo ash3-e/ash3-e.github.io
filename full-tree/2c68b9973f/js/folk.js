@@ -8,9 +8,10 @@
    P.update(dt, mood)       mood = { wild: 0..1 how excited they are, cars: [{ z, v }], wind: metres a second, a number or [x, z], starter: name of her pose }
    P.crew = { act, side }   the storm crew: act = 0 the cars stand at the start, 1 they go by, 2 they are away, 3 down on the ground; side = the wind along x. Set by js/storm.js
    P.guest = { n, x, y, z, i, k, l, flip }   one more figure for a moment, at any place and with any of its pictures, for the driver who climbs out of the wreck; null = nobody
+   Beside them stand the things (tools/folk/things.mjs, img/things.png, FT.THINGMAP): pumpkins, dogs, hay, coolers. From the same studio, on a sheet of their own, always with the same picture. cast() gets them as o.things = [{ n, x, y, z, k = how big, flip, l, fair }]
    P.shade(z0, z1, a)       their shadows, P.draw(cam, z0, z1, k) themselves. cam = { Y, P } where the camera looks from, k = which camera (0, 1) */
 (function (g) {
-  const FT = g.FT = g.FT || {}, doc = g.document, MAP = FT.FOLKMAP, PPM = MAP ? MAP.ppm : 44, base = doc && doc.currentScript ? doc.currentScript.src.replace(/js\/[^/]*$/, '') : '';
+  const FT = g.FT = g.FT || {}, doc = g.document, MAP = FT.FOLKMAP, STUFF = FT.THINGMAP, PPM = MAP ? MAP.ppm : 44, base = doc && doc.currentScript ? doc.currentScript.src.replace(/js\/[^/]*$/, '') : '';
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, POSE = MAP ? MAP.poses : [];
 
   /* ---- who turns up where ---- */
@@ -25,9 +26,10 @@
   FT.FOLK = { kinds: MAP ? [...new Set(Object.keys(MAP.at).map(k => k.replace(/\d$/, '')))] : [], pools: POOL, poses: POSE, ppm: PPM };
 
   /* ---- the picture. It is loaded once in the background; the smaller copies for people farther away are made here, sharper than the graphics chip would and with clean edges ---- */
-  let img = null, wait = null;
+  let img = null, wait = null, pic = null, waits = null;
   FT.FOLK.load = () => wait || (wait = new Promise(ok => { if (!MAP || !doc) return ok(false); img = new g.Image(); img.onload = () => ok(true); img.onerror = () => { wait = null; ok(false); }; img.src = base + 'img/folk.png'; }));
-  function levels() {
+  FT.FOLK.things = () => waits || (waits = new Promise(ok => { if (!STUFF || !doc) return ok(false); pic = new g.Image(); pic.onload = () => ok(true); pic.onerror = () => { waits = null; ok(false); }; pic.src = base + 'img/things.png'; }));
+  function levels(img, MAP) {
     const c = doc.createElement('canvas'); c.width = MAP.w; c.height = MAP.h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0); const out = [{ w: MAP.w, h: MAP.h, d: x.getImageData(0, 0, MAP.w, MAP.h).data }]; c.width = c.height = 1;
     for (let l = out[0]; l.w > 1 || l.h > 1;) {
       const w = Math.max(1, l.w >> 1), h = Math.max(1, l.h >> 1), d = new Uint8ClampedArray(w * h * 4), s = l.d, W = l.w, sx = l.w > 1 ? 4 : 0, sy = l.h > 1 ? W * 4 : 0;
@@ -43,12 +45,24 @@
   /* ---- the crowd of one race ---- */
   const MAX = 1100, QUIET = [0, 0, 0, 1, 2, 2, 2, 1], LIVELY = [3, 4, 5, 4], I = [0, 1, 2, 0, 2, 3];
   FT.folk = function (R) {
-    const gl = R.gl, blank = () => { const a = new Float32Array(MAX * 72); for (let i = 0; i < MAX * 6; i++) { a[i * 12 + 4] = 1; a[i * 12 + 11] = 1; } return a; }, buf = [0, 1].map(() => ({ m: R.stream(MAX * 6), a: null, n: 0, key: '' })), dark = R.stream(MAX * 6);
-    let tex = null, spot = null, who = [], t = 0, one = null, own = null, mood = { wild: 0, cars: [] }, lady = null, night = false, shadows = 0; FT.FOLK.load().then(ok => { if (ok) ready(); });
+    const gl = R.gl, blank = N => { const a = new Float32Array((N || MAX) * 72); for (let i = 0; i < (N || MAX) * 6; i++) { a[i * 12 + 4] = 1; a[i * 12 + 11] = 1; } return a; }, buf = [0, 1].map(() => ({ m: R.stream(MAX * 6), a: null, n: 0, key: '' })), dark = R.stream(MAX * 6);
+    let tex = null, spot = null, who = [], t = 0, one = null, own = null, mood = { wild: 0, cars: [] }, lady = null, night = false, shadows = 0; FT.FOLK.load().then(ok => { if (ok) ready(); }); FT.FOLK.things().then(ok => { if (ok) stuff(); });
     const U = f => [f[0] / MAP.w, f[1] / MAP.h, (f[0] + f[2]) / MAP.w, (f[1] + f[3]) / MAP.h];
+    const upload = (img, MAP) => {
+      const L = levels(img, MAP), tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); L.forEach((l, i) => gl.texImage2D(gl.TEXTURE_2D, i, gl.RGBA, l.w, l.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(l.d.buffer)));
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_NEAREST); return tex;
+    };
+    // the things: their own sheet, their own lists. PLAIN: there is something to read on them, so they are never turned round. Nothing about them changes but the camera, so they are laid out again only when it turns or moves on
+    const PLAIN = { cowp: 1, kart: 1, jugs: 1 }, TH = { tex: null, list: [], buf: [0, 1].map(() => ({ m: null, a: null, n: 0, key: '' })), dark: null, n: 0 }, stuff = () => { if (!TH.tex && pic && pic.complete && pic.naturalWidth) TH.tex = upload(pic, STUFF); return !!TH.tex; };
+    function place(L, o, D, len, night, light) {
+      const more = TH.buf[0].m && TH.max >= L.length ? 0 : L.length + 40; if (more) { TH.max = more; for (const b of TH.buf) { if (b.m) R.free(b.m); b.m = R.stream(more * 6); b.a = blank(more); } if (TH.dark) R.free(TH.dark); TH.dark = R.stream(more * 6); }
+      TH.list = L.filter(q => STUFF.at[q.n] && !(q.fair && o.storm)).map(q => { const f = STUFF.at[q.n]; return { n: q.n, x: q.x, y: q.y || 0, z: q.z, k: q.k || 1, flip: !!q.flip, l: light(q.x, q.z, q.l === undefined ? 1.04 : q.l), f, u: [f[0] / STUFF.w, f[1] / STUFF.h, (f[0] + f[2]) / STUFF.w, (f[1] + f[3]) / STUFF.h] }; }).sort((a, b) => a.z - b.z); for (const b of TH.buf) b.key = '';
+      const a = blank(TH.list.length || 1); let n = 0; for (const q of TH.list) { q.dark = n; if (q.y > .05 || !D) continue; const s = q.k / PPM, w = q.f[2] * s, h = q.f[3] * s, m = -D[1] < 0 ? -1 : 1, px = -D[1] / len * w / 2 * m, pz = D[0] / len * w / 2 * m, y = .0275 + (n % 5) * .0004; quad(a, n++, [q.x + px, q.x - px, q.x - px + D[0] * h, q.x + px + D[0] * h], [y, y, y, y], [q.z + pz, q.z - pz, q.z - pz + D[1] * h, q.z + pz + D[1] * h], q.flip ? [q.u[2], q.u[1], q.u[0], q.u[3]] : q.u, [.05, .05, .15]); }
+      TH.n = n; if (n) R.fill(TH.dark, a.subarray(0, n * 72));
+    }
+    const first = z => { const L = TH.list; let a = 0, b = L.length; while (a < b) { const m = a + b >> 1; if (L[m].z < z) a = m + 1; else b = m; } return a; };
     function ready() {
-      if (tex || !img || !img.complete || !img.naturalWidth) return !!tex; const L = levels(); tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); L.forEach((l, i) => gl.texImage2D(gl.TEXTURE_2D, i, gl.RGBA, l.w, l.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(l.d.buffer)));
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_NEAREST);
+      if (tex || !img || !img.complete || !img.naturalWidth) return !!tex; tex = upload(img, MAP);
       const c = doc.createElement('canvas'), n = c.width = c.height = 16, x = c.getContext('2d'), d = x.createImageData(n, n); for (let i = 0; i < n * n; i++) d.data[i * 4 + 3] = 255 * clamp(1.15 - Math.hypot(i % n - 7.5, (i / n | 0) - 7.5) / 8, 0, 1); x.putImageData(d, 0, 0); spot = R.tex(c, { flat: 1 }); return true;
     }
     // six corners of a picture. c = its four corners in the room, left foot first (x grows to the left of the picture)
@@ -75,12 +89,23 @@
           else quad(a, n, [q.x + .42, q.x - .42, q.x - .42, q.x + .42], [y, y, y, y], [q.z - .26, q.z - .26, q.z + .30, q.z + .30], [0, 0, 1, 1], [.02, .02, .05]);
           n++;
         }
-        shadows = n; if (n) R.fill(dark, a.subarray(0, n * 72)); return P;
+        shadows = n; if (n) R.fill(dark, a.subarray(0, n * 72)); if (STUFF) place(o.things || [], { storm: !!o.crew || (wx.empty || 0) >= 2 }, D, L, night, light); return P;
       },
       update(dt, m) { t += dt; if (m) mood = m; if (lady) { const w = mood.starter || 'stand'; lady.pose = w === 'stand' ? t * .9 & 1 : w === 'up' ? 4 + (t * 6 & 1) : Math.max(0, POSE.indexOf(w)); } },
-      shade(z0, z1, alpha) { if (!shadows || !ready()) return; const a = from(z0 - 6), b = from(z1 + 2), i = a < who.length ? who[a].dark : shadows, j = b < who.length ? who[b].dark : shadows - (lady ? 1 : 0); const o = { blend: 'mix', unlit: 1, alpha: night ? .55 : alpha, bias: 2 }; if (!night) { o.flat = 1; o.cut = .5; } if (j > i) { o.first = i * 6; o.count = (j - i) * 6; R.draw(dark, night ? spot : tex, o); } if (lady && lady.z > z0 && lady.z < z1) { o.first = lady.dark * 6; o.count = 6; R.draw(dark, night ? spot : tex, o); } },
+      shade(z0, z1, alpha) {
+        if (TH.n && stuff()) { const L = TH.list, a = first(z0 - 3), b = first(z1 + 2), i = a < L.length ? L[a].dark : TH.n, j = b < L.length ? L[b].dark : TH.n; if (j > i) R.draw(TH.dark, TH.tex, { blend: 'mix', unlit: 1, alpha: night ? .55 : alpha, bias: 2, flat: 1, cut: .5, first: i * 6, count: (j - i) * 6 }); }
+        if (!shadows || !ready()) return; const a = from(z0 - 6), b = from(z1 + 2), i = a < who.length ? who[a].dark : shadows, j = b < who.length ? who[b].dark : shadows - (lady ? 1 : 0); const o = { blend: 'mix', unlit: 1, alpha: night ? .55 : alpha, bias: 2 }; if (!night) { o.flat = 1; o.cut = .5; } if (j > i) { o.first = i * 6; o.count = (j - i) * 6; R.draw(dark, night ? spot : tex, o); } if (lady && lady.z > z0 && lady.z < z1) { o.first = lady.dark * 6; o.count = 6; R.draw(dark, night ? spot : tex, o); } },
       /* The pictures change about ten times a second, so the list is only made new when something is different */
       draw(cam, z0, z1, k) {
+        if (TH.list.length && stuff()) {
+          const b = TH.buf[k || 0], Y = cam.Y || 0, rx = Math.cos(Y), rz = -Math.sin(Y), W = mood.wind || 0, blow = clamp((W.length ? W[0] * rx + W[1] * rz : -W) / 45, -1, 1) * .05, key = [z0 / 3 | 0, z1 / 3 | 0, Y * 50 | 0, cam.P * 50 | 0, Math.abs(blow) > .008 ? t * 10 | 0 : 0].join();
+          if (key !== b.key) {
+            b.key = key; let n = 0; const tip = clamp((cam.P - .384) / 1.012, 0, 1) * .8, up = Math.sqrt(1 - tip * tip), fx = Math.sin(Y) * tip, fz = Math.cos(Y) * tip, X = [0, 0, 0, 0], T = [0, 0, 0, 0], Z = [0, 0, 0, 0];
+            for (let i = first(z0), e = first(z1); i < e; i++) { const q = TH.list[i], f = q.f, u = q.u, flip = !PLAIN[q.n] && q.flip !== rx < 0, s = q.k / PPM, ax = flip ? f[2] - f[4] : f[4], l = ax * s, w = (f[2] - ax) * s, h = f[3] * s, sway = Math.abs(blow) > .008 ? blow * h * (1 + .4 * Math.sin(t * 5.3 + q.x + q.z)) : 0, tx = fx * h + rx * sway, tz = fz * h + rz * sway; X[0] = q.x + rx * l; X[1] = q.x - rx * w; X[2] = X[1] + tx; X[3] = X[0] + tx; Z[0] = q.z + rz * l; Z[1] = q.z - rz * w; Z[2] = Z[1] + tz; Z[3] = Z[0] + tz; T[0] = T[1] = q.y; T[2] = T[3] = q.y + h * up; quad(b.a, n++, X, T, Z, flip ? [u[2], u[1], u[0], u[3]] : u, q.l); }
+            b.n = n; if (n) R.fill(b.m, b.a.subarray(0, n * 72));
+          }
+          if (b.n) R.draw(b.m, TH.tex, { cut: .5, see: 1, count: b.n * 6 });
+        }
         if (!ready() || !who.length && !lady && !one) return; const b = buf[k || 0], Y = cam.Y || 0, C = P.crew, key = [t * 10 | 0, z0 / 3 | 0, z1 / 3 | 0, Y * 50 | 0, cam.P * 50 | 0, lady ? lady.pose : 0, C.act].join();
         if (key !== b.key || one) {
           const same = key === b.key; b.key = key; if (!b.a) b.a = blank(); let n = 0, a = b.a; const tip = clamp((cam.P - .384) / 1.012, 0, 1) * .8, up = Math.sqrt(1 - tip * tip), rx = Math.cos(Y), rz = -Math.sin(Y), fx = Math.sin(Y), fz = Math.cos(Y), wild = mood.wild || 0, cars = mood.cars || [], X = [0, 0, 0, 0], T = [0, 0, 0, 0], Z = [0, 0, 0, 0];
@@ -95,7 +120,7 @@
         }
         if (b.n) R.draw(b.m, tex, { cut: .5, see: 1, count: b.n * 6 }); if (one && one.z > z0 && one.z < z1) R.draw(own.m, tex, { cut: .5, first: (k || 0) * 6, count: 6 });
       },
-      free() { for (const b of buf) R.free(b.m); if (own) R.free(own.m); own = one = null; R.free(dark); if (tex) gl.deleteTexture(tex); if (spot) gl.deleteTexture(spot); tex = spot = null; }
+      free() { for (const b of TH.buf) if (b.m) R.free(b.m); if (TH.dark) R.free(TH.dark); if (TH.tex) gl.deleteTexture(TH.tex); for (const b of buf) R.free(b.m); if (own) R.free(own.m); own = one = null; R.free(dark); if (tex) gl.deleteTexture(tex); if (spot) gl.deleteTexture(spot); tex = spot = null; }
     };
     return P;
   };

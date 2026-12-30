@@ -88,6 +88,8 @@
     charger: { name: 'Red dash gauge', top: 8000, from: -128, to: 112, R: [35, 24], w: [10, 7], fill: ['red'], off: 'wine', cut: 500, short: 1, num: [1000, 2000], hand: 'white', core: 'red', hub: 'coal' },
     dragpak: { name: 'Five-inch race tach with a shift light, 10,000 rpm', top: 10000, from: -96, to: 122, R: [36, 24], w: [8, 6], fill: ['yellow'], cut: 1000, num: [1000, 2000], hand: 'orange', thick: 1, hub: 'steel', bulb: [[7.5, 53, 5.5], [5.5, 36, 4]] },
     demon: { name: 'White dash gauge, purple up to the needle', top: 8000, from: -118, to: 118, R: [36, 24], w: [10, 7], fill: ['violet'], off: 'white', cut: 1000, num: [1000, 1000], ink: 1, hand: 'red', hub: 'coal' },
+    transam: { name: 'Round tach out of a swirled metal dash', top: 8000, from: [-134, -122], to: [134, 122], R: [33, 24], w: [6, 5], fill: ['ivory'], off: 'dark', comb: [500, 1000], big: [2000, 2000], hand: 'orange', thick: 1, hub: 'steel' },
+    formula: { name: 'Cockpit dash, everything lit up in red', top: 7000, drop: [4, 4], from: -84, to: 84, R: [32, 21], w: [8, 6], fill: ['orange', 'red'], off: 'ember', cut: 500, short: 1, out: [1000, 2000], hand: 'white', hub: 'coal' },
     bug: { name: 'One round clock with everything in it', top: 7000, from: [-130, -118], to: [130, 118], R: [32, 24], w: [9, 7], fill: ['ice'], off: 'navy', cut: 500, short: 1, num: [1000, 2000], hand: 'red', hub: 'steel' }
   };
 

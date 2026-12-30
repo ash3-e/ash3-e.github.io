@@ -130,13 +130,15 @@
   BODY.bug = { L: 4.28, H: 1.49, top: [[0, 1], [1, 1]], cab: [.2, .4, .6, .75], w: [.201, .792, .335, .335], p: [], c: '#d11d22' }; BODY.bugx = like('bug', { w: [.201, .792, .36, .335] });
   BODY.ventura = like('nova', { c: '#d3151f', roof: '#eef1f4', w: [.215, .80, .365, .335] });
   BODY.firebird = { L: 4.86, H: 1.345, top: [[0, .80], [.02, .86], [.145, .955], [.22, .985], [.5, .955], [.78, .945], [.93, .865], [1, .80]], cab: [.125, .30, .50, .622], w: [.218, .783, .36, .345], p: [.37], roof: '#efede2', c: '#7b8030' };
+  BODY.transam = { L: 5.0, H: 1.262, top: [[0, .52], [.012, .80], [.03, .90], [.09, .905], [.16, .955], [.24, .975], [.5, .925], [.79, .90], [.92, .82], [.975, .76], [1, .56]], cab: [.155, .30, .51, .635], w: [.238, .788, .36, .35], p: [.352], c: '#a6aaad' };
+  BODY.formula = { L: 4.955, H: 1.27, top: [[0, .50], [.02, .78], [.034, .87], [.24, .94], [.47, .905], [.75, .875], [.86, .785], [.945, .655], [.985, .55], [1, .42]], cab: [.10, .30, .505, .655], w: [.236, .754, .345, .345], p: [.347], c: '#1b5342' };
   BODY.novals = like('nova', { c: '#2a94e6', w: [.215, .80, .365, .335] }); BODY.gn = like('regal', { c: '#1f2129', w: [.205, .80, .365, .32] });
   BODY.dragpak = like('challenger', { c: '#eceeef', w: [.205, .80, .385, .335] }); BODY.demon = like('challenger', { c: '#7a37bd', w: [.205, .80, .37, .37] });
   const DARK = { x: ['#0a0b10', '#12141b', '#1b1e27', '#262a35', '#353a48', '#565e70', '#98a3b8'], elcamino80: ['#0a0c14', '#10141f', '#18202f', '#212b40', '#2f3c58', '#51628a', '#93a7cc'], impala: ['#0b0a10', '#14121b', '#1e1b27', '#292634', '#3a3647', '#5e586e', '#a19bb2'] };
   const RIM7 = { drag: ['..aaa..', '.abcba.', 'abaaaba', 'acabaca', 'abaaaba', '.abcba.', '..aaa..'], five: ['..aaa..', '.acaca.', 'accacca', 'aaabaaa', 'acacaca', '.aacaa.', '..aaa..'], lip: ['..aaa..', '.acbca.', 'abbcbba', 'acbbbca', 'acbcbca', '.abcba.', '..aaa..'], steel: ['..bbb..', '.baaab.', 'baacaab', 'bacacab', 'baacaab', '.baaab.', '..bbb..'], multi: ['..aaa..', '.abaca.', 'aabacba', 'acabaca', 'abcabaa', '.acaba.', '..aaa..'] };
   const RIM6 = { lip: ['.aaaa.', 'acbbca', 'abccba', 'abccba', 'acbbca', '.aaaa.'], drag: ['.aaaa.', 'abccba', 'acaaca', 'acaaca', 'abccba', '.aaaa.'], steel: ['.bbbb.', 'baaaab', 'baccab', 'baccab', 'baaaab', '.bbbb.'] };
   const RIMC = { steel: ['#dde2e7', '#a7afb9', '#767f8a'], drag: ['#eef2f5', '#aab2bb', '#4d545e'], five: ['#e3e8ec', '#aab2bb', '#4d545e'], multi: ['#d9dfe4', '#98a1ab', '#565e69'], black: ['#6d7380', '#4a4f5a', '#23252c'], lip: ['#e3e8ec', '#69707c', '#15161a'] };
-  const RIMS = { nova: 'steel', novals: 'five', elcamino: 'five', mustang: 'multi', regal: 'five', chevelle: 'drag', challenger: 'black', impala: 'drag', cts2: 'multi', cts3: 'multi', camaro: 'black', charger: 'black', elcamino80: 'five', magnum: 'black', ram: 'five', dragpak: 'drag', demon: 'black', gn: 'drag', ventura: 'lip', firebird: 'multi', bug: 'five', bugx: 'lip' };
+  const RIMS = { nova: 'steel', novals: 'five', elcamino: 'five', mustang: 'multi', regal: 'five', chevelle: 'drag', challenger: 'black', impala: 'drag', cts2: 'multi', cts3: 'multi', camaro: 'black', charger: 'black', elcamino80: 'five', magnum: 'black', ram: 'five', dragpak: 'drag', demon: 'black', gn: 'drag', ventura: 'lip', firebird: 'multi', transam: 'lip', formula: 'multi', bug: 'five', bugx: 'lip' };
   const along = (l, t) => { let i = 1; while (i < l.length - 1 && l[i][0] < t) i++; const a = l[i - 1], b = l[i], k = clamp((t - a[0]) / (b[0] - a[0] || 1), 0, 1); return a[1] + (b[1] - a[1]) * k; };
 
   const hoops = (p, b, name, X, sy, G, bb) => {
@@ -189,7 +191,7 @@
     const four = is('impala', 'cts2', 'cts3', 'charger', 'magnum'), classic = is('nova', 'novals', 'elcamino', 'chevelle', 'elcamino80', 'ventura', 'firebird');
     for (const t of b.p) for (let y = Math.round(Y(b.H - .07)); y < Math.round(Y(belt)); y++) p.rect(X(t), y, four ? 1 : 2, 1, dark || !four ? RT[4] : K);
     const post = (t0, t1) => { for (const q of col) if (q[1] >= t0 && q[1] < t1) for (let y = q[2] + 1; y <= q[3] + 1; y++) p.px(q[0], y, RT[y < q[2] + 2 ? 5 : 4]); };
-    if (is('nova', 'novals', 'ventura', 'chevelle', 'challenger', 'demon', 'dragpak')) post(cab[0], b.p[0] - .075); if (is('firebird')) post(cab[0], .295); if (is('camaro')) post(cab[0], .30); if (is('regal', 'gn')) post(cab[0], .31);
+    if (is('nova', 'novals', 'ventura', 'chevelle', 'challenger', 'demon', 'dragpak')) post(cab[0], b.p[0] - .075); if (is('firebird')) post(cab[0], .295); if (is('transam')) post(.272, .345); if (is('formula')) post(.268, .335); if (is('camaro')) post(cab[0], .30); if (is('regal', 'gn')) post(cab[0], .31);
     if (b.sail) for (let x = Math.round(X(b.sail)); x < Math.round(X(cab[1])); x++) { const k = (x - X(b.sail)) / (X(cab[1]) - X(b.sail)), y0 = Math.round(Y(bt(.3) + (b.H - bt(.3)) * k)); for (let y = y0; y <= Math.round(Y(bt(.3))); y++) p.px(x, y, y === y0 ? R[6] : R[4]); }
     const dr = four ? [b.p[b.p.length - (b.p.length > 2 ? 3 : 2)], b.p[b.p.length > 2 ? 1 : 1], cab[3] - .01] : b.p.length ? [b.p[0] - .02, cab[3] - .01] : [cab[1] - .02, cab[3] - .01];
     for (const d of dr) for (let y = Math.round(Y(belt - .02)); y < Math.round(Y(low + .12)); y++) p.px(X(d), y, R[1]);
@@ -197,7 +199,7 @@
     for (const q of col) { p.px(q[0], q[4] - 1, R[0]); if (classic && q[1] > .05 && q[1] < .95) p.px(q[0], q[4] - 2, CD); }
     const bump = is('gn') ? '#2c2f3a' : classic || is('ram') ? CH : CD; if (classic || is('regal', 'gn')) { bar(-.012, .64, .03, .49, bump); if (!is('firebird')) bar(.97, .64, 1.012, .49, bump); }
     if (is('ram')) { bar(-.012, .78, .03, .62, CH); bar(.965, .78, 1.012, .6, CH); bar(.05, 1.09, .95, 1.04, '#2f5b45'); p.rect(X(.392), Y(1.24), 1, 9, R[1]); }
-    bar(.965, belt - .16, .99, belt - .32, is('regal', 'gn') ? '#f0a43a' : '#ffe9b0'); bar(.003, belt - .14, .03, belt - .34, '#ff3a2e'); if (!classic && !is('ram')) bar(.945, belt - .34, .97, belt - .40, '#ff9a2e');
+    if (!is('formula')) bar(.965, belt - .16, .99, belt - .32, is('regal', 'gn') ? '#f0a43a' : '#ffe9b0'); bar(.003, belt - .14, .03, belt - .34, '#ff3a2e'); if (!classic && !is('ram', 'formula')) bar(.945, belt - .34, .97, belt - .40, '#ff9a2e');
     // what makes each one itself
     if (is('mustang')) { bar(0, .56, 1, .5, '#30333b'); for (const q of col) for (let y = Math.round(Y(.46)); y < q[4]; y++) p.px(q[0], y, '#9aa1ab'); p.rect(X(0) - 1, Y(1.12), 7, 1, R[6]).rect(X(0) - 1, Y(1.12) + 1, 6, 1, R[3]).rect(X(.035), Y(1.05), 1, 1, R[2]); }
     if (is('gn')) p.rect(X(0) - 1, Y(1.18), 8, 1, R[6]).rect(X(0) - 1, Y(1.18) + 1, 7, 1, R[2]).rect(X(.05), Y(1.08), 2, 1, R[2]).rect(X(.66), Y(1.09), 16, 1, R[5]).rect(X(.7), Y(1.09) - 1, 9, 1, R[6]);
@@ -206,6 +208,8 @@
     if (is('chevelle')) { for (const q of col) if (q[1] > .63 && q[1] < .97) p.px(q[0], q[2], K); p.rect(X(.66), Y(1.06), 11, 1, R[5]); }
     if (is('ventura')) { for (const q of col) if (q[1] > .64 && q[1] < .955) p.px(q[0], q[2], '#2e3138').px(q[0], q[2] + 1, '#454952'); p.rect(X(.735), Y(1.13), 9, 1, '#dfe4e9').rect(X(.715), Y(1.13) + 1, 11, 1, '#aab2bb').rect(X(.70), Y(1.13) + 2, 12, 1, '#7d858f').rect(X(.735) + 8, Y(1.13) + 1, 1, 2, K); }
     if (is('firebird')) { bar(.978, .80, 1.008, .46, CH); bar(.978, .52, 1.008, .46, CD); p.rect(X(.80), Y(1.0), 5, 1, R[6]).rect(X(.80) + 5, Y(1.0), 1, 1, K); }
+    if (is('transam')) { p.rect(X(0), Y(1.0), 3, 1, R[6]).rect(X(0) + 1, Y(1.0) + 1, 3, 1, R[4]).rect(X(.70), Y(1.03), 5, 1, R[6]).rect(X(.695), Y(1.03) + 1, 6, 1, R[3]).rect(X(.70) - 1, Y(1.03), 1, 2, K); p.rect(X(.682), Y(.74), 3, 2, K).rect(X(.682), Y(.74), 1, 2, CH); p.rect(X(.635), Y(.545), 4, 1, '#c4333a'); for (const q of col) if (q[1] > .635 && q[1] < .66) p.px(q[0], q[2], R[5]); p.rect(X(.04), Y(.27), 5, 1, CD); }
+    if (is('formula')) { p.rect(X(0) - 1, Y(1.065), 9, 1, R[6]).rect(X(0) - 1, Y(1.065) + 1, 7, 1, R[3]).rect(X(.065), Y(.965), 1, 1, K); for (const q of col) if (q[1] > .365 && q[1] < .50) p.px(q[0], q[2], '#1a2126'); p.rect(X(.862), Y(.50), 2, 1, '#ff9a2e').rect(X(.975), Y(.50), 1, 1, '#aab4b8').rect(X(.53), Y(.42), 5, 1, '#8fa39b').rect(X(.31), Y(1.0), 1, 1, '#d5dde0'); }
     if (is('elcamino')) for (const q of col) if (q[1] > .04 && q[1] < .96) p.px(q[0], cl, K);
     if (is('charger')) { bar(.33, .93, .62, .86, R[1]); p.rect(X(0), Y(1.18), 5, 1, K).rect(X(.7), Y(1.1), 8, 1, R[2]); }
     if (is('cts3')) p.rect(X(0), Y(1.16), 5, 1, R[6]).rect(X(.7), Y(1.08), 9, 1, R[5]); if (is('novals')) p.rect(X(.68), Y(1.05), 13, 1, R[6]).rect(X(.7), Y(1.05) - 1, 9, 1, R[4]); if (is('impala')) bar(.03, .62, .97, .58, R[5]);

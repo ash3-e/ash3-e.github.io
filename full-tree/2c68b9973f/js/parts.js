@@ -158,6 +158,44 @@
         { icon: 'hood', name: 'Fiberglass hood', note: 'Two fingers can lift it, and the nose comes up easier too.', kg: 25, cost: 17 }]
     },
 
+    transam: {
+      top: { et: 10.35, mph: 131 },
+      engine: [
+        { icon: 'heads', name: 'Aluminum heads', note: 'Smog heads kept it quiet, and these take sixty pounds off the nose.', pow: 16, kg: 28, rpm: 300, peak: 250, cost: 114 },
+        { icon: 'cam', name: 'Roller cam and springs', note: 'It rocks the whole car at the light, scoop first.', pow: 13, rpm: 500, peak: 450, cost: 92 },
+        { icon: 'block', name: 'Built 455', note: 'They stopped putting it in these cars two years too early.', pow: 16, rpm: 100, peak: 50, engine: '455 V8', cost: 140 }],
+      air: [
+        { icon: 'headers', name: 'Headers and two real pipes', note: 'One tired catalyst held back all eight cylinders until today.', pow: 9, kg: 12, cost: 64 },
+        { icon: 'intake', name: 'Scoop cut open', note: 'It left the factory with a closed scoop, and that was all show.', pow: 4, cost: 26 },
+        { icon: 'carb', name: 'Race intake, big carb', note: 'It just fits under the scoop, if you ask it nicely.', pow: 7, cost: 58 }],
+      fuel: [
+        { icon: 'chip', name: 'Race ignition', note: 'The stock spark was timed for clean air and long commutes.', pow: 4, cost: 21 },
+        { icon: 'pump', name: 'Race gas and fuel pump', note: 'More squeeze wants better gas, and a lot of it at once.', pow: 5, cost: 36 }],
+      trans: [
+        { icon: 'shiftkit', name: 'Short-throw shifter', note: 'Third used to be somewhere over there, and now it is right here.', shift: .35, cost: 12 },
+        { icon: 'trans', name: 'Race four-speed', note: 'The stock box is good for four hundred horses, on a good day.', pow: 2, shift: .35, cost: 34 },
+        { icon: 'gears', name: 'Race gear set', note: 'Every ratio is up to you now, and so is every excuse.', pow: 2, shift: .1, gears: [2.88, 1.91, 1.33, 1.00], cost: 24 }],
+      launch: [
+        { icon: 'clutch', name: 'Race clutch', note: 'Your left leg will hate it, and the car will love it.', grip: 4, stall: 300, cost: 24 },
+        { icon: 'twostep', name: 'Two-step', note: 'Foot flat on the floor, and the engine waits for you.', grip: 3, stall: 200, band: .4, cost: 18 },
+        { icon: 'clutch', name: 'Slipper clutch', note: 'It lets go a little at the hit, so the tires do not have to.', grip: 5, stall: 100, band: .2, cost: 20 }],
+      rear: [
+        { icon: 'gears', name: '3.73 gears', note: 'A little shorter, and a whole lot more eager.', grip: 3, final: 3.73, cost: 19 },
+        { icon: 'axle', name: 'Nine-inch rear, spool', note: 'Both tires pull the same, and neither one ever lets go.', grip: 4, cost: 26 }],
+      susp: [
+        { icon: 'bars', name: 'Traction bars', note: 'The leaf springs stay flat, and the power goes to the ground.', grip: 7, cost: 38 },
+        { icon: 'shock', name: 'Drag shocks', note: 'That long nose comes up, and everything lands on the back tires.', grip: 6, band: .1, cost: 30 },
+        { icon: 'bars', name: 'Subframe connectors', note: 'The front half is only bolted on, and this makes it one car.', grip: 3, cost: 17 }],
+      tires: [
+        { icon: 'wheel', name: 'Wider back tires', note: 'White letters again, just more of them.', grip: 8, cost: 44 },
+        { icon: 'radial', name: 'Drag radials', note: 'The first mile on them is loud, and the first sixty feet are quick.', grip: 14, cost: 70 },
+        { icon: 'slick', name: 'Slicks and skinnies', note: 'No tread at all in back, and hardly any tire in front.', grip: 10, kg: 12, cost: 46 }],
+      weight: [
+        { icon: 'seat', name: 'Back seat and spare out', note: 'Four people never fit in there anyway, bandits or not.', kg: 40, cost: 12 },
+        { icon: 'hood', name: 'Lighter bumpers', note: 'There is a steel beam behind that smooth nose, for parking.', kg: 45, cost: 17 },
+        { icon: 'battery', name: 'Battery in the trunk', note: 'Forty pounds, from over the front wheels to over the back ones.', kg: 5, grip: 3, cost: 16 }]
+    },
+
     impala: {
       top: { et: 10.50, mph: 130 }, was: { engine: 3, air: 1, boost: 2, fuel: 2, trans: 2, launch: 2, rear: 2, susp: 2, tires: 2 },
       engine: [
@@ -259,6 +297,41 @@
         { icon: 'seat', name: 'Spare and back seat out', note: 'It was never a real back seat to begin with.', kg: 35, cost: 12 },
         { icon: 'hood', name: 'Fiberglass hood', note: 'Same two scoops, half the weight around them.', kg: 22, cost: 13 },
         { icon: 'battery', name: 'Battery in the trunk', note: 'Forty pounds off the nose, right above the tires that push.', grip: 2, cost: 18 }]
+    },
+
+    formula: {
+      top: { et: 10.70, mph: 127 },
+      engine: [
+        { icon: 'cam', name: 'Bigger roller cam', note: 'The stock one goes to bed at 4,500 rpm, this one stays up late.', pow: 10, rpm: 450, peak: 400, cost: 70 },
+        { icon: 'heads', name: 'Aluminum heads', note: 'The same ones the sports car next door got from the factory.', pow: 14, kg: 22, rpm: 350, peak: 300, cost: 120 },
+        { icon: 'block', name: '383 short block', note: 'A longer crank, a little more bore, and it pulls like a truck.', pow: 12, rpm: 100, peak: 50, engine: '383 V8', cost: 112 }],
+      air: [
+        { icon: 'headers', name: 'Headers and big exhaust', note: 'Everything squeezed through one small pipe before this.', pow: 8, cost: 56 },
+        { icon: 'intake', name: 'Short-runner intake', note: 'The long pipes are pretty, but they run out of breath up top.', pow: 9, rpm: 300, peak: 200, cost: 64 }],
+      fuel: [
+        { icon: 'chip', name: 'Burned chip', note: 'Pull it out, change a few numbers, and plug it back in.', pow: 4, cost: 22 },
+        { icon: 'injector', name: 'Bigger injectors and pump', note: 'Eight little taps, opened a good bit wider.', pow: 4, cost: 32 },
+        { icon: 'spray', name: 'Big shot of nitrous', note: 'The bottle rides under the glass, where everybody can see it.', pow: 18, cost: 150 }],
+      trans: [
+        { icon: 'shiftkit', name: 'Shift kit', note: 'The lazy slide into second turns into a slap on the back.', shift: .35, cost: 12 },
+        { icon: 'trans', name: 'Built Turbo 350', note: 'One gear less than stock, and a hundred times the patience.', pow: 3, shift: .35, gears: [2.52, 1.52, 1.00], cost: 52 }],
+      launch: [
+        { icon: 'converter', name: '3,200 rpm converter', note: 'The engine is wide awake before the car has even moved.', grip: 5, stall: 700, cost: 26 },
+        { icon: 'twostep', name: 'Transbrake', note: 'It locks two gears at once, and then you let go of one.', grip: 4, stall: 400, band: .4, cost: 20 }],
+      rear: [
+        { icon: 'gears', name: '3.73 gears and posi', note: 'Stock, it was geared for long trips to the beach.', grip: 4, final: 3.73, cost: 22 },
+        { icon: 'axle', name: 'Nine-inch rear', note: 'The stock one is shared with a small pickup, and it feels like it.', grip: 5, cost: 26 }],
+      susp: [
+        { icon: 'bars', name: 'Drag torque arm', note: 'One long bar that turns wheelspin into a push from behind.', grip: 9, cost: 36 },
+        { icon: 'shock', name: 'Drag shocks', note: 'It sits down in back and stays there until you are done.', grip: 6, band: .1, cost: 26 },
+        { icon: 'bars', name: 'Subframe connectors', note: 'With the roof panels out, this body bends like a ruler.', grip: 4, cost: 18 }],
+      tires: [
+        { icon: 'radial', name: 'Drag radials', note: 'They fill those arches like they were meant to be there.', grip: 19, cost: 66 },
+        { icon: 'slick', name: 'Slicks and skinnies', note: 'Low nose, tall tail, and it finally looks as quick as it is.', grip: 12, kg: 12, cost: 46 }],
+      weight: [
+        { icon: 'seat', name: 'Back seat and spare out', note: 'What was back there was mostly carpet with a bump in it.', kg: 38, cost: 13 },
+        { icon: 'hood', name: 'Fiberglass hood', note: 'Same two ramps, and you can carry it under one arm.', kg: 22, cost: 13 },
+        { icon: 'seat', name: 'Plastic back window', note: 'That much glass weighs more than the spare, jack included.', kg: 26, cost: 15 }]
     },
 
     mustang: {

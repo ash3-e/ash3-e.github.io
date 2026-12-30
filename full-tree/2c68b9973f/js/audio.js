@@ -43,7 +43,9 @@
     gn:         { l: .64, p: 9.4, cam: .88, side: .52, lag: 1.7, hdr: .6, pipe: [1.9, .35, .60], wide: 4, deaf: .24, lo: 1500, hi: 6100, rasp: .46, grit: 1.1, pop: .35, vol: .342, db: 1, air: ['turbo', 4100, .58, .55, 3] },
     ventura:    { l: 1.09, p: 7.0, cam: 1, side: .54, lag: .4, hdr: .4, pipe: [1.15, .18, .45], wide: 2.6, deaf: .05, lo: 1350, hi: 9200, rasp: .52, grit: 1.3, pop: .85, vol: .33, db: 1.3, air: ['na', 0, .60] },
     firebird:   { l: .82, p: 5.0, cam: .18, side: .48, lag: 1.0, hdr: .9, pipe: [2.7, .40, .80], wide: 4.5, deaf: .40, lo: 1150, hi: 5600, rasp: .31, grit: .9, pop: .3, vol: .449, db: -.6, air: ['na', 0, .36] },
-    bug:        { l: .50, p: 3.8, cam: .02, side: 1, lag: .2, hdr: .9, pipe: [2.9, .55, 1.4], wide: 4.5, deaf: .60, lo: 1250, hi: 4600, rasp: .26, grit: .6, pop: 0, vol: .419, db: -3, air: ['na', 0, .20], kit: ['sc', 11, .85, [1, .12, .55, .1, .3]] }
+    bug:        { l: .50, p: 3.8, cam: .02, side: 1, lag: .2, hdr: .9, pipe: [2.9, .55, 1.4], wide: 4.5, deaf: .60, lo: 1250, hi: 4600, rasp: .26, grit: .6, pop: 0, vol: .419, db: -3, air: ['na', 0, .20], kit: ['sc', 11, .85, [1, .12, .55, .1, .3]] },
+    transam:    { l: .82, p: 4.5, cam: .16, side: .52, lag: 1.1, hdr: .9, pipe: [3.0, .50, .75], wide: 5, deaf: .50, lo: 980, hi: 5000, rasp: .33, grit: .9, pop: .3, vol: .548, db: -.8, air: ['na', 0, .46] },
+    formula:    { l: .72, p: 5.0, cam: .05, side: .68, lag: .5, hdr: .4, pipe: [2.7, .62, 1.0], wide: 5.5, deaf: .46, lo: 1180, hi: 5900, rasp: .30, grit: .8, pop: .2, vol: .468, db: -1.2, air: ['na', 0, .30] }
   };
   /* Eight of them are voiced above the way they sound when they are built. This is how they leave the factory. The more of the way from stock to `to` kilowatts at the wheels is done,
      the closer they get to the voice above. hp: more than this in cars.js means the list has the car built already, and `from` is what it had before that. */
