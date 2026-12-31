@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0c0a14">
+  <meta name="referrer" content="no-referrer">
+  <title>Workshop · Compare 3D scans</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="viewer.css">
+  <script defer src="viewer.js"></script>
+</head>
+<body>
+<main aria-label="3D scan comparison">
+  <canvas id="world" tabindex="0" aria-label="Workshop scan. Drag to orbit, Shift and drag to pan, scroll to zoom. Arrow keys move the view. H resets the view and Space plays the camera path."></canvas>
+  <div class="shade"></div>
+  <header>
+    <div class="brand"><svg class="mark" viewBox="0 0 38 40" aria-hidden="true">
+          <path d="m19 2 16 9v18l-16 9-16-9V11Z" fill="#ba99ff" fill-opacity=".09" stroke="#cebaff" stroke-width="1.35"/>
+          <path d="m3 11 16 9 16-9M19 20v18" fill="none" stroke="#a88cdb" stroke-width="1.35"/>
+          <g fill="#eee7ff"><circle cx="19" cy="20" r="2.6"/><circle cx="3" cy="11" r="2.2"/><circle cx="35" cy="11" r="2.2"/><circle cx="19" cy="38" r="1.8"/></g>
+          <g fill="#bba1fe"><circle cx="12" cy="23" r="1.8"/><circle cx="9" cy="26" r="1"/><circle cx="25" cy="10" r="1.4"/><circle cx="21" cy="8" r="1"/><circle cx="27" cy="24" r="2"/><circle cx="29" cy="20" r="1"/></g>
+        </svg><div><h1>Workshop</h1><span id="count">Opening model…</span></div></div>
+    <div class="glass modes" role="group" aria-label="Choose a reconstruction">
+      <button data-model="g" id="trained" aria-pressed="true" title="Trained Gaussian model">
+        <svg viewBox="0 0 24 24"><path d="M12 2 21 7v10l-9 5-9-5V7Zm0 20V12l9-5M3 7l9 5"/></svg>Trained
+      </button>
+      <button data-model="l" id="live" aria-pressed="false" title="Original on-device model">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M6 6a8.5 8.5 0 0 0 0 12M18 6a8.5 8.5 0 0 1 0 12"/></svg>Live scan
+      </button>
+      <button data-model="both" id="compare" aria-pressed="false" aria-label="Compare both scans" title="Compare both scans at the same time">
+        <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M12 4v16M5.5 9v6m13-6v6"/></svg><span>Compare</span>
+      </button>
+    </div>
+  </header>
+  <div id="split" aria-hidden="true" hidden><span>Trained</span><span>Live scan</span></div>
+  <aside class="glass" id="tools" aria-label="3D controls">
+    <button id="home" aria-label="Reset view" title="Reset view (H)"><svg viewBox="0 0 24 24"><path d="M3 9V5a2 2 0 0 1 2-2h4m6 0h4a2 2 0 0 1 2 2v4m0 6v4a2 2 0 0 1-2 2h-4m-6 0H5a2 2 0 0 1-2-2v-4"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <button id="zoomIn" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+    <button id="zoomOut" aria-label="Zoom out" title="Zoom out (−)"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <button id="cut" aria-label="Hide ceiling" aria-pressed="true" title="Hide ceiling"><svg viewBox="0 0 24 24"><path d="m3 8 9-5 9 5-9 5Zm0 4 9 5 9-5M3 16l9 5 9-5"/></svg></button>
+    <button id="expand" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+  </aside>
+  <div id="notice" role="status" class="glass"><span id="message">Opening workshop…</span><div id="progress"><i></i></div><button id="retry" hidden>Reload</button></div>
+  <footer>
+    <div id="caption"><span id="hint">Drag to orbit · Scroll to zoom · Shift + drag to pan</span></div>
+    <nav class="glass" aria-label="Camera view">
+      <button data-view="room" aria-pressed="true">Room</button>
+      <button data-view="top" aria-pressed="false">Top</button>
+      <button data-view="follow" aria-pressed="false" title="See through each model’s estimated camera">
+        <svg viewBox="0 0 24 24"><rect x="2" y="6" width="13" height="12" rx="3"/><path d="m15 10 6-3v10l-6-3Z"/></svg>Follow
+      </button>
+    </nav>
+    <section class="glass dock" aria-label="Camera playback">
+      <button id="play" title="Play camera path (Space)" aria-label="Play camera path" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="play" d="M7 4.8Q7 3 8.5 4l12 7q1.5 1 0 2l-12 7Q7 21 7 19Z"/><path class="pause" d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
+      <output id="clock" for="time" aria-live="off">0:00</output>
+      <input type="range" id="time" min="0" max="1" step=".01" value="0" aria-label="Camera time" title="Scrub to follow the camera">
+      <span id="duration">0:00</span>
+      <button id="speed" aria-label="Change playback speed" title="Change playback speed">1×</button>
+    </section>
+    <a id="replay" target="_blank" rel="noopener noreferrer" href="https://ash3-e.github.io/splat-tool-experiment-1/" title="Open the earlier 805,000-point replay">Earlier replay <svg viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+  </footer>
+  <noscript>Enable JavaScript to compare the scans.</noscript>
+</main>
+</body>
+</html>
