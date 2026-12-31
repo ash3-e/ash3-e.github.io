@@ -119,3 +119,41 @@ body.comparing .shade{display:none}
 @media(max-width:510px){#build{font-size:12px;min-height:41px;padding:0 10px;gap:4px}#build svg{width:16px}}
 @media(max-height:510px){#build{font-size:12px;min-height:38px;padding:0 10px}#build svg{display:none}#trail{min-height:27px}}
 @media(max-width:610px) and (max-height:510px){#build{position:fixed;left:14px;bottom:62px}}
+
+#fly{flex-direction:column;gap:0;font-size:10px;font-weight:650;letter-spacing:.03em;line-height:12px}
+#fly svg{width:19px;height:19px}
+#fly[aria-pressed=true]{border-color:#ccb0fc99;background:#805fba88;box-shadow:0 0 16px #c4a0ff44}
+#pad{position:absolute;left:calc(var(--pad) + env(safe-area-inset-left));bottom:calc(var(--pad) + env(safe-area-inset-bottom) + 102px);display:flex;gap:9px;padding:8px;border-radius:21px;background:linear-gradient(130deg,#211c37da,#100d1ad9);--cap:39px}
+#pad button{background:#f2eaff0c;border-color:#ddcaff30;border-radius:12px;font-size:13px;min-height:var(--cap);height:var(--cap);padding:0;touch-action:none;user-select:none}
+#pad button.held{background:#d6bfff;color:#140a28;box-shadow:0 0 15px #c9a8ff66;transform:translateY(1px)}
+.movePad,.liftPad{display:grid;gap:4px}
+.movePad{grid-template-columns:repeat(3,var(--cap))}
+[data-move=forward]{grid-column:2}
+[data-move=left]{grid-column:1}
+.liftPad{padding-left:8px;border-left:1px solid #ffffff24;grid-template-columns:calc(var(--cap) + 32px)}
+#pad .liftPad button{font-size:12px;gap:3px}
+#pad svg{width:15px;height:15px}
+body.flying #world{cursor:crosshair}
+@media(max-width:815px) and (min-height:511px){
+ #pad{bottom:calc(174px + env(safe-area-inset-bottom));--cap:38px}
+}
+@media(max-width:510px){
+ #fly{font-size:10px;padding:0}
+ #pad{--cap:36px;padding:6px;border-radius:18px;gap:6px}
+ .liftPad{padding-left:6px;grid-template-columns:calc(var(--cap) + 24px)}
+ #pad .liftPad button{font-size:11px;gap:0}
+ .flying.horizontal-tools #pad{bottom:calc(166px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}
+ .flying.horizontal-tools aside{top:calc(env(safe-area-inset-top) + 68px)}
+}
+@media(max-height:510px){
+ #pad{--cap:30px;bottom:calc(env(safe-area-inset-bottom) + 78px);padding:5px;gap:6px}
+ #pad button{font-size:11px;border-radius:9px}
+ #fly{font-size:10px;padding:0}
+ #fly span{display:none}
+ #tools{gap:1px}
+}
+@media(max-height:370px),(max-width:590px) and (max-height:510px){
+ #pad{--cap:29px;bottom:calc(env(safe-area-inset-bottom) + 69px)}
+ .flying #build{right:60px;left:auto;bottom:70px}
+}
+@media(max-height:310px){#expand,#trail{display:none}}

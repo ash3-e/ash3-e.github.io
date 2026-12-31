@@ -78,6 +78,7 @@ function fitHome(m,rect){
   return m.home=home;
 }
 function frameFor(m,rect,t,moving){
+  if(flight)return flightPose(m,rect,t,moving);
   const perspective=view==='follow';
   let camera,scale,clip=null;
   if(perspective){
@@ -199,12 +200,13 @@ function syncUI(){
     handheld()?'Drag to orbit · Pinch to zoom · Scrub to follow':'Drag to orbit · Shift + drag to pan · Scroll to zoom · Scrub to follow';
   $('speed').textContent=speed+'×';
   $('speed').setAttribute('aria-label','Playback speed, '+speed+' times');
-  replayControls();showTime();updateLoad();measure();
+  replayControls();flightHints();showTime();updateLoad();measure();
 }
 function pause(){
   playing=false;lastTick=0;
 }
 function changeModel(next){
+  exitFlight();
   if(!meta||broken)return;
   pause();epoch++;
   if(next!==mode){
@@ -216,6 +218,7 @@ function changeModel(next){
   syncUI();redraw();
 }
 function choose(next){
+  exitFlight();
   if(!meta||broken)return;
   pause();epoch++;view=next;
   if(view==='follow')lens=neutral();
@@ -223,6 +226,7 @@ function choose(next){
   syncUI();redraw();
 }
 function seek(t){
+  exitFlight();
   if(!ready())return;
   beginReplay();
   const sync=playing||mode==='g'&&view!=='follow';
@@ -233,6 +237,7 @@ function seek(t){
   moving();
 }
 function play(){
+  exitFlight();
   if(!ready())return;
   if(playing)pause();
   else{
@@ -248,12 +253,14 @@ function moving(){
   redraw();
 }
 function zoom(k){
+  if(flight)return flyWheel(k);
   if(!ready())return;
   const camera=view==='follow'?lens:orbit;
   camera.zoom=clamp(camera.zoom*k,view==='follow' ? .75 : .2,view==='follow'?5:24);
   moving();
 }
 function drag(dx,dy,pan){
+  if(flight)return steerFlight(dx,dy,pan);
   if(!ready())return;
   if(view==='follow'){
     lens.yaw-=dx*.0045/lens.zoom;
@@ -288,6 +295,7 @@ canvas.addEventListener('wheel',e=>{
   e.preventDefault();zoom(Math.exp(-Math.sign(e.deltaY)*Math.min(.32,Math.abs(e.deltaY)*.0016)));
 },{passive:false});
 addEventListener('keydown',e=>{
+  if(flightKey(e))return;
   if(!ready()||e.altKey||e.ctrlKey||e.metaKey||e.target.tagName==='INPUT'&&e.key!==' '||
      e.target.tagName==='BUTTON'&&e.key===' ')return;
   const action={ArrowUp:()=>drag(0,-14,e.shiftKey),ArrowDown:()=>drag(0,14,e.shiftKey),
@@ -409,6 +417,7 @@ async function draw(now){
     gl.disable(gl.SCISSOR_TEST);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.SCISSOR_TEST);
     chosen.forEach((m,i)=>render(m,frames[i],batches[i],ratio));
     const first=!canvas.dataset.frame;
+    canvas.dataset.fly=flight?'yes':'no';
     Object.assign(canvas.dataset,{frame:++serial,loaded:frames.reduce((v,p)=>v+p.total,0),
       drawn:batches.reduce((v,b)=>v+b.used,0),step:Math.max(...frames.map(p=>p.step)),time:t.toFixed(3),model:mode,view});
     if(first)updateLoad();
@@ -479,11 +488,14 @@ async function loadModel(m){
     m.total+=n;decoded();
     if(active().includes(m)){updateLoad();redraw()}
   };
-  let next=fetchLayer(m,0);
+  // Overlap the next two requests. Decode in the fixed interleaved order.
+  const jobs=[];
+  function start(i){if(i<m.layers.length){jobs[i]=fetchLayer(m,i);jobs[i].catch(()=>{})}}
+  start(0);start(1);start(2);
   for(let i=0;i<m.layers.length;i++){
-    const buffer=await next;
+    const buffer=await jobs[i];jobs[i]=null;
     if(broken)return;
-    if(i+1<m.layers.length){next=fetchLayer(m,i+1);next.catch(()=>{})}
+    start(i+3);
     await new Promise(resolve=>{
       decoded=resolve;
       worker.postMessage({buffer,n:m.layers[i][0],capacity:m.capacity},[buffer]);
@@ -690,7 +702,7 @@ function replayDraw(m,p,indices,ratio,w,h){
   gl.uniformMatrix3fv(u.pose,false,[...p.r,...p.u.map(v=>-v),...p.f]);
   gl.uniform2f(u.scale,2*px*ratio/w,-2*px*ratio/h);
   gl.uniform1f(u.px,px*ratio);
-  gl.uniform1f(u.shown,shown);gl.uniform1f(u.followTime,follow?p.t:-1);
+  gl.uniform1f(u.shown,shown);gl.uniform1f(u.followTime,follow&&view==='follow'?p.t:-1);
   gl.uniform1f(u.nearClip,m.span*.003);
   gl.uniform1f(u.minPx,1.45*ratio);gl.uniform1f(u.maxPx,(follow?43:52)*ratio);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STREAM_DRAW);
@@ -699,7 +711,7 @@ function replayDraw(m,p,indices,ratio,w,h){
   let a=0,b=m.total;
   while(a<b){let mid=(a+b)>>1;if(m.births[mid]<=shown)a=mid+1;else b=mid}
   canvas.dataset.revealed=a;
-  $('count').textContent=a.toLocaleString('en-US')+(mode==='both'?' replay':' points');
+  if(active().every(model=>model.total===model.capacity))$('count').textContent=a.toLocaleString('en-US')+(mode==='both'?' replay':' points');
   if(pathOn&&!follow)drawRoute(m,p,eye,px);
 }
 function drawRoute(m,p,eye,px){
@@ -749,6 +761,149 @@ function drawRoute(m,p,eye,px){
     pen.beginPath();pen.arc(...at,4.5,0,2*Math.PI);pen.fillStyle='#fff';pen.fill();
   }
   pen.restore();
+}
+
+
+
+// Flight starts at the current camera. Integrate velocity against time rather
+// than draw count so a slow depth sort cannot make a key press move faster.
+let flight=null,flightFrame=0,flightTick=0;
+const held=new Set(),touchMoves=new Map();
+const keys={KeyW:'forward',KeyS:'back',KeyA:'left',KeyD:'right',Space:'up',KeyE:'up',ControlLeft:'down',ControlRight:'down',KeyQ:'down',KeyC:'down',ShiftLeft:'boost',ShiftRight:'boost'};
+const flightButtons=Array.from(document.querySelectorAll('[data-move]'));
+const movingIn=d=>[...held].some(k=>keys[k]===d)||[...touchMoves.values()].includes(d);
+const activeFlight=()=>Object.values(keys).some(d=>d!=='boost'&&movingIn(d));
+function flightHints(){
+  $('pad').hidden=!flight;pressed($('fly'),!!flight);
+  document.body.classList.toggle('flying',!!flight);
+  if(!flight)return;
+  for(const b of presets)pressed(b,false);
+  $('hint').textContent=handheld()?'Hold to move · Drag to look · Tap Fly to exit':'WASD to move · Drag to look · Space / Ctrl to rise or sink · Shift to boost · Esc to exit';
+  $('trail').hidden=true;
+}
+function flightAxes(a){
+  const b=axes(a.forward,a.up,a.yaw,a.tilt);
+  if(Math.abs(a.roll)>.00001)return {r:mix(b.r,b.u,a.roll),u:mix(b.u,b.r,-a.roll),f:b.f};
+  return b;
+}
+function beginFlight(){
+  if(!ready()||flight)return;
+  const anchors={};
+  for(const [i,m] of active().entries()){
+    const p=frameFor(m,layout.rects[i],time,false);
+    const up=m.up,proj=move(p.f,up,-dot(up,p.f));
+    const forward=Math.hypot(...proj)>.0001?norm(proj):norm(cross(up,p.r));
+    const tilt=Math.asin(clamp(-dot(p.f,up),-1,1));
+    const flat=axes(forward,up,0,tilt);
+    const roll=Math.atan2(dot(p.r,flat.u),dot(p.r,flat.r));
+    const focal=p.perspective?p.scale:1.25*Math.max(p.rect.h,p.rect.w);
+    const center=p.perspective?[...p.center]:move(p.center,p.f,-focal/p.scale);
+    anchors[m.key]={center,forward,up,tilt,roll,yaw:0,wantYaw:0,wantTilt:tilt,
+      focal:focal/p.rect.h,velocity:[0,0,0],distance:p.perspective?1:clamp(focal/p.scale/5,1,3.8)};
+  }
+  flight=anchors;pause();epoch++;syncUI();redraw();
+}
+function flightPose(m,rect,t,moving){
+  const a=flight[m.key],b=flightAxes(a);
+  if(mode!=='both'&&view!=='follow')rect={x:0,y:0,w:layout.w,h:layout.h};
+  const scale=a.focal*rect.h;
+  return {...b,center:[...a.center],rect,t,scale,span:m.span,perspective:true,
+    near:m.span*.0025,clip:cut&&view!=='follow'?m.clip:null,ceiling:m.up,
+    halfX:rect.w/(2*scale),halfY:rect.h/(2*scale),
+    step:m.key==='g'&&moving&&m.total>520000?m.fastStep:1,total:m.total};
+}
+function clearMovement(){
+  held.clear();touchMoves.clear();flightButtons.forEach(b=>b.classList.remove('held'));
+  if(flight)for(const a of Object.values(flight)){
+    a.velocity=[0,0,0];a.wantTilt=a.tilt;a.wantYaw=a.yaw;
+  }
+  cancelAnimationFrame(flightFrame);flightFrame=0;flightTick=0;
+}
+function exitFlight(){
+  if(!flight)return;
+  clearMovement();flight=null;epoch++;syncUI();redraw();
+}
+function queueFlight(){
+  for(const b of flightButtons)b.classList.toggle('held',movingIn(b.dataset.move));
+  if(flight&&!flightFrame){
+    flightTick=performance.now();flightFrame=requestAnimationFrame(stepFlight);
+  }
+}
+function stepFlight(now){
+  flightFrame=0;
+  if(!flight||document.hidden||broken)return;
+  const dt=clamp((now-flightTick)/1000,.001,.1);flightTick=now;
+  const x=+movingIn('right')-movingIn('left'),z=+movingIn('forward')-movingIn('back'),y=+movingIn('up')-movingIn('down');
+  const length=Math.max(1,Math.hypot(x,y,z)),boost=movingIn('boost')?2.6:1;
+  const pressing=activeFlight();
+  let coast=false;
+  for(const a of Object.values(flight)){
+    const response=1-Math.exp(-dt/.065);
+    a.yaw+=(a.wantYaw-a.yaw)*response;
+    a.tilt+=(a.wantTilt-a.tilt)*response;
+    a.roll*=Math.exp(-dt/.35);
+    const ground=axes(a.forward,a.up,a.yaw,0);
+    const speed=1.85*boost*a.distance/length;
+    const tau=pressing?.145:.20,decay=Math.exp(-dt/tau);
+    for(let i=0;i<3;i++){
+      const target=(x*ground.r[i]+z*ground.f[i]+y*a.up[i])*speed;
+      const delta=a.velocity[i]-target;
+      a.center[i]+=target*dt+delta*tau*(1-decay);
+      a.velocity[i]=target+delta*decay;
+    }
+    if(Math.hypot(...a.velocity)>.008||Math.abs(a.wantYaw-a.yaw)+Math.abs(a.wantTilt-a.tilt)+Math.abs(a.roll)>.0003)coast=true;
+  }
+  moving();
+  if(pressing||coast)flightFrame=requestAnimationFrame(stepFlight);
+  else flightTick=0;
+}
+function steerFlight(dx,dy,pan){
+  for(const a of Object.values(flight)){
+    if(pan){
+      const b=flightAxes(a);
+      a.center=move(move(a.center,b.r,-dx*.003*a.distance),b.u,dy*.003*a.distance);
+    }else{
+      a.wantYaw-=dx*.004;a.wantTilt=clamp(a.wantTilt-dy*.004,-1.556,1.556);
+    }
+  }
+  queueFlight();
+}
+function flyWheel(k){
+  for(const a of Object.values(flight)){
+    const forward=flightAxes(a).f;
+    a.velocity=move(a.velocity,forward,clamp(Math.log(k)*8,-3,3)*a.distance);
+  }
+  queueFlight();
+}
+function flightKey(e){
+  if(!ready()||e.altKey||e.metaKey||e.target.isContentEditable||['TEXTAREA','SELECT'].includes(e.target.tagName))return false;
+  if(e.code==='KeyF'&&!e.ctrlKey||e.code==='Escape'&&flight){
+    e.preventDefault();if(!e.repeat)flight?exitFlight():beginFlight();return true;
+  }
+  const action=keys[e.code];
+  if(!action||!flight&&(!['forward','back','left','right'].includes(action)||e.ctrlKey))return false;
+  e.preventDefault();beginFlight();
+  if(!held.has(e.code)){held.add(e.code);queueFlight()}
+  return true;
+}
+addEventListener('keyup',e=>{if(held.delete(e.code))queueFlight()});
+addEventListener('blur',clearMovement);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearMovement()});
+$('fly').onclick=()=>flight?exitFlight():beginFlight();
+for(const b of flightButtons){
+  b.oncontextmenu=e=>e.preventDefault();
+  b.onpointerdown=e=>{
+    e.preventDefault();b.setPointerCapture(e.pointerId);
+    touchMoves.set(e.pointerId,b.dataset.move);queueFlight();
+  };
+  for(const ev of ['pointerup','pointercancel','lostpointercapture']){
+    b.addEventListener(ev,e=>{if(touchMoves.delete(e.pointerId))queueFlight()});
+  }
+  b.onclick=e=>{
+    if(e.detail!==0||!flight)return;
+    touchMoves.set(b,b.dataset.move);queueFlight();
+    setTimeout(()=>{touchMoves.delete(b);queueFlight()},190);
+  };
 }
 
 
